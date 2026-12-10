@@ -289,39 +289,45 @@
                         <q-input outlined dense debounce="1000" v-model="filter" placeholder="Search reference no. or content..." class="cp-search q-mb-sm">
                             <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
                         </q-input>
-                        <div class="row q-gutter-xs q-mb-sm">
-                            <q-btn no-caps unelevated rounded size="sm" label="All" class="cp-chip" :class="!anyQuickFilterActive ? 'cp-chip--active' : ''" @click="clearQuickFilters" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Unassigned" class="cp-chip" :class="showUnassignedOnly ? 'cp-chip--active' : ''" @click="toggleUnassignedFilter" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Ack. overdue" class="cp-chip" :class="showOverdueOnly ? 'cp-chip--active' : ''" @click="toggleOverdueFilter" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Resolution overdue" class="cp-chip" :class="showResolutionOverdueOnly ? 'cp-chip--active' : ''" @click="toggleResolutionOverdueFilter" />
-                            <q-btn
-                                v-for="s in STATUS_QUICK_FILTERS" :key="s.value"
-                                no-caps unelevated rounded size="sm" :label="s.label"
-                                class="cp-chip" :class="filterStatus === s.value ? 'cp-chip--active' : ''"
-                                @click="toggleStatusFilter(s.value)"
-                            />
+                        <div class="cp-filters">
+                            <q-select
+                                v-model="statusPick" :options="STATUS_PICKS" label="Status" outlined dense emit-value map-options options-dense
+                                behavior="menu" class="cp-select" :class="{ 'cp-select--on': statusPick !== 'all' }" popup-content-class="cp-select-menu"
+                            >
+                                <template #selected-item="{ opt }"><span class="cp-dot" :style="{ background: opt.tone }" />{{ opt.label }}</template>
+                                <template #option="{ opt, itemProps, selected }">
+                                    <q-item v-bind="itemProps" :class="{ 'cp-opt--on': selected }">
+                                        <q-item-section avatar class="cp-opt-dot"><span class="cp-dot" :style="{ background: opt.tone }" /></q-item-section>
+                                        <q-item-section>{{ opt.label }}</q-item-section>
+                                    </q-item>
+                                </template>
+                            </q-select>
+                            <q-select
+                                v-model="sentimentPick" :options="SENTIMENT_PICKS" label="How it reads" outlined dense emit-value map-options options-dense
+                                behavior="menu" class="cp-select" :class="{ 'cp-select--on': sentimentPick !== 'all' }" popup-content-class="cp-select-menu"
+                            >
+                                <template #selected-item="{ opt }"><span class="cp-dot" :style="{ background: opt.tone }" />{{ opt.label }}</template>
+                                <template #option="{ opt, itemProps, selected }">
+                                    <q-item v-bind="itemProps" :class="{ 'cp-opt--on': selected }">
+                                        <q-item-section avatar class="cp-opt-dot"><span class="cp-dot" :style="{ background: opt.tone }" /></q-item-section>
+                                        <q-item-section>{{ opt.label }}</q-item-section>
+                                    </q-item>
+                                </template>
+                            </q-select>
+                            <q-select
+                                v-if="canViewAll"
+                                ref="officeSelect" :model-value="officePick" :options="officeShown" label="Office" outlined dense multiple use-chips
+                                emit-value map-options options-dense use-input input-debounce="0" behavior="menu"
+                                class="cp-select cp-select--wide" :class="{ 'cp-select--on': officePick.length }" popup-content-class="cp-select-menu"
+                                @update:model-value="pickOffice" @filter="filterOfficePicks"
+                            >
+                                <template #no-option><q-item><q-item-section class="text-grey">No office matches</q-item-section></q-item></template>
+                            </q-select>
                         </div>
-                        <div class="text-caption text-uppercase text-grey q-mb-xs">how it reads</div>
-                        <div class="row q-gutter-xs q-mb-sm">
-                            <q-btn
-                                v-for="s in SENTIMENT_FILTERS" :key="s.value"
-                                no-caps unelevated rounded size="sm" :label="s.label"
-                                class="cp-chip" :class="filterSentiment === s.value ? 'cp-chip--active' : ''"
-                                @click="toggleSentimentFilter(s.value)"
-                            />
+                        <div v-if="activeFilterCount" class="cp-filters-foot">
+                            <span>{{ activeFilterCount }} filter{{ activeFilterCount === 1 ? '' : 's' }} on</span>
+                            <button type="button" @click="clearRailFilters"><q-icon name="bi-x-circle" size="12px" /> Clear</button>
                         </div>
-                        <template v-if="canViewAll">
-                            <div class="text-caption text-uppercase text-grey q-mb-xs">office</div>
-                            <div class="row q-gutter-xs">
-                                <q-btn no-caps unelevated rounded size="sm" label="All" class="cp-chip" :class="!filterOffice.length ? 'cp-chip--active' : ''" @click="clearOfficeFilter" />
-                                <q-btn
-                                    v-for="o in OptionOffice.filter(o => o.value !== 'all')" :key="o.value"
-                                    no-caps unelevated rounded size="sm" :label="o.label"
-                                    class="cp-chip" :class="filterOffice.includes(o.value) ? 'cp-chip--active' : ''"
-                                    @click="toggleOfficeFilter(o.value)"
-                                />
-                            </div>
-                        </template>
                     </div>
                     <q-separator />
                     <div class="cp-rail-list" ref="railListRef" @scroll="onRailScroll">
@@ -1660,11 +1666,6 @@ const SENTIMENT_FILTERS = [
     { value: 'neutral', label: 'Neutral' },
     { value: 'negative', label: 'Negative' },
 ];
-const toggleSentimentFilter = (value) => {
-    filterSentiment.value = filterSentiment.value === value ? 'all' : value;
-    page.value = 1;
-    getAllComplaints();
-};
 const filterOffice = ref([]); // array of officeIds — empty = no office filter (all offices)
 
 // Quick view for the "needs assignment" stat card below — complaints auto-assignment couldn't
@@ -1721,23 +1722,68 @@ const STATUS_QUICK_FILTERS = [
     { value: 'completed', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
 ];
-const toggleStatusFilter = (status) => {
-    filterStatus.value = filterStatus.value === status ? 'all' : status;
-    page.value = 1;
-    getAllComplaints();
-};
 
-// The rail's "All" chip — clears every quick filter (the three KPI-tile toggles plus the
-// completed shortcut) in one call instead of one getAllComplaints() round-trip per filter.
-const anyQuickFilterActive = computed(() =>
-    showUnassignedOnly.value || showOverdueOnly.value || showResolutionOverdueOnly.value || filterStatus.value !== 'all' || filterSentiment.value !== 'all'
-);
-const clearQuickFilters = () => {
+// The rail's three dropdowns. Status is ONE choice out of: everything, the three alerts (unassigned, acknowledgement
+// overdue, resolution overdue) and the plain statuses; choosing one clears the others, 'all' clears every quick filter.
+const STATUS_PICKS = [
+    { value: 'all', label: 'All feedback', tone: '#B3BED2' },
+    { value: 'unassigned', label: 'Unassigned', tone: '#D99100' },
+    { value: 'ack_overdue', label: 'Ack. overdue', tone: '#C0392B' },
+    { value: 'resolution_overdue', label: 'Resolution overdue', tone: '#8E1B10' },
+    { value: 'pending', label: 'Pending', tone: '#D99100' },
+    { value: 'ongoing', label: 'Ongoing', tone: '#004EA8' },
+    { value: 'completed', label: 'Completed', tone: '#1C8A3B' },
+    { value: 'cancelled', label: 'Cancelled', tone: '#8493AC' },
+];
+const statusPick = computed({
+    get: () => {
+        if (showUnassignedOnly.value) return 'unassigned';
+        if (showOverdueOnly.value) return 'ack_overdue';
+        if (showResolutionOverdueOnly.value) return 'resolution_overdue';
+        return filterStatus.value;
+    },
+    set: (v) => {
+        showUnassignedOnly.value = v === 'unassigned';
+        showOverdueOnly.value = v === 'ack_overdue';
+        showResolutionOverdueOnly.value = v === 'resolution_overdue';
+        filterStatus.value = STATUS_QUICK_FILTERS.some(x => x.value === v) ? v : 'all';
+        page.value = 1;
+        getAllComplaints();
+    },
+});
+const SENTIMENT_TONE = { all: '#B3BED2', positive: '#1C8A3B', neutral: '#8493AC', negative: '#C0392B' };
+const SENTIMENT_PICKS = [{ value: 'all', label: 'Any' }, ...SENTIMENT_FILTERS].map(o => ({ ...o, tone: SENTIMENT_TONE[o.value] }));
+const sentimentPick = computed({
+    get: () => filterSentiment.value,
+    set: (v) => { filterSentiment.value = v || 'all'; page.value = 1; getAllComplaints(); },
+});
+// Office: several at once; nothing picked = every office.
+const officePicks = computed(() => (OptionOffice.value || []).filter(o => o.value !== 'all'));
+const officeSearch = ref('');
+const officeShown = computed(() => {
+    const q = officeSearch.value.trim().toLowerCase();
+    return q ? officePicks.value.filter(o => String(o.label).toLowerCase().includes(q)) : officePicks.value;
+});
+const filterOfficePicks = (val, update) => update(() => { officeSearch.value = val; });
+// One pick: the menu closes, the search text is cleared and the office shows as a chip on the select (the chip's x removes it).
+const officeSelect = ref(null);
+const pickOffice = (v) => {
+    officePick.value = v;
+    officeSelect.value?.updateInputValue('', true);
+    officeSelect.value?.hidePopup();
+};
+const officePick = computed({
+    get: () => filterOffice.value,
+    set: (v) => { filterOffice.value = v || []; UpdateOffice(); },
+});
+const activeFilterCount = computed(() => (statusPick.value !== 'all' ? 1 : 0) + (filterSentiment.value !== 'all' ? 1 : 0) + (filterOffice.value.length ? 1 : 0));
+const clearRailFilters = () => {
     showUnassignedOnly.value = false;
     showOverdueOnly.value = false;
     showResolutionOverdueOnly.value = false;
     filterStatus.value = 'all';
     filterSentiment.value = 'all';
+    filterOffice.value = [];
     page.value = 1;
     getAllComplaints();
 };
@@ -2149,18 +2195,6 @@ const UpdateOffice = () => {
     getAllComplaints();
 }
 
-// Multi-select office filter — pill row in the rail header. Toggling one adds/removes it from
-// filterOffice rather than replacing it, so several offices can be filtered on at once.
-const toggleOfficeFilter = (officeId) => {
-    filterOffice.value = filterOffice.value.includes(officeId)
-        ? filterOffice.value.filter(id => id !== officeId)
-        : [...filterOffice.value, officeId];
-    UpdateOffice();
-};
-const clearOfficeFilter = () => {
-    filterOffice.value = [];
-    UpdateOffice();
-};
 
 onBeforeMount(() => {
     ComplaintStore.year = new Date().getFullYear();
@@ -3490,18 +3524,78 @@ const photoMore = computed(() => Math.max(0, photoUrls.value.length - 3));
     border-radius: 100px;
     background: #F6F9FC;
 }
-.cp-chip {
-    background: #FFFFFF;
-    color: #4C5C79;
-    border: 1px solid #DCE4F0;
-    min-height: 26px;
-    padding: 0 12px;
-    font-size: 12px;
+.cp-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
 }
-.cp-chip--active {
-    background: var(--q-primary);
-    color: #FFFFFF;
+.cp-select--wide {
+    grid-column: 1 / -1;
+}
+.cp-select :deep(.q-field__control) {
+    border-radius: 10px;
+    background: #F6F9FC;
+}
+.cp-select :deep(.q-field__control:before) {
+    border-color: #DCE4F0;
+}
+.cp-select :deep(.q-field__label) {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #8493AC;
+}
+.cp-select :deep(.q-field__native),
+.cp-select :deep(.q-field__input) {
+    font-size: 13px;
+    font-weight: 600;
+    color: #2A3B5C;
+    min-width: 0;
+}
+.cp-select :deep(.q-chip) {
+    margin: 2px 4px 2px 0;
+    min-height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #FFFFFF;
+    color: var(--q-primary);
+    border: 1px solid #C5D6F2;
+}
+.cp-select--on :deep(.q-field__control) {
+    background: #E5EEFC;
+}
+.cp-select--on :deep(.q-field__control:before) {
     border-color: var(--q-primary);
+}
+.cp-select--on :deep(.q-field__native),
+.cp-select--on :deep(.q-field__input) {
+    color: var(--q-primary);
+}
+.cp-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+    flex: none;
+}
+.cp-filters-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #8493AC;
+}
+.cp-filters-foot button {
+    background: none;
+    border: 0;
+    padding: 2px 4px;
+    color: var(--q-primary);
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
 }
 /* Status pills on each list row */
 .cp-pill {
