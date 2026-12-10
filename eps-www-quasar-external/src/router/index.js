@@ -132,7 +132,7 @@ export default route(function ({ store }) { // <--- store is injected here by Qu
     }
 
     // Public routes (landing + the standalone auth/complaint pages — none of these require a session)
-    const publicRoutes = ['/', '/login', '/register', '/verify-email', '/verify-complaint', '/forgot-password', '/file-complaint'];
+    const publicRoutes = ['/', '/login', '/register', '/verify-email', '/forgot-password', '/file-complaint'];
     // Discussion/poll are usable with no account, and take a dynamic :id segment, so they're
     // matched by prefix rather than an exact list entry.
     const isDiscussionOrPollRoute = to.path === '/discussion' || to.path.startsWith('/discussion/')

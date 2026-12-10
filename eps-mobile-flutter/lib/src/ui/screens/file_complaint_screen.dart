@@ -13,12 +13,13 @@ import '../../theme/app_theme.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/photo_picker.dart';
+import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_loader.dart';
 
 /// Handles both flows, deciding by auth state (same split as the web
 /// `ComplaintForm` `mode` prop):
 ///  - signed in  → `POST /complaint/account`, no OTP
-///  - guest      → `POST /complaint/otp/send` then the verify-complaint screen
+///  - guest      → no form: asked to sign in or sign up (the API no longer takes guest filings)
 class FileComplaintScreen extends StatefulWidget {
   const FileComplaintScreen({super.key, this.scrollController});
 
@@ -109,6 +110,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isGuest) return; // filing needs a verified account
     if (!_formKey.currentState!.validate()) return;
     if (_latitude == null || _longitude == null) {
       setState(() {
@@ -244,6 +246,29 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   @override
   Widget build(BuildContext context) {
     final guest = _isGuest;
+    // Filing needs a verified account: a guest is asked to sign in or sign up instead of getting the form.
+    if (guest) {
+      return DetailScaffold(
+        colors: DetailColors.feedback,
+        scrollController: widget.scrollController,
+        icon: Icons.description_rounded,
+        tag: 'Account required',
+        children: const [
+          Text(
+            'File feedback',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.ink,
+            ),
+          ),
+          SizedBox(height: 14),
+          SignInPrompt(
+            message: 'Sign in with a verified account to file feedback.',
+          ),
+        ],
+      );
+    }
     return DetailScaffold(
       colors: DetailColors.feedback,
       scrollController: widget.scrollController,

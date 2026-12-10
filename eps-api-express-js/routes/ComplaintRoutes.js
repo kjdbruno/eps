@@ -28,8 +28,11 @@ module.exports = (ComplaintController) => {
     // rejected before multer spends any effort parsing (and buffering into memory) its body.
     // otpLimiter on every endpoint that takes an OTP (alone, for /otp/validate, or paired with a
     // reference number for track/claim) as its proof — all guess-able short codes, throttled per IP.
-    router.post('/otp/send', validateApiKey, otpLimiter, upload.array('files', 5), validateForm, ComplaintController.sendOTP);
-    router.post('/otp/validate', validateApiKey, otpLimiter, ComplaintController.validateOTP);
+    // Filing needs a verified account (POST /account below). The guest email-code filing (/otp/send, /otp/validate)
+    // is closed: the kiosk and the mobile app no longer file for guests either.
+    const accountRequired = (req, res) => res.status(403).json({ message: 'Sign in with a verified account to file feedback.' });
+    router.post('/otp/send', validateApiKey, accountRequired);
+    router.post('/otp/validate', validateApiKey, accountRequired);
     router.get('/track/:referenceNo', validateApiKey, otpLimiter, ComplaintController.trackComplaint);
 
     router.post('/account', verifyToken, upload.array('files', 5), ComplaintController.createAccountComplaint);
