@@ -63,7 +63,7 @@ const buildUserProfile = async (userId) => {
             phoneNo: json.phoneNo || null,
             isActive: !!json.isActive,
             isOnline: !!log?.isOnline,
-            mustChangePassword: !!json.mustChangePassword,
+            mustChangePassword: json.role !== 'super' && !!json.mustChangePassword,
             lastLoginAt: json.lastLoginAt || null,
             createdAt: json.createdAt,
             officeId: json.staff?.officeId || null,

@@ -1,5 +1,5 @@
 <template>
-    <q-dialog :model-value="needed" persistent no-esc-dismiss no-backdrop-dismiss>
+    <q-dialog :model-value="needed" persistent no-esc-dismiss no-backdrop-dismiss class="fp-dialog">
         <q-card class="fp-card">
             <!-- the hero band, like every dialog of the app -->
             <q-card-section class="fp-hero">
@@ -182,4 +182,10 @@ const save = async () => {
 .fp-rule--ok { color: #1C8A3B; }
 
 .fp-foot { padding: 14px 20px 18px; }
+</style>
+
+<style>
+/* behind the dialog: only a blur and a tint, so nothing of the page (names, numbers, menus) can be read through it.
+   Not scoped: Quasar puts the backdrop outside this component. */
+.fp-dialog .q-dialog__backdrop { background: rgba(14, 32, 72, .62); backdrop-filter: blur(34px) saturate(.7); -webkit-backdrop-filter: blur(34px) saturate(.7); }
 </style>

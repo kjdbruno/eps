@@ -66,7 +66,6 @@ if (-not (Test-Path $envFile)) {
 } else {
     Write-Host '  already there (left as it is)'
 }
-git update-index --skip-worktree 'eps-api-express-js/.env' 2>$null   # harmless: .env is ignored by git anyway
 
 # ---------------------------------------------------------------- 2. packages
 Step 'Installing packages (this can take a few minutes)'
@@ -103,7 +102,10 @@ if ($SkipMigrate) {
     Step 'Running the migrations'
     Push-Location $api
     try {
+        # (a native command's stderr must not stop the script in Windows PowerShell 5.1, so this one lists with 'Continue')
+        $ErrorActionPreference = 'Continue'
         npx sequelize-cli db:migrate:status 2>&1 | Select-String -Pattern '^down' | ForEach-Object { Write-Host "  pending: $($_.Line)" }
+        $ErrorActionPreference = 'Stop'
         npx sequelize-cli db:migrate
         if ($LASTEXITCODE -ne 0) { throw "A migration failed. The backup is at $file" }
         if ($Seed) {

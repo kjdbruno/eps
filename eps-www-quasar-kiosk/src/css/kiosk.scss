@@ -36,6 +36,44 @@ $kx-deep: #00306B;
 .kx-center { max-width: 820px; margin: 0 auto; width: 100%; }
 .kx-center--narrow { max-width: 600px; }
 
+// The feedback flow uses the whole screen on a wide kiosk: title and progress side by side, bigger choices in more columns,
+// four fields to a row, larger faces. (Below 1100px it is the same single column as before.)
+.kx-center--wide { max-width: 820px; }
+.kx-pair { display: block; }
+@media (min-width: 1100px) {
+    .kx-center--wide { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 56px; align-items: center; padding: 0 8px;
+        .kx-form-card, .kx-actions { grid-column: 1 / -1; }
+        .kx-head, .kx-progress { margin-bottom: 16px; }
+        .kx-form-card { padding: 34px 44px; }
+        .kx-question { font-size: clamp(28px, 2.4vw, 38px); }
+        .kx-question-sub { font-size: 18px; margin-bottom: 26px; }
+        .kx-choices { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+        .kx-choices--one { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .kx-choice { min-height: 78px; padding: 16px 24px; font-size: 19px; }
+        // the head and the progress stay put, the card scrolls on its own, the actions stay under it
+        height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; align-content: start;
+        .kx-form-card { align-self: stretch; overflow-y: auto; min-height: 0; margin-bottom: 0; }
+        .kx-actions { position: static; background: none; padding: 14px 4px 4px; margin-bottom: 0 !important; }
+        // the search sits in the vertical middle of the title and its line; the space under the whole row is the row's own
+        .kx-qrow { display: flex; align-items: center; justify-content: space-between; gap: 40px; margin-bottom: 26px; }
+        .kx-qrow .kx-question-sub { margin-bottom: 0; }
+        .kx-search { flex: none; width: min(520px, 42%); margin: 0; }
+        .kx-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+        .kx-pair .kx-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .kx-pair .kx-choice { padding: 16px 16px; }
+        .kx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+        .kx-label { font-size: 15px; }
+        .kx-field { --kx-h: 66px; }
+        .kx-field .q-field__control { min-height: 66px; }
+        .kx-search .q-icon { font-size: 28px; }
+        .kx-search input { font-size: 20px; }
+        .kx-field textarea { min-height: 300px; font-size: 19px; }
+        .kx-faces { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; }
+        .kx-face { padding: 30px 10px 22px; gap: 12px; .q-icon { font-size: 84px; } small { font-size: 16px; } }
+        .kx-btn { min-height: 66px; padding: 0 44px; font-size: 19px; }
+    }
+}
+
 // ---------- home: a hero and big tiles ----------
 .kx-home { min-height: 100%; display: flex; flex-direction: column; gap: 18px; }
 .kx-hero {
@@ -82,6 +120,11 @@ $kx-deep: #00306B;
 .kx-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .kx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kx-grid .kx-span2 { grid-column: 1 / -1; } }
 .kx-field .q-field__control { min-height: 58px; border-radius: 16px; background: #fff; }
+// single-line fields: the box, its icons and its text all use ONE height (Quasar fixes the inside at 56px, so in a taller box the text sat too high)
+.kx-field { --kx-h: 58px; }
+.kx-field:not(.q-textarea) { .q-field__control, .q-field__control-container, .q-field__prepend, .q-field__append, .q-field__native { height: var(--kx-h); min-height: var(--kx-h); } }
+// the outline and the focus ring follow the real height of the box (Quasar sizes the ring from a fixed 56px, which showed a second line under a taller field)
+.kx-field .q-field__control:before, .kx-field .q-field__control:after { height: 100%; }
 .kx-field .q-field__native, .kx-field .q-field__input { font-size: 17px; }
 .kx-field .q-field--outlined .q-field__control:before { border-color: #D3DCEB; }
 .kx-field .q-field__native::placeholder { color: #9AA7BD; opacity: 1; }
@@ -100,6 +143,10 @@ $kx-deep: #00306B;
 .kx-btn { min-height: 60px; padding: 0 34px; font-size: 17px; font-weight: 700; }
 .kx-btn.q-btn--rounded { border-radius: 999px; }
 .kx-actions { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-top: 8px; }
+// the actions never scroll out of sight: they stay at the bottom of the screen while the questions scroll above them
+@media (max-width: 1099px) { .kx-center--wide .kx-actions { position: sticky; bottom: 0; z-index: 2; padding: 12px 4px 4px; margin-top: 0; background: linear-gradient(to bottom, rgba(234, 240, 250, 0), #EAF0FA 28%); } }
+.kx-qrow { display: block; }
+.kx-search { margin-bottom: 18px; }
 
 // ---------- choices to tap (office, client type, charter answers) ----------
 .kx-choices { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }

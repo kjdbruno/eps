@@ -75,7 +75,7 @@ const seedStaff = async () => {
         await sequelize.transaction(async (transaction) => {
             const user = await User.create({
                 firstname: s.firstname, lastname: s.lastname, username: s.username, password, role: s.role,
-                avatar: AVATAR, isActive: s.isActive, mustChangePassword: true,
+                avatar: AVATAR, isActive: s.isActive, mustChangePassword: s.role !== 'super',
                 createdAt: new Date(s.createdAt), updatedAt: new Date(s.createdAt),
             }, { transaction });
             await Staff.create({

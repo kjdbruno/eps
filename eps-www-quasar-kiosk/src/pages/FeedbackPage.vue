@@ -1,5 +1,5 @@
 <template>
-    <div class="kx-center">
+    <div class="kx-center" :class="{ 'kx-center--wide': !submitted }">
         <template v-if="!submitted">
             <div class="kx-head">
                 <span class="kx-head-ico"><q-icon name="bi-emoji-smile" /></span>
@@ -24,11 +24,19 @@
             <div class="kx-card kx-form-card kx-stage">
                 <!-- step 0: office -->
                 <div v-if="step === 0">
-                    <div class="kx-question">Which office did you visit today?</div>
-                    <div class="kx-question-sub">Tap the one you just transacted with.</div>
+                    <div class="kx-qrow">
+                        <div>
+                            <div class="kx-question">Which office did you visit today?</div>
+                            <div class="kx-question-sub">Tap the one you just transacted with.</div>
+                        </div>
+                        <q-input v-model="officeSearch" outlined clearable class="kx-field kx-search" placeholder="Search for an office" aria-label="Search for an office">
+                            <template #prepend><q-icon name="bi-search" /></template>
+                        </q-input>
+                    </div>
                     <div v-if="loadingOffices" class="q-pa-lg text-center"><q-spinner-oval size="2.4em" color="primary" /></div>
+                    <div v-else-if="!shownOffices.length" class="kx-note"><q-icon name="bi-info-circle" size="20px" /><span>No office matches "{{ officeSearch }}". Try another word, or clear the search.</span></div>
                     <div v-else class="kx-choices">
-                        <button v-for="o in offices" :key="o.id" type="button" class="kx-choice" :class="{ 'kx-choice--on': officeId === o.id }" @click="officeId = o.id">
+                        <button v-for="o in shownOffices" :key="o.id" type="button" class="kx-choice" :class="{ 'kx-choice--on': officeId === o.id }" @click="officeId = o.id">
                             <span class="dot"><i /></span><span>{{ o.name }}</span>
                         </button>
                     </div>
@@ -40,19 +48,24 @@
                     <div class="kx-question">Tell us about yourself</div>
                     <div class="kx-question-sub">This helps us understand who we are serving.</div>
 
-                    <div class="kx-label" :class="{ 'kx-label--err': errors.type }">Client type <i>required</i></div>
-                    <div class="kx-choices q-mb-lg">
-                        <button v-for="opt in CLIENT_TYPES" :key="opt.value" type="button" class="kx-choice" :class="{ 'kx-choice--on': type === opt.value }" @click="type = opt.value">
-                            <span class="dot"><i /></span><span>{{ opt.label }}</span>
-                        </button>
-                    </div>
-                    <div v-if="errors.type" class="kx-err q-mb-md">{{ errors.type }}</div>
-
-                    <div class="kx-label">Sex</div>
-                    <div class="kx-choices q-mb-lg">
-                        <button v-for="o in SEX_OPTIONS" :key="o" type="button" class="kx-choice" :class="{ 'kx-choice--on': sex === o }" @click="sex = o">
-                            <span class="dot"><i /></span><span>{{ o }}</span>
-                        </button>
+                    <div class="kx-pair">
+                        <div>
+                        <div class="kx-label" :class="{ 'kx-label--err': errors.type }">Client type <i>required</i></div>
+                        <div class="kx-choices q-mb-lg">
+                            <button v-for="opt in CLIENT_TYPES" :key="opt.value" type="button" class="kx-choice" :class="{ 'kx-choice--on': type === opt.value }" @click="type = opt.value">
+                                <span class="dot"><i /></span><span>{{ opt.label }}</span>
+                            </button>
+                        </div>
+                        <div v-if="errors.type" class="kx-err q-mb-md">{{ errors.type }}</div>
+                        </div>
+                        <div>
+                        <div class="kx-label">Sex</div>
+                        <div class="kx-choices q-mb-lg">
+                            <button v-for="o in SEX_OPTIONS" :key="o" type="button" class="kx-choice" :class="{ 'kx-choice--on': sex === o }" @click="sex = o">
+                                <span class="dot"><i /></span><span>{{ o }}</span>
+                            </button>
+                        </div>
+                        </div>
                     </div>
 
                     <div class="kx-grid">
@@ -229,6 +242,12 @@ const currentSqd = computed(() => {
 
 const offices = ref([]);
 const loadingOffices = ref(false);
+// the search on the office step: every word typed must be in the name (any order, any case)
+const officeSearch = ref('');
+const shownOffices = computed(() => {
+    const words = String(officeSearch.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+    return words.length ? offices.value.filter(o => words.every(w => String(o.name).toLowerCase().includes(w))) : offices.value;
+});
 const officeId = ref(null);
 
 const loadOffices = async () => {

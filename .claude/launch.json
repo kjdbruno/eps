@@ -4,14 +4,41 @@
     {
       "name": "quasar-external",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "eps-www-quasar-external"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "eps-www-quasar-external"
+      ],
       "port": 9000
     },
     {
       "name": "quasar-internal",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "eps-www-quasar-internal", "--", "--port", "9001"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "eps-www-quasar-internal",
+        "--",
+        "--port",
+        "9001"
+      ],
       "port": 9001
+    },
+    {
+      "name": "quasar-kiosk",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "eps-www-quasar-kiosk",
+        "--",
+        "--port",
+        "9002"
+      ],
+      "port": 9002
     },
     {
       "name": "flutter-web",

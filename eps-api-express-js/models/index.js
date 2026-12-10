@@ -11,7 +11,8 @@ let sequelize;
 if (config.use_env_variable) {
   sequelize = new Sequelize(process.env[config.use_env_variable], config);
 } else {
-  sequelize = new Sequelize(config.database, config.username, config.password, config);
+  // dialectModule: the driver is named here so a bundler (ncc) includes it; Sequelize would only load it by name at run time
+  sequelize = new Sequelize(config.database, config.username, config.password, { ...config, dialectModule: require('mysql2') });
 }
 
 // Explicitly require each model.

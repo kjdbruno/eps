@@ -127,6 +127,10 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
     modelName: 'User',
     tableName: 'users',
     timestamps: true,
+    hooks: {
+      // a super account never has to choose a new password: whoever creates it, or promotes an account to it, the flag is cleared
+      beforeSave: (user) => { if (user.role === 'super') user.mustChangePassword = false; },
+    },
   });
   return User;
 };

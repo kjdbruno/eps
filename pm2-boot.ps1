@@ -9,7 +9,7 @@
 param(
     [string]$Pm2Home = 'C:\Users\Administrator\.pm2',
     [string]$PuppeteerCache = 'C:\Users\Administrator\.cache\puppeteer',
-    [string]$Pm2Cmd = 'C:\Program Files\nodejs\pm2.cmd'
+    [string]$Pm2Cmd = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -21,8 +21,14 @@ function Log($text) { Add-Content -Path $log -Value ("{0:yyyy-MM-dd HH:mm:ss}  {
 $env:PM2_HOME = $Pm2Home
 if (Test-Path $PuppeteerCache) { $env:PUPPETEER_CACHE_DIR = $PuppeteerCache }
 $env:Path = "C:\Program Files\nodejs;C:\Program Files\Git\cmd;" + $env:Path
+# where PM2 is: next to node (older servers) or in the npm folder of the account that installed it (npm install -g pm2)
+if (-not $Pm2Cmd) {
+    $Pm2Cmd = @('C:\Program Files\nodejs\pm2.cmd', 'C:\Users\Administrator\AppData\Roaming\npm\pm2.cmd') | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $Pm2Cmd) { $c = Get-Command pm2.cmd -ErrorAction SilentlyContinue; if ($c) { $Pm2Cmd = $c.Source } }
+}
 
-Log "started (PM2_HOME=$Pm2Home)"
+Log "started (PM2_HOME=$Pm2Home, pm2=$Pm2Cmd)"
+if (-not $Pm2Cmd) { Log 'pm2.cmd was not found: nothing started'; exit 1 }
 
 # MySQL first (up to 3 minutes)
 for ($i = 0; $i -lt 36; $i++) {

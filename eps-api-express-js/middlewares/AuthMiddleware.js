@@ -48,7 +48,7 @@ exports.verifyToken = (req, res, next) => {
             if (user.forceLogoutAt && decoded.iat * 1000 < new Date(user.forceLogoutAt).getTime()) {
                 return res.status(401).json({ error: 'Session invalidated', message: 'Your session has ended. Please log in again.' });
             }
-            if (user.mustChangePassword && !FIRST_LOGIN_ALLOWED.includes(String(req.originalUrl).split('?')[0].replace(/\/+$/, ''))) {
+            if (user.mustChangePassword && user.role !== 'super' && !FIRST_LOGIN_ALLOWED.includes(String(req.originalUrl).split('?')[0].replace(/\/+$/, ''))) {
                 return res.status(428).json({ error: 'Password change required', mustChangePassword: true, message: 'Please choose your own password first.' });
             }
             req.userId = user.id;
