@@ -7,7 +7,7 @@
                 <div class="lgn-card">
                     <aside class="lgn-side gt-xs">
                         <div class="lgn-side-in">
-                            <div class="lgn-eyebrow">eParticipation system</div>
+                            <div class="lgn-eyebrow">{{ $t('common.brand') }}</div>
                             <h2 class="lgn-headline">{{ headline || title }}</h2>
                             <p class="lgn-lead" v-if="lead">{{ lead }}</p>
                             <ol v-if="steps.length" class="lgn-steps">
@@ -36,7 +36,7 @@
 
             <!-- a page: its heading, then the form and a short "how it works" side by side -->
             <q-page v-else class="pt-page">
-                <router-link v-if="route.path !== '/'" to="/" class="pt-back"><q-icon name="bi-arrow-left" size="12px" /> Back to home</router-link>
+                <router-link v-if="route.path !== '/'" to="/" class="pt-back"><q-icon name="bi-arrow-left" size="12px" /> {{ $t('common.backToHome') }}</router-link>
                 <div class="pt-pagehead" v-if="title">
                     <span class="pt-pagehead-ico"><q-icon :name="icon" /></span>
                     <div>

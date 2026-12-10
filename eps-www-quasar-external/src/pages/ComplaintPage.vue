@@ -2,16 +2,16 @@
     <div class="tone-feedback">
         <!-- ===== heading: who this is, the numbers, and the two things you can do ===== -->
         <SectionHero
-            icon="bi-chat-quote" :eyebrow="firstName ? `hello, ${firstName}` : 'my account'" title="My feedback"
-            subtitle="Everything you have filed, and what has happened to it."
+            icon="bi-chat-quote" :eyebrow="firstName ? t('myFeedback.hello', { name: firstName }) : t('myFeedback.myAccount')" :title="t('myFeedback.title')"
+            :subtitle="t('myFeedback.subtitle')"
             :stats="stats"
         >
-            <button type="button" class="sh-act sh-act--main" @click="FileDialog = true"><q-icon name="bi-plus-lg" />File feedback</button>
-            <button type="button" class="sh-act" @click="ClaimDialog = true"><q-icon name="bi-link-45deg" />Claim feedback</button>
+            <button type="button" class="sh-act sh-act--main" @click="FileDialog = true"><q-icon name="bi-plus-lg" />{{ t('myFeedback.fileBtn') }}</button>
+            <button type="button" class="sh-act" @click="ClaimDialog = true"><q-icon name="bi-link-45deg" />{{ t('myFeedback.claimBtn') }}</button>
         </SectionHero>
 
         <div v-if="complaints.length" class="q-mt-md q-mb-md">
-            <q-input outlined dense rounded v-model="search" placeholder="Search by reference number..." class="pt-search q-mb-sm">
+            <q-input outlined dense rounded v-model="search" :placeholder="t('myFeedback.searchPlaceholder')" class="pt-search q-mb-sm">
                 <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
             </q-input>
             <div class="pt-chips">
@@ -26,15 +26,15 @@
 
         <div v-else-if="!complaints.length" class="pt-card pt-empty q-mt-md">
             <div class="pt-empty-ico"><q-icon name="bi-file-earmark-text" /></div>
-            <div class="pt-empty-t">Nothing filed yet</div>
-            <div>When you file feedback it will show up here, with every update.</div>
-            <q-btn unelevated rounded no-caps color="primary" label="File feedback" class="q-mt-md" @click="FileDialog = true" />
+            <div class="pt-empty-t">{{ t('myFeedback.emptyTitle') }}</div>
+            <div>{{ t('myFeedback.emptyText') }}</div>
+            <q-btn unelevated rounded no-caps color="primary" :label="t('myFeedback.fileBtn')" class="q-mt-md" @click="FileDialog = true" />
         </div>
 
         <div v-else-if="!filteredComplaints.length" class="pt-card pt-empty">
             <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
-            <div class="pt-empty-t">Nothing in this view</div>
-            <div>No feedback matches your search or filter.</div>
+            <div class="pt-empty-t">{{ t('myFeedback.noMatchTitle') }}</div>
+            <div>{{ t('myFeedback.noMatchText') }}</div>
         </div>
 
         <div v-else class="pt-rows">
@@ -42,15 +42,15 @@
                 <div class="sc-top">
                     <span class="sc-ico"><q-icon name="bi-chat-quote" /></span>
                     <div class="sc-main">
-                        <div class="sc-type">feedback</div>
+                        <div class="sc-type">{{ t('myFeedback.type') }}</div>
                         <div class="sc-title text-uppercase">{{ c.referenceNo }}</div>
                     </div>
-                    <span class="pt-pill" :class="`pt-st-${c.status}`">{{ c.status }}</span>
+                    <span class="pt-pill" :class="`pt-st-${c.status}`">{{ st(c.status) }}</span>
                 </div>
                 <div class="sc-desc" v-if="c.content">{{ c.content }}</div>
                 <div class="sc-foot">
-                    <span class="sc-chip"><q-icon name="bi-clock" size="13px" />Filed {{ formatDate(c.createdAt) }}</span>
-                    <span class="sc-go">Open <q-icon name="bi-arrow-right" /></span>
+                    <span class="sc-chip"><q-icon name="bi-clock" size="13px" />{{ t('myFeedback.filedOn', { date: formatDate(c.createdAt) }) }}</span>
+                    <span class="sc-go">{{ t('myFeedback.open') }} <q-icon name="bi-arrow-right" /></span>
                 </div>
             </div>
         </div>
@@ -60,8 +60,8 @@
             <q-card>
                 <q-card-section class="row items-center no-wrap">
                     <div>
-                        <div class="text-caption">signed in &middot; no code needed</div>
-                        <div class="text-h5 text-uppercase">file feedback</div>
+                        <div class="text-caption">{{ t('myFeedback.signedIn') }}</div>
+                        <div class="text-h5 text-uppercase">{{ t('myFeedback.fileTitle') }}</div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
@@ -72,8 +72,8 @@
                     </div>
                 </q-card-section>
                 <q-card-actions>
-                    <q-btn flat rounded no-caps label="Cancel" class="btn" v-close-popup />
-                    <q-btn unelevated rounded no-caps color="primary" label="Submit feedback" class="btn-2" :loading="fileFormRef?.loading" @click="fileFormRef?.submit()" />
+                    <q-btn flat rounded no-caps :label="t('common.cancel')" class="btn" v-close-popup />
+                    <q-btn unelevated rounded no-caps color="primary" :label="t('form.submit')" class="btn-2" :loading="fileFormRef?.loading" @click="fileFormRef?.submit()" />
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -83,36 +83,33 @@
             <q-card>
                 <q-card-section class="row items-center no-wrap">
                     <div>
-                        <div class="text-caption">link it to your account</div>
-                        <div class="text-h5 text-uppercase">claim feedback</div>
+                        <div class="text-caption">{{ t('myFeedback.claimCaption') }}</div>
+                        <div class="text-h5 text-uppercase">{{ t('myFeedback.claimTitle') }}</div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
                 </q-card-section>
                 <q-card-section class="col scroll bg-accent">
                     <div class="rc-block">
-                        <div class="rc-block-title">before you start</div>
-                        <div class="text-body2 text-grey-8">
-                            Filed feedback before making this account, or under a different email?
-                            Enter its reference number and access code to add it to your account.
-                        </div>
+                        <div class="rc-block-title">{{ t('myFeedback.beforeStart') }}</div>
+                        <div class="text-body2 text-grey-8">{{ t('myFeedback.claimIntro') }}</div>
                     </div>
                     <div class="rc-block">
-                        <div class="rc-block-title">its details</div>
+                        <div class="rc-block-title">{{ t('myFeedback.itsDetails') }}</div>
                         <div class="q-mb-md">
-                            <div class="text-caption text-uppercase q-mb-xs text-grey">reference no.</div>
-                            <q-input outlined v-model="claimReferenceNo" placeholder="e.g. EPS20260825ABCDE" />
+                            <div class="text-caption text-uppercase q-mb-xs text-grey">{{ t('myFeedback.refNo') }}</div>
+                            <q-input outlined v-model="claimReferenceNo" :placeholder="t('myFeedback.refPlaceholder')" />
                         </div>
                         <div>
-                            <div class="text-caption text-uppercase q-mb-xs text-grey">access code (otp)</div>
-                            <q-input outlined v-model="claimOtp" placeholder="6-digit code sent to your email" />
+                            <div class="text-caption text-uppercase q-mb-xs text-grey">{{ t('myFeedback.accessCode') }}</div>
+                            <q-input outlined v-model="claimOtp" :placeholder="t('myFeedback.otpPlaceholder')" />
                         </div>
                         <div class="text-negative text-caption q-mt-sm" v-if="claimError">{{ claimError }}</div>
                     </div>
                 </q-card-section>
                 <q-card-actions>
-                    <q-btn flat rounded no-caps label="Cancel" class="btn" v-close-popup />
-                    <q-btn unelevated rounded no-caps color="primary" label="Claim feedback" class="btn-2" :loading="claiming" @click="claimComplaint()" />
+                    <q-btn flat rounded no-caps :label="t('common.cancel')" class="btn" v-close-popup />
+                    <q-btn unelevated rounded no-caps color="primary" :label="t('myFeedback.claimBtn')" class="btn-2" :loading="claiming" @click="claimComplaint()" />
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -124,7 +121,7 @@
             <q-card>
                 <q-card-section class="row items-center no-wrap">
                     <div>
-                        <div class="text-caption">feedback detail</div>
+                        <div class="text-caption">{{ t('myFeedback.detail') }}</div>
                         <div class="text-h5 text-uppercase">{{ selected?.referenceNo }}</div>
                         <div class="rc-hero-badges">
                             <span
@@ -132,7 +129,7 @@
                                 class="rc-hero-pill rc-hero-pill--click" :class="{ 'rc-hero-pill--on': activeTab === n.tab }"
                                 :style="{ opacity: activeTab === n.tab ? 1 : .7 }" @click="activeTab = n.tab"
                             >{{ n.label }}<template v-if="n.count"> &middot; {{ n.count }}</template></span>
-                            <span class="rc-hero-pill">{{ selected?.status }}</span>
+                            <span class="rc-hero-pill">{{ st(selected?.status) }}</span>
                         </div>
                     </div>
                     <q-space />
@@ -143,7 +140,7 @@
                     <!-- ---------- overview ---------- -->
                     <template v-if="activeTab === 'overview'">
                         <div class="rc-block">
-                            <div class="rc-block-title">where it stands</div>
+                            <div class="rc-block-title">{{ t('myFeedback.whereItStands') }}</div>
                             <div class="fi-steps">
                                 <div
                                     v-for="st in progressSteps" :key="st.label" class="fi-step"
@@ -159,7 +156,7 @@
                         </div>
 
                         <div class="rc-block" v-if="selected?.content">
-                            <div class="rc-block-title">what you reported</div>
+                            <div class="rc-block-title">{{ t('myFeedback.whatReported') }}</div>
                             <div class="text-body2" style="white-space: pre-line;">{{ selected.content }}</div>
                             <div class="q-mt-md" v-if="selected?.complaintFiles?.length">
                                 <q-carousel swipeable animated v-model="evidenceSlide" thumbnails infinite class="radius-sm">
@@ -172,20 +169,20 @@
                         </div>
 
                         <div class="rc-block">
-                            <div class="rc-block-title">at a glance</div>
+                            <div class="rc-block-title">{{ t('myFeedback.atGlance') }}</div>
                             <div class="rc-kv">
-                                <span>Reference</span><span class="text-uppercase">{{ selected?.referenceNo }}</span>
-                                <span>Filed</span><span>{{ selected?.createdAt ? formatDate(selected.createdAt) : '—' }}</span>
-                                <span>Status</span><span class="text-uppercase">{{ selected?.status }}</span>
+                                <span>{{ t('myFeedback.reference') }}</span><span class="text-uppercase">{{ selected?.referenceNo }}</span>
+                                <span>{{ t('myFeedback.filed') }}</span><span>{{ selected?.createdAt ? formatDate(selected.createdAt) : '—' }}</span>
+                                <span>{{ t('myFeedback.status') }}</span><span class="text-uppercase">{{ st(selected?.status) }}</span>
                                 <template v-if="selected?.resolutionDeadline">
-                                    <span>Due</span>
+                                    <span>{{ t('myFeedback.due') }}</span>
                                     <span>
                                         {{ formatDate(selected.resolutionDeadline) }}
-                                        <span v-if="selected.extensionGrantedAt" class="pt-pill pt-st-warn q-ml-xs">extended</span>
+                                        <span v-if="selected.extensionGrantedAt" class="pt-pill pt-st-warn q-ml-xs">{{ t('myFeedback.extended') }}</span>
                                     </span>
                                 </template>
                                 <template v-if="resolutionComplianceLabel">
-                                    <span>Resolution</span>
+                                    <span>{{ t('myFeedback.resolution') }}</span>
                                     <span>
                                         <span class="pt-pill" :class="resolutionPillClass">{{ resolutionComplianceLabel }}</span>
                                         <q-tooltip>{{ resolutionComplianceTooltip }}</q-tooltip>
@@ -195,24 +192,24 @@
                         </div>
 
                         <div class="rc-block">
-                            <div class="rc-block-title">handled by</div>
+                            <div class="rc-block-title">{{ t('myFeedback.handledBy') }}</div>
                             <div v-if="activeComplaintOffices.length" class="column q-gutter-y-sm">
                                 <div v-for="co in activeComplaintOffices" :key="co.id" class="row items-center no-wrap">
                                     <div class="col">
                                         <div class="text-body2 text-weight-bold text-uppercase">{{ co.office?.alias }}</div>
                                         <div class="text-caption text-grey">{{ co.office?.name }}</div>
                                     </div>
-                                    <span class="pt-pill" :class="`pt-st-${co.status}`">{{ co.status }}</span>
+                                    <span class="pt-pill" :class="`pt-st-${co.status}`">{{ st(co.status) }}</span>
                                 </div>
                             </div>
-                            <div class="text-caption text-grey" v-else>Not yet assigned to any office.</div>
+                            <div class="text-caption text-grey" v-else>{{ t('myFeedback.notAssigned') }}</div>
                         </div>
                     </template>
 
                     <!-- ---------- updates ---------- -->
                     <template v-if="activeTab === 'updates'">
                         <div class="rc-block" v-if="officeSatisfaction.length">
-                            <div class="rc-block-title">your satisfaction</div>
+                            <div class="rc-block-title">{{ t('myFeedback.satisfaction') }}</div>
                             <div class="row q-col-gutter-sm">
                                 <div class="col-12 col-sm-6" v-for="os in officeSatisfaction" :key="os.label">
                                     <div class="pt-card q-pa-sm">
@@ -228,7 +225,7 @@
                         </div>
 
                         <div class="rc-block" v-if="selected?.responses?.length">
-                            <div class="rc-block-title">conversation &middot; {{ selected.responses.length }}</div>
+                            <div class="rc-block-title">{{ t('myFeedback.conversation') }} &middot; {{ selected.responses.length }}</div>
                             <q-list separator>
                                 <q-item v-for="r in selected.responses" :key="r.id" class="q-px-none">
                                     <q-item-section avatar top>
@@ -263,7 +260,7 @@
                                         </div>
 
                                         <div class="q-mt-sm" v-if="r.user?.role !== 'citizen'">
-                                            <div class="text-caption text-grey">rate this response</div>
+                                            <div class="text-caption text-grey">{{ t('myFeedback.rateThis') }}</div>
                                             <q-rating
                                                 v-model="myRatings[r.id]"
                                                 :max="5" size="1.5em" color="amber" icon="bi-star" icon-selected="bi-star-fill"
@@ -277,42 +274,42 @@
                         </div>
                         <div v-else class="rc-empty" style="padding: 36px 20px;">
                             <q-icon name="bi-chat-dots" size="26px" />
-                            <div class="rc-empty-title">No updates yet</div>
-                            <div class="text-caption">When an office replies, it will show up here.</div>
+                            <div class="rc-empty-title">{{ t('myFeedback.noUpdates') }}</div>
+                            <div class="text-caption">{{ t('myFeedback.noUpdatesText') }}</div>
                         </div>
                     </template>
 
                     <!-- ---------- follow-up ---------- -->
                     <template v-if="activeTab === 'followup'">
                         <div class="rc-block">
-                            <div class="rc-block-title">add a follow-up</div>
+                            <div class="rc-block-title">{{ t('myFeedback.addFollowup') }}</div>
                             <div class="text-caption text-grey" v-if="isTerminal">
                                 <q-icon name="bi-lock-fill" size="xs" class="q-mr-xs" />
-                                This feedback is finalized as <b class="text-uppercase">{{ selected?.status }}</b> — no further follow-ups can be added.
+                                <i18n-t keypath="myFeedback.finalized" tag="span"><template #status><b class="text-uppercase">{{ st(selected?.status) }}</b></template></i18n-t>
                             </div>
                             <template v-else>
                                 <q-input
                                     outlined type="textarea" rows="4" v-model="followUpContent"
-                                    placeholder="Add more details, or ask about the status of your feedback..."
+                                    :placeholder="t('myFeedback.followupPlaceholder')"
                                     class="q-mb-sm"
                                 />
-                                <FileDrop v-model="followUpFiles" :max="5" accept="image/*,application/pdf" title="Drag & drop photos or a PDF" hint="up to 5 files (optional)" />
+                                <FileDrop v-model="followUpFiles" :max="5" accept="image/*,application/pdf" :title="t('myFeedback.dragPdf')" :hint="t('myFeedback.upToFilesOpt', { n: 5 })" />
                             </template>
                         </div>
                     </template>
                 </q-card-section>
 
                 <q-card-actions v-if="!isTerminal">
-                    <q-btn flat rounded no-caps color="negative" icon="bi-x-circle" label="Cancel feedback" class="btn" @click="CancelDialog = true" />
+                    <q-btn flat rounded no-caps color="negative" icon="bi-x-circle" :label="t('myFeedback.cancelFeedback')" class="btn" @click="CancelDialog = true" />
                     <q-space />
                     <template v-if="activeTab === 'followup'">
-                        <q-btn flat rounded no-caps label="Close" class="btn" v-close-popup />
+                        <q-btn flat rounded no-caps :label="t('myFeedback.close')" class="btn" v-close-popup />
                         <q-btn
-                            unelevated rounded no-caps color="primary" label="Send follow-up" class="btn-2"
+                            unelevated rounded no-caps color="primary" :label="t('myFeedback.sendFollowup')" class="btn-2"
                             :disable="!followUpContent" :loading="followUpLoading" @click="submitFollowUp"
                         />
                     </template>
-                    <q-btn v-else flat rounded no-caps label="Close" class="btn" v-close-popup />
+                    <q-btn v-else flat rounded no-caps :label="t('myFeedback.close')" class="btn" v-close-popup />
                 </q-card-actions>
                 <q-inner-loading :showing="detailLoading">
                     <q-spinner-ios color="primary" size="md"/>
@@ -324,18 +321,18 @@
         <q-dialog v-model="CancelDialog" persistent>
             <q-card style="width: 460px; max-width: 94vw; border-radius: 18px;">
                 <q-card-section>
-                    <div class="text-h6">Cancel this feedback?</div>
+                    <div class="text-h6">{{ t('myFeedback.cancelQ') }}</div>
                     <div class="text-body2 text-grey-7 q-mt-xs">
-                        <b class="text-uppercase">{{ selected?.referenceNo }}</b> will be closed and the offices handling it will be told. This cannot be undone.
+                        <i18n-t keypath="myFeedback.cancelText" tag="span"><template #ref><b class="text-uppercase">{{ selected?.referenceNo }}</b></template></i18n-t>
                     </div>
                 </q-card-section>
                 <q-card-section class="q-pt-none">
-                    <q-input v-model="cancelReason" type="textarea" autogrow outlined rounded dense maxlength="500" counter placeholder="Reason (optional)" />
+                    <q-input v-model="cancelReason" type="textarea" autogrow outlined rounded dense maxlength="500" counter :placeholder="t('myFeedback.reasonPlaceholder')" />
                     <div class="text-negative text-caption q-mt-xs" v-if="cancelError">{{ cancelError }}</div>
                 </q-card-section>
                 <q-card-actions align="right" class="q-pa-md">
-                    <q-btn flat rounded no-caps label="Keep it" v-close-popup :disable="cancelLoading" />
-                    <q-btn unelevated rounded no-caps color="negative" label="Yes, cancel it" :loading="cancelLoading" @click="submitCancel" />
+                    <q-btn flat rounded no-caps :label="t('myFeedback.keepIt')" v-close-popup :disable="cancelLoading" />
+                    <q-btn unelevated rounded no-caps color="negative" :label="t('myFeedback.yesCancel')" :loading="cancelLoading" @click="submitCancel" />
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -353,12 +350,17 @@ import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import { useQuasar } from 'quasar';
+import { useI18n } from 'vue-i18n';
+import { serverMessage } from 'src/i18n';
 import moment from 'moment';
 import ComplaintForm from 'src/components/ComplaintForm.vue';
 import SectionHero from 'src/components/SectionHero.vue';
 import { useAuthStore } from 'src/stores/auth-store';
 
 const $q = useQuasar();
+const { t, te, locale } = useI18n();
+// a status in the chosen language (a status this app does not know is shown as it is)
+const st = (status) => (status && te(`status.${status}`) ? t(`status.${status}`) : (status || ''));
 const route = useRoute();
 const router = useRouter();
 const AuthStore = useAuthStore();
@@ -370,20 +372,20 @@ const firstName = computed(() => AuthStore.user?.firstname || '');
 const search = ref('');
 // the groups the chips and the tiles count
 const IN_PROGRESS = ['unverified', 'verified', 'pending', 'unassigned', 'received', 'ongoing'];
-const FILTERS = [
-    { label: 'All', value: '' },
-    { label: 'In progress', value: 'progress' },
-    { label: 'Completed', value: 'completed' },
-    { label: 'Cancelled', value: 'cancelled' },
-];
+const FILTERS = computed(() => [
+    { label: t('myFeedback.fAll'), value: '' },
+    { label: t('myFeedback.fProgress'), value: 'progress' },
+    { label: t('myFeedback.fCompleted'), value: 'completed' },
+    { label: t('myFeedback.fCancelled'), value: 'cancelled' },
+]);
 const filter = ref('');
 const inGroup = (c, value) => !value || (value === 'progress' ? IN_PROGRESS.includes(c.status) : c.status === value);
 const countOf = (value) => complaints.value.filter(c => inGroup(c, value)).length;
 // the numbers in the band
 const stats = computed(() => [
-    { value: complaints.value.length, label: 'filed' },
-    { value: countOf('progress'), label: 'in progress' },
-    { value: countOf('completed'), label: 'completed' },
+    { value: complaints.value.length, label: t('myFeedback.statFiled') },
+    { value: countOf('progress'), label: t('myFeedback.statProgress') },
+    { value: countOf('completed'), label: t('myFeedback.statCompleted') },
 ]);
 const filteredComplaints = computed(() => {
     const term = search.value.trim().toLowerCase();
@@ -413,7 +415,8 @@ const claimError = ref('');
 
 const isTerminal = computed(() => ['completed', 'cancelled'].includes(selected.value?.status));
 
-const formatDate = (timestamp) => moment(timestamp).format('MMM DD, YYYY hh:mm A');
+// reading locale makes the screen redraw the dates when the language is switched
+const formatDate = (timestamp) => { void locale.value; return moment(timestamp).format('MMM DD, YYYY hh:mm A'); };
 
 const statusColor = (status) => ({
     unverified: 'grey',
@@ -438,15 +441,16 @@ const evidenceSlide = ref(1);
 // the pages of the detail dialog (shown as pills in its header)
 const activeTab = ref('overview');
 const navs = computed(() => [
-    { tab: 'overview', label: 'overview' },
-    { tab: 'updates', label: 'updates', count: selected.value?.responses?.length || 0 },
-    { tab: 'followup', label: 'follow-up' },
+    { tab: 'overview', label: t('myFeedback.tabOverview') },
+    { tab: 'updates', label: t('myFeedback.tabUpdates'), count: selected.value?.responses?.length || 0 },
+    { tab: 'followup', label: t('myFeedback.tabFollowup') },
 ]);
 
 // "where it stands": the path a feedback takes, each step done / current / still to come. A
 // cancelled one stops at the step it reached and shows a red cross after it.
 const progressSteps = computed(() => {
     const d = selected.value;
+    void locale.value;
     if (!d) return [];
     const active = (d.complaintOffices || []).filter(co => co.isActive);
     const answered = (d.responses || []).some(r => r.user?.role !== 'citizen');
@@ -459,34 +463,34 @@ const progressSteps = computed(() => {
         d.status === 'completed',                                                                          // done
     ];
     const defs = [
-        { label: 'Filed', icon: 'bi-send' },
-        { label: 'Verified', icon: 'bi-patch-check' },
-        { label: 'Routed', icon: 'bi-diagram-3' },
-        { label: 'Received', icon: 'bi-inbox' },
-        { label: 'Responded', icon: 'bi-chat-dots' },
-        { label: 'Done', icon: 'bi-flag' },
+        { label: t('myFeedback.stepFiled'), icon: 'bi-send' },
+        { label: t('myFeedback.stepVerified'), icon: 'bi-patch-check' },
+        { label: t('myFeedback.stepRouted'), icon: 'bi-diagram-3' },
+        { label: t('myFeedback.stepReceived'), icon: 'bi-inbox' },
+        { label: t('myFeedback.stepResponded'), icon: 'bi-chat-dots' },
+        { label: t('myFeedback.stepDone'), icon: 'bi-flag' },
     ];
     const lastDone = reached.lastIndexOf(true);
     const steps = defs.map((def, i) => ({
         ...def,
         state: i <= lastDone ? 'done' : (i === lastDone + 1 && d.status !== 'cancelled' ? 'now' : 'todo'),
     }));
-    if (d.status === 'cancelled') steps.push({ label: 'Cancelled', icon: 'bi-x-lg', state: 'bad' });
+    if (d.status === 'cancelled') steps.push({ label: t('myFeedback.stepCancelled'), icon: 'bi-x-lg', state: 'bad' });
     return steps;
 });
 
 const formatDaysLeft = (deadline) => {
     if (!deadline) return '';
     const days = moment(deadline).diff(moment(), 'days');
-    if (days < 1) return moment(deadline).fromNow();
-    return `${days}d left`;
+    if (days < 1) { void locale.value; return moment(deadline).fromNow(); }
+    return t('myFeedback.daysLeft', { n: days });
 };
 
 const resolutionComplianceLabel = computed(() => ({
-    on_time: 'resolved on time',
-    late: 'resolved late',
-    overdue: 'resolution overdue',
-    awaiting: `resolution due — ${formatDaysLeft(selected.value?.resolutionDeadline)}`,
+    on_time: t('myFeedback.onTime'),
+    late: t('myFeedback.late'),
+    overdue: t('myFeedback.overdue'),
+    awaiting: t('myFeedback.awaiting', { when: formatDaysLeft(selected.value?.resolutionDeadline) }),
 }[selected.value?.resolutionComplianceStatus] || ''));
 
 const resolutionPillClass = computed(() => ({
@@ -498,12 +502,13 @@ const resolutionPillClass = computed(() => ({
 
 const resolutionComplianceTooltip = computed(() => {
     const d = selected.value;
-    const deadline = d?.resolutionDeadline ? moment(d.resolutionDeadline).format('MMM DD, YYYY hh:mm A') : null;
+    const deadline = d?.resolutionDeadline ? formatDate(d.resolutionDeadline) : null;
     if (!deadline) return '';
-    if (d.resolutionComplianceStatus === 'awaiting') return `Target resolution by ${deadline}${d.extensionGrantedAt ? ' (extended by 3 days)' : ''}.`;
-    if (d.resolutionComplianceStatus === 'overdue') return `Target was ${deadline} — still not resolved.`;
-    if (d.resolutionComplianceStatus === 'on_time') return `Resolved on ${moment(d.completedAt).format('MMM DD, YYYY hh:mm A')} — target was ${deadline}.`;
-    if (d.resolutionComplianceStatus === 'late') return `Resolved on ${moment(d.completedAt).format('MMM DD, YYYY hh:mm A')} — past the ${deadline} target.`;
+    const done = d.completedAt ? formatDate(d.completedAt) : '';
+    if (d.resolutionComplianceStatus === 'awaiting') return t(d.extensionGrantedAt ? 'myFeedback.tipAwaitingExt' : 'myFeedback.tipAwaiting', { deadline });
+    if (d.resolutionComplianceStatus === 'overdue') return t('myFeedback.tipOverdue', { deadline });
+    if (d.resolutionComplianceStatus === 'on_time') return t('myFeedback.tipOnTime', { done, deadline });
+    if (d.resolutionComplianceStatus === 'late') return t('myFeedback.tipLate', { done, deadline });
     return '';
 });
 
@@ -518,13 +523,13 @@ const submitCancel = async () => {
     cancelError.value = '';
     try {
         await api.post(`/complaint/${id}/cancel`, { reason: cancelReason.value.trim() });
-        $q.notify({ type: 'positive', message: 'Your feedback was cancelled.' });
+        $q.notify({ type: 'positive', message: t('myFeedback.cancelledOk') });
         CancelDialog.value = false;
         DetailDialog.value = false;
         cancelReason.value = '';
         await loadComplaints();
     } catch (e) {
-        cancelError.value = e.response?.data?.message || 'Unable to cancel your feedback.';
+        cancelError.value = serverMessage(e.response?.data?.message, 'myFeedback.cancelFail');
         // it may have been completed meanwhile: show how it stands
         if (e.response?.status === 400) loadComplaints();
     } finally {
@@ -539,7 +544,7 @@ const loadComplaints = async ({ quiet = false } = {}) => {
         complaints.value = response.data.data || [];
     } catch (e) {
         console.error(e);
-        $q.notify({ type: 'negative', message: 'Unable to load your feedback.' });
+        $q.notify({ type: 'negative', message: t('myFeedback.loadFail') });
     } finally {
         loading.value = false;
     }
@@ -555,7 +560,7 @@ const isPdf = (file) => file?.file?.startsWith('data:application/pdf') || /\.pdf
 const responderName = (r) => {
     const u = r?.user;
     const name = `${u?.firstname || ''} ${u?.lastname || ''}`.trim();
-    return name || u?.username || 'Unknown';
+    return name || u?.username || t('myFeedback.unknown');
 };
 
 const responderInitials = (r) => {
@@ -567,11 +572,11 @@ const responderInitials = (r) => {
 const responseDepartment = (r) => {
     const office = r?.user?.staff?.office;
     if (office) return office.alias || office.name;
-    if (['super', 'admin'].includes(r?.user?.role)) return 'Supervisor';
+    if (['super', 'admin'].includes(r?.user?.role)) return t('myFeedback.supervisor');
     // A citizen only ever sees their OWN complaint's thread, so any citizen-authored entry here
     // is their own follow-up.
-    if (r?.user?.role === 'citizen') return 'You';
-    return 'City Hall';
+    if (r?.user?.role === 'citizen') return t('myFeedback.you');
+    return t('myFeedback.cityHall');
 };
 
 const formatAvatar = (user) => `${process.env.VUE_APP_BACKEND_URL}${user.avatar}`;
@@ -610,10 +615,10 @@ const submitRating = async (response, rate) => {
     ratingSaving.value = response.id;
     try {
         await api.post('/response/rate', { responseId: response.id, rate });
-        $q.notify({ type: 'positive', message: 'Thanks for rating this response!' });
+        $q.notify({ type: 'positive', message: t('myFeedback.rated') });
     } catch (e) {
         console.error(e);
-        $q.notify({ type: 'negative', message: e.response?.data?.message || 'Unable to save your rating.' });
+        $q.notify({ type: 'negative', message: serverMessage(e.response?.data?.message, 'myFeedback.rateFail') });
         // Revert on failure so the stars don't lie about what's saved.
         const mine = (selected.value?.responses || []).find(r => r.id === response.id);
         myRatings.value[response.id] = (mine?.responseRatings || []).find(rr => rr.userId === AuthStore.user?.id)?.rate || 0;
@@ -661,13 +666,13 @@ const submitFollowUp = async () => {
         formData.append('content', followUpContent.value);
         (followUpFiles.value || []).forEach(f => formData.append('files', f));
         await api.post('/response/respond', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-        $q.notify({ type: 'positive', message: 'Follow-up sent!' });
+        $q.notify({ type: 'positive', message: t('myFeedback.followupSent') });
         followUpContent.value = '';
         followUpFiles.value = null;
         await refreshDetail(id);
     } catch (e) {
         console.error(e);
-        $q.notify({ type: 'negative', message: e.response?.data?.message || 'Unable to send your follow-up.' });
+        $q.notify({ type: 'negative', message: serverMessage(e.response?.data?.message, 'myFeedback.followupFail') });
     } finally {
         followUpLoading.value = false;
     }
@@ -675,18 +680,18 @@ const submitFollowUp = async () => {
 
 const onFileSubmitted = ({ data, error }) => {
     if (error) {
-        $q.notify({ type: 'negative', message: error.response?.data?.message || 'Unable to submit your feedback.' });
+        $q.notify({ type: 'negative', message: serverMessage(error.response?.data?.message, 'myFeedback.submitFail') });
         return;
     }
     FileDialog.value = false;
-    $q.notify({ type: 'positive', message: `Feedback submitted. Reference No: ${data.complaint.referenceNo}` });
+    $q.notify({ type: 'positive', message: t('myFeedback.submitted', { ref: data.complaint.referenceNo }) });
     loadComplaints();
 };
 
 const claimComplaint = async () => {
     claimError.value = '';
     if (!claimReferenceNo.value || !claimOtp.value) {
-        claimError.value = 'Reference number and access code are both required.';
+        claimError.value = t('myFeedback.claimRequired');
         return;
     }
     claiming.value = true;
@@ -695,13 +700,13 @@ const claimComplaint = async () => {
             referenceNo: claimReferenceNo.value,
             otp: claimOtp.value
         });
-        $q.notify({ type: 'positive', message: response.data.message || 'Feedback linked to your account.' });
+        $q.notify({ type: 'positive', message: serverMessage(response.data.message, 'myFeedback.claimLinked') });
         claimReferenceNo.value = '';
         claimOtp.value = '';
         ClaimDialog.value = false;
         loadComplaints();
     } catch (e) {
-        claimError.value = e.response?.data?.message || 'Unable to claim that feedback.';
+        claimError.value = serverMessage(e.response?.data?.message, 'myFeedback.claimFail');
     } finally {
         claiming.value = false;
     }

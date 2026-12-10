@@ -1,17 +1,17 @@
 <template>
     <div class="tone-discussion">
         <SectionHero
-            icon="bi-people" :eyebrow="authed ? 'Join in' : 'open to every resident'" title="Discussions"
-            :subtitle="authed ? 'Join the conversation on topics the City has opened up for public input.' : 'Read what residents are saying on topics the City has opened up. Sign in to join the conversation.'"
+            icon="bi-people" :eyebrow="authed ? t('discussions.eyebrow') : t('list.openEyebrowGuest')" :title="t('discussions.title')"
+            :subtitle="authed ? t('discussions.subtitle') : t('discussions.subtitleGuest')"
             :stats="authed ? stats : []"
         >
             <template v-if="authed">
-                <button type="button" class="sh-act sh-act--main" @click="showOpen"><q-icon name="bi-chat-dots" />Join an open discussion</button>
-                <router-link class="sh-act" to="/home/complaint?action=file"><q-icon name="bi-plus-lg" />File feedback</router-link>
+                <button type="button" class="sh-act sh-act--main" @click="showOpen"><q-icon name="bi-chat-dots" />{{ t('discussions.joinOpen') }}</button>
+                <router-link class="sh-act" to="/home/complaint?action=file"><q-icon name="bi-plus-lg" />{{ t('nav.fileFeedback') }}</router-link>
             </template>
             <template v-else>
-                <router-link class="sh-act sh-act--main" to="/login"><q-icon name="bi-box-arrow-in-right" />Sign in to join</router-link>
-                <router-link class="sh-act" to="/register"><q-icon name="bi-person-plus" />Create an account</router-link>
+                <router-link class="sh-act sh-act--main" to="/login"><q-icon name="bi-box-arrow-in-right" />{{ t('discussions.signInJoin') }}</router-link>
+                <router-link class="sh-act" to="/register"><q-icon name="bi-person-plus" />{{ t('list.createAccount') }}</router-link>
             </template>
         </SectionHero>
 
@@ -20,13 +20,13 @@
         <div>
             <div class="row items-center no-wrap q-mb-md">
                 <div class="col">
-                    <div class="pt-title" style="font-size: 20px;">Open for comment</div>
-                    <div class="pt-sub">Topics the City has opened for public input. Your name is shown on what you post.</div>
+                    <div class="pt-title" style="font-size: 20px;">{{ t('discussions.openTitle') }}</div>
+                    <div class="pt-sub">{{ t('discussions.openSub') }}</div>
                 </div>
-                <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" label="Refresh" :loading="loading" @click="loadDiscussions" />
+                <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" :label="t('list.refresh')" :loading="loading" @click="loadDiscussions" />
             </div>
 
-        <q-input ref="searchBox" outlined dense rounded v-model="search" placeholder="Search title or description..." class="pt-search q-mb-sm">
+        <q-input ref="searchBox" outlined dense rounded v-model="search" :placeholder="t('discussions.searchPlaceholder')" class="pt-search q-mb-sm">
             <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
         </q-input>
         <div class="pt-chips q-mb-md">
@@ -39,14 +39,14 @@
 
         <div v-else-if="!discussions.length" class="pt-card pt-empty">
             <div class="pt-empty-ico"><q-icon name="bi-chat-left-text" /></div>
-            <div class="pt-empty-t">No discussions yet</div>
-            <div>The City has not opened a topic for comments. Please check back later.</div>
+            <div class="pt-empty-t">{{ t('discussions.emptyTitle') }}</div>
+            <div>{{ t('discussions.emptyText') }}</div>
         </div>
 
         <div v-else-if="!filteredDiscussions.length" class="pt-card pt-empty">
             <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
-            <div class="pt-empty-t">Nothing in this view</div>
-            <div>No discussion matches your search.</div>
+            <div class="pt-empty-t">{{ t('list.noMatchTitle') }}</div>
+            <div>{{ t('discussions.noMatchText') }}</div>
         </div>
 
         <div v-else class="pt-rows">
@@ -54,21 +54,25 @@
                 <div class="sc-top">
                     <span class="sc-ico"><q-icon name="bi-people" /></span>
                     <div class="sc-main">
-                        <div class="sc-type">discussion</div>
+                        <div class="sc-type">{{ t('discussions.type') }}</div>
                         <div class="sc-title">{{ d.title }}</div>
                     </div>
-                    <span class="pt-pill" :class="`pt-st-${state(d)}`">{{ state(d) }}</span>
+                    <span class="pt-pill" :class="`pt-st-${state(d)}`">{{ statusLabel(state(d)) }}</span>
                 </div>
                 <div class="sc-desc" v-if="d.description">{{ d.description }}</div>
                 <div class="sc-foot">
-                    <span class="sc-chip"><q-icon name="bi-chat-left-text" size="13px" />{{ d.commentCount }} comment{{ d.commentCount === 1 ? '' : 's' }}</span>
-                    <span class="sc-go">{{ state(d) === 'open' ? 'Join in' : 'Read' }} <q-icon name="bi-arrow-right" /></span>
+                    <span class="sc-chip"><q-icon name="bi-chat-left-text" size="13px" />{{ t('discussions.comments', { n: d.commentCount || 0 }, d.commentCount || 0) }}</span>
+                    <span class="sc-go">{{ state(d) === 'open' ? t('discussions.joinIn') : t('discussions.read') }} <q-icon name="bi-arrow-right" /></span>
                 </div>
             </div>
         </div>
 
         </div>
-        <SideInfo v-if="isPublic" title="why join a discussion" :steps="SIDE_STEPS" icon="bi-file-earmark-text">Something to report instead? <router-link :to="isPublic ? '/file-complaint' : '/home/complaint?action=file'" class="text-primary">File feedback</router-link> — it's routed to the right department automatically.</SideInfo>
+        <SideInfo v-if="isPublic" :title="t('discussions.why')" :steps="SIDE_STEPS" icon="bi-file-earmark-text">
+            <i18n-t keypath="discussions.sideNote" tag="span">
+                <template #link><router-link :to="isPublic ? '/file-complaint' : '/home/complaint?action=file'" class="text-primary">{{ t('nav.fileFeedback') }}</router-link></template>
+            </i18n-t>
+        </SideInfo>
         </div>
 
         <!-- Detail — a modal (not a page navigation). Refreshing the list on close (@hide) matters
@@ -78,8 +82,8 @@
             <q-card class="tone-discussion">
                 <q-card-section class="row items-center no-wrap">
                     <div>
-                        <div class="text-caption">public discussion</div>
-                        <div class="text-h5 text-uppercase">discussion information</div>
+                        <div class="text-caption">{{ t('discussions.dialogCaption') }}</div>
+                        <div class="text-h5 text-uppercase">{{ t('discussions.dialogTitle') }}</div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
@@ -96,6 +100,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { statusLabel } from 'src/i18n';
 import { api } from 'src/boot/axios';
 import DiscussionThread from 'src/components/DiscussionThread.vue';
 import SectionHero from 'src/components/SectionHero.vue';
@@ -103,14 +109,11 @@ import SideInfo from 'src/components/SideInfo.vue';
 import { useAuthStore } from 'src/stores/auth-store';
 
 const route = useRoute();
+const { t } = useI18n();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 // outside the signed-in layout, the list sits beside a short "how it works"
 const isPublic = computed(() => basePath.value !== '/home');
-const SIDE_STEPS = [
-    { title: 'Anyone can read', text: 'Every thread is open to read, whether or not you have an account.' },
-    { title: 'Sign in to join', text: 'Comments are for signed-in residents, so your name is shown on what you post.' },
-    { title: 'Opened by the City', text: 'Topics come from city offices on issues that affect the community, and stay open while active.' },
-];
+const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`discussions.step${n}Title`), text: t(`discussions.step${n}Text`) })));
 
 const detailDialog = ref(false);
 const selectedId = ref(null);
@@ -123,11 +126,11 @@ const loading = ref(false);
 const discussions = ref([]);
 
 const search = ref('');
-const FILTERS = [
-    { label: 'All', value: '' },
-    { label: 'Open', value: 'open' },
-    { label: 'Closed', value: 'closed' },
-];
+const FILTERS = computed(() => [
+    { label: t('list.fAll'), value: '' },
+    { label: t('list.fOpen'), value: 'open' },
+    { label: t('list.fClosed'), value: 'closed' },
+]);
 const filter = ref('');
 
 const AuthStore = useAuthStore();
@@ -140,9 +143,9 @@ const showOpen = () => {
 };
 // the numbers in the band
 const stats = computed(() => [
-    { value: discussions.value.length, label: 'topics' },
-    { value: discussions.value.filter(d => state(d) === 'open').length, label: 'open' },
-    { value: discussions.value.reduce((n, d) => n + (d.commentCount || 0), 0), label: 'comments' },
+    { value: discussions.value.length, label: t('discussions.statTopics') },
+    { value: discussions.value.filter(d => state(d) === 'open').length, label: t('discussions.statOpen') },
+    { value: discussions.value.reduce((n, d) => n + (d.commentCount || 0), 0), label: t('discussions.statComments') },
 ]);
 // "open" on the server but past its end date is expired: it is shown as such everywhere, and counts
 // as closed (it takes no comments), the same as in its own window

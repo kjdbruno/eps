@@ -1,91 +1,81 @@
 <template>
     <AuthShell
-        title="Sign Up"
-        subtitle="Create an account to file feedback without OTP and follow them in one place."
+        :title="t('register.title')"
+        :subtitle="t('register.subtitle')"
         auth
         icon="bi-person-plus"
-        headline="Create your citizen account"
-        lead="It takes less than a minute and no existing feedback is needed."
+        :headline="t('register.headline')"
+        :lead="t('register.lead')"
         :steps="SIDE_STEPS"
     >
         <form class="lgn-stack" @submit.prevent="SubmitRegister()">
-            <div class="lgn-sec"><span>your name</span></div>
+            <div class="lgn-sec"><span>{{ t('register.secName') }}</span></div>
             <div class="lgn-grid">
                 <div>
-                    <q-input v-model="registerForm.firstname" outlined rounded dense hide-bottom-space no-error-icon placeholder="First name" :error="!!RegisterErrors.firstname" autocomplete="given-name" autofocus />
+                    <q-input v-model="registerForm.firstname" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('register.firstName')" :error="!!RegisterErrors.firstname" autocomplete="given-name" autofocus />
                     <div class="lgn-err" v-if="RegisterErrors.firstname">{{ RegisterErrors.firstname }}</div>
                 </div>
                 <div>
-                    <q-input v-model="registerForm.lastname" outlined rounded dense hide-bottom-space no-error-icon placeholder="Last name" :error="!!RegisterErrors.lastname" autocomplete="family-name" />
+                    <q-input v-model="registerForm.lastname" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('register.lastName')" :error="!!RegisterErrors.lastname" autocomplete="family-name" />
                     <div class="lgn-err" v-if="RegisterErrors.lastname">{{ RegisterErrors.lastname }}</div>
                 </div>
             </div>
 
-            <div class="lgn-sec"><span>how to reach you</span></div>
+            <div class="lgn-sec"><span>{{ t('register.secContact') }}</span></div>
             <div>
-                <q-input v-model="registerForm.email" type="email" outlined rounded dense hide-bottom-space no-error-icon placeholder="Email address" :error="!!RegisterErrors.email" autocomplete="email">
+                <q-input v-model="registerForm.email" type="email" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('register.email')" :error="!!RegisterErrors.email" autocomplete="email">
                     <template #prepend><q-icon name="bi-envelope" size="18px" /></template>
                 </q-input>
                 <div class="lgn-err" v-if="RegisterErrors.email">{{ RegisterErrors.email }}</div>
             </div>
             <div>
-                <q-input v-model="registerForm.phoneNo" outlined rounded dense hide-bottom-space no-error-icon placeholder="Contact no. (09XXXXXXXXX)" :error="!!RegisterErrors.phoneNo" autocomplete="tel">
+                <q-input v-model="registerForm.phoneNo" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('register.phone')" :error="!!RegisterErrors.phoneNo" autocomplete="tel">
                     <template #prepend><q-icon name="bi-telephone" size="18px" /></template>
                 </q-input>
                 <div class="lgn-err" v-if="RegisterErrors.phoneNo">{{ RegisterErrors.phoneNo }}</div>
             </div>
 
-            <div class="lgn-sec"><span>your password</span></div>
+            <div class="lgn-sec"><span>{{ t('register.secPassword') }}</span></div>
             <div class="lgn-grid">
                 <div>
-                    <q-input v-model="registerForm.password" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon placeholder="Password" :error="!!RegisterErrors.password" autocomplete="new-password">
+                    <q-input v-model="registerForm.password" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('register.password')" :error="!!RegisterErrors.password" autocomplete="new-password">
                         <template #append><q-icon :name="showPassword ? 'bi-eye' : 'bi-eye-slash'" size="18px" class="cursor-pointer" @click="showPassword = !showPassword" /></template>
                     </q-input>
                     <div class="lgn-err" v-if="RegisterErrors.password">{{ RegisterErrors.password }}</div>
                 </div>
                 <div>
-                    <q-input v-model="registerForm.confirmPassword" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon placeholder="Confirm password" :error="!!RegisterErrors.confirmPassword" autocomplete="new-password" />
+                    <q-input v-model="registerForm.confirmPassword" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('register.confirmPassword')" :error="!!RegisterErrors.confirmPassword" autocomplete="new-password" />
                     <div class="lgn-err" v-if="RegisterErrors.confirmPassword">{{ RegisterErrors.confirmPassword }}</div>
                 </div>
             </div>
-            <div class="lgn-hint">Use at least 8 characters.</div>
+            <div class="lgn-hint">{{ t('register.hint') }}</div>
 
-            <q-btn type="submit" unelevated rounded no-caps color="primary" label="Create account" class="lgn-btn full-width" :loading="RegisterLoading" />
+            <q-btn type="submit" unelevated rounded no-caps color="primary" :label="t('register.submit')" class="lgn-btn full-width" :loading="RegisterLoading" />
         </form>
 
         <div class="lgn-help">
-            Already have an account?
-            <router-link class="lgn-link lgn-link--b" to="/login">Sign in</router-link>
+            {{ t('register.haveAccount') }}
+            <router-link class="lgn-link lgn-link--b" to="/login">{{ t('register.signIn') }}</router-link>
         </div>
 
         <div class="lgn-note">
             <q-icon name="bi-shield-check" size="18px" />
-            <div>Your details are used only for your account and to reach you about your feedback, in line with the Data Privacy Act.</div>
+            <div>{{ t('register.privacy') }}</div>
         </div>
     </AuthShell>
 </template>
 
 <script setup>
-const SIDE_STEPS = [
-    {
-        "title": "Skip the one-time code",
-        "text": "File feedback in one step instead of waiting on an email verification each time."
-    },
-    {
-        "title": "A dashboard for your feedback",
-        "text": "See every feedback's status and updates in one place, no reference number needed."
-    },
-    {
-        "title": "Be known in the community",
-        "text": "Your name shows on discussions and survey responses instead of \"Anonymous.\""
-    }
-];
-import { ref, reactive } from 'vue';
+import { ref, reactive, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { serverMessage } from 'src/i18n';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from 'src/stores/auth-store';
 import AuthShell from 'src/components/AuthShell.vue';
 
+const { t } = useI18n();
+const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`register.step${n}Title`), text: t(`register.step${n}Text`) })));
 const $q = useQuasar();
 const router = useRouter();
 const authStore = useAuthStore();
@@ -103,21 +93,21 @@ const validateRegister = () => {
     let isError = false;
     Object.keys(RegisterErrors).forEach(k => { RegisterErrors[k] = ''; });
 
-    if (!registerForm.firstname) { RegisterErrors.firstname = 'Firstname is required.'; isError = true; }
-    if (!registerForm.lastname) { RegisterErrors.lastname = 'Lastname is required.'; isError = true; }
+    if (!registerForm.firstname) { RegisterErrors.firstname = t('register.firstNameRequired'); isError = true; }
+    if (!registerForm.lastname) { RegisterErrors.lastname = t('register.lastNameRequired'); isError = true; }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!registerForm.email) { RegisterErrors.email = 'Email is required.'; isError = true; }
-    else if (!emailRegex.test(registerForm.email)) { RegisterErrors.email = 'Invalid email format.'; isError = true; }
+    if (!registerForm.email) { RegisterErrors.email = t('register.emailRequired'); isError = true; }
+    else if (!emailRegex.test(registerForm.email)) { RegisterErrors.email = t('register.emailInvalid'); isError = true; }
 
     const phoneRegex = /^(09|\+639)\d{9}$/;
-    if (!registerForm.phoneNo) { RegisterErrors.phoneNo = 'Contact no. is required.'; isError = true; }
-    else if (!phoneRegex.test(registerForm.phoneNo)) { RegisterErrors.phoneNo = 'Invalid contact no. format.'; isError = true; }
+    if (!registerForm.phoneNo) { RegisterErrors.phoneNo = t('register.phoneRequired'); isError = true; }
+    else if (!phoneRegex.test(registerForm.phoneNo)) { RegisterErrors.phoneNo = t('register.phoneInvalid'); isError = true; }
 
-    if (!registerForm.password) { RegisterErrors.password = 'Password is required.'; isError = true; }
-    else if (registerForm.password.length < 8) { RegisterErrors.password = 'Min. 8 characters.'; isError = true; }
+    if (!registerForm.password) { RegisterErrors.password = t('register.passwordRequired'); isError = true; }
+    else if (registerForm.password.length < 8) { RegisterErrors.password = t('register.passwordMin'); isError = true; }
 
-    if (registerForm.confirmPassword !== registerForm.password) { RegisterErrors.confirmPassword = 'Passwords do not match.'; isError = true; }
+    if (registerForm.confirmPassword !== registerForm.password) { RegisterErrors.confirmPassword = t('register.passwordMismatch'); isError = true; }
 
     return !isError;
 };
@@ -133,11 +123,11 @@ const SubmitRegister = async () => {
             phoneNo: registerForm.phoneNo,
             password: registerForm.password,
         });
-        $q.notify({ type: 'positive', message: 'Account created. Please check your email for the verification code.' });
+        $q.notify({ type: 'positive', message: t('register.created') });
         router.push({ path: '/verify-email', query: { email: registerForm.email } });
     } catch (e) {
         const apiError = e.response?.data?.errors?.[0];
-        $q.notify({ type: 'negative', message: apiError?.msg || e.response?.data?.message || 'Registration failed.' });
+        $q.notify({ type: 'negative', message: serverMessage(apiError?.msg || e.response?.data?.message, 'register.failed') });
     } finally {
         RegisterLoading.value = false;
     }

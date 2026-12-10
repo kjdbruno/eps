@@ -1,61 +1,52 @@
 <template>
     <AuthShell
-        title="Sign In"
-        subtitle="Access your feedback and account details."
+        :title="t('login.title')"
+        :subtitle="t('login.subtitle')"
         auth
         icon="bi-person-circle"
-        headline="Sign in to your account"
-        lead="See every feedback you have filed and file new ones faster."
+        :headline="t('login.headline')"
+        :lead="t('login.lead')"
         :steps="SIDE_STEPS"
     >
         <form class="lgn-stack" @submit.prevent="SubmitLogin()">
             <div class="lgn-alert lgn-alert--bad" v-if="LoginError"><q-icon name="bi-exclamation-circle" size="18px" /><div>{{ LoginError }}</div></div>
 
-            <q-input v-model="loginEmail" type="email" outlined rounded dense hide-bottom-space no-error-icon placeholder="Email address" :error="!!LoginError" autocomplete="email" autofocus>
+            <q-input v-model="loginEmail" type="email" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('login.email')" :error="!!LoginError" autocomplete="email" autofocus>
                 <template #prepend><q-icon name="bi-envelope" size="18px" /></template>
             </q-input>
-            <q-input v-model="loginPassword" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon placeholder="Password" :error="!!LoginError" autocomplete="current-password">
+            <q-input v-model="loginPassword" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon :placeholder="t('login.password')" :error="!!LoginError" autocomplete="current-password">
                 <template #prepend><q-icon name="bi-lock" size="18px" /></template>
                 <template #append><q-icon :name="showPassword ? 'bi-eye' : 'bi-eye-slash'" size="18px" class="cursor-pointer" @click="showPassword = !showPassword" /></template>
             </q-input>
             <div class="lgn-row-end">
-                <router-link class="lgn-link" to="/forgot-password">Forgot password?</router-link>
+                <router-link class="lgn-link" to="/forgot-password">{{ t('login.forgot') }}</router-link>
             </div>
 
-            <q-btn type="submit" unelevated rounded no-caps color="primary" label="Sign in" class="lgn-btn full-width" :loading="LoginLoading" />
+            <q-btn type="submit" unelevated rounded no-caps color="primary" :label="t('login.submit')" class="lgn-btn full-width" :loading="LoginLoading" />
         </form>
 
         <div class="lgn-help">
-            New to the portal?
-            <router-link class="lgn-link lgn-link--b" to="/register">Create an account</router-link>
+            {{ t('login.newHere') }}
+            <router-link class="lgn-link lgn-link--b" to="/register">{{ t('login.create') }}</router-link>
         </div>
 
         <div class="lgn-note">
             <q-icon name="bi-person-plus" size="18px" />
-            <div>New here? Creating an account takes less than a minute and doesn't require existing feedback to sign up.</div>
+            <div>{{ t('login.note') }}</div>
         </div>
     </AuthShell>
 </template>
 
 <script setup>
-const SIDE_STEPS = [
-    {
-        "title": "All your feedback in one place",
-        "text": "See every feedback you've filed and its status, without needing a reference number each time."
-    },
-    {
-        "title": "File without the OTP step",
-        "text": "Signed-in feedback skips the one-time email code and goes straight to processing."
-    },
-    {
-        "title": "Your name, not \"Anonymous\"",
-        "text": "Comments on discussions and survey responses show your real name instead of a guest label."
-    }
-];
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { serverMessage } from 'src/i18n';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from 'src/stores/auth-store';
 import AuthShell from 'src/components/AuthShell.vue';
+
+const { t } = useI18n();
+const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`login.step${n}Title`), text: t(`login.step${n}Text`) })));
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -76,7 +67,7 @@ const SubmitLogin = async () => {
         if (e.response?.data?.notVerified) {
             router.push({ path: '/verify-email', query: { email: e.response.data.email || loginEmail.value } });
         } else {
-            LoginError.value = e.response?.data?.errors?.[0]?.msg || e.response?.data?.message || 'Invalid email or password.';
+            LoginError.value = serverMessage(e.response?.data?.errors?.[0]?.msg || e.response?.data?.message, 'server.invalidLogin');
         }
     } finally {
         LoginLoading.value = false;

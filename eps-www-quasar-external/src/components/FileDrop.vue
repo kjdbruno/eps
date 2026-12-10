@@ -11,8 +11,8 @@
         >
             <q-spinner-ios v-if="loading" size="30px" color="primary" />
             <q-icon v-else :name="icon" size="34px" />
-            <div class="fd-title">{{ title }}</div>
-            <div class="fd-sub">or <span class="fd-link">browse your files</span><template v-if="hint"> &middot; {{ hint }}</template></div>
+            <div class="fd-title">{{ title || t('fileDrop.dragPhotos') }}</div>
+            <div class="fd-sub">{{ t('fileDrop.or') }} <span class="fd-link">{{ t('fileDrop.browse') }}</span><template v-if="hint"> &middot; {{ hint }}</template></div>
         </div>
         <div v-if="error" class="fd-error"><q-icon name="bi-exclamation-circle" size="13px" /> {{ error }}</div>
         <div v-if="showList && files.length" class="fd-files">
@@ -22,7 +22,7 @@
                     <div class="fd-file-name">{{ f.name }}</div>
                     <div class="fd-file-size">{{ sizeLabel(f.size) }}</div>
                 </div>
-                <q-btn round flat dense size="sm" icon="bi-trash3" color="grey-7" @click="remove(i)"><q-tooltip>Remove</q-tooltip></q-btn>
+                <q-btn round flat dense size="sm" icon="bi-trash3" color="grey-7" @click="remove(i)"><q-tooltip>{{ t('fileDrop.remove') }}</q-tooltip></q-btn>
             </div>
         </div>
     </div>
@@ -30,6 +30,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 // How every upload looks in the app: a dashed drop zone (drag files onto it, or press it to browse), and under it the files
 // picked, each with its size and a remove button. One component so a photo, a PDF or a profile picture is added the same way.
@@ -44,7 +45,7 @@ const props = defineProps({
     multiple: { type: Boolean, default: true },
     max: { type: Number, default: 5 },
     accept: { type: String, default: 'image/*' },
-    title: { type: String, default: 'Drag & drop photos here' },
+    title: { type: String, default: '' }, // empty = "Drag & drop photos here" in the chosen language
     hint: { type: String, default: '' },
     icon: { type: String, default: 'bi-cloud-arrow-up' },
     showList: { type: Boolean, default: true },
@@ -53,6 +54,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'picked']);
 
+const { t } = useI18n();
 const picker = ref(null);
 const over = ref(false);
 const error = ref('');
@@ -70,12 +72,12 @@ const take = (incoming) => {
     error.value = '';
     const list = Array.from(incoming || []);
     const ok = list.filter(accepts);
-    if (ok.length < list.length) error.value = 'Only ' + (props.accept.includes('pdf') ? 'photos and PDFs' : 'photos') + ' can be added here.';
+    if (ok.length < list.length) error.value = t(props.accept.includes('pdf') ? 'fileDrop.onlyPhotosPdf' : 'fileDrop.onlyPhotos');
     if (!ok.length) return;
     let next;
     if (props.multiple) {
         next = [...files.value, ...ok];
-        if (next.length > props.max) { error.value = `Up to ${props.max} files only.`; next = next.slice(0, props.max); }
+        if (next.length > props.max) { error.value = t('fileDrop.upToFiles', { n: props.max }); next = next.slice(0, props.max); }
     } else {
         next = [ok[0]];
     }
@@ -83,7 +85,7 @@ const take = (incoming) => {
     emit('picked', props.multiple ? next : next[0]);
 };
 const onPicked = (value) => take(Array.isArray(value) ? value.filter(f => !files.value.includes(f)) : (value ? [value] : []));
-const onRejected = () => { error.value = 'That file could not be added.'; };
+const onRejected = () => { error.value = t('fileDrop.notAdded'); };
 const onDrop = (event) => {
     over.value = false;
     if (props.loading || props.disable) return;

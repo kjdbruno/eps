@@ -1,7 +1,7 @@
 <template>
     <div class="pv tone-survey">
         <q-btn
-            v-if="!hideBack" flat dense no-caps size="sm" color="primary" icon="bi-arrow-left" label="all surveys"
+            v-if="!hideBack" flat dense no-caps size="sm" color="primary" icon="bi-arrow-left" :label="t('pollVote.allSurveys')"
             :to="`${basePath}/poll`" class="q-mb-md"
         />
 
@@ -9,25 +9,25 @@
             <!-- what the survey is -->
             <div class="pv-hero">
                 <div class="pv-hero-top">
-                    <span class="pv-eyebrow">public survey</span>
+                    <span class="pv-eyebrow">{{ t('pollVote.eyebrow') }}</span>
                     <span class="pt-pill" :class="statusClass(poll)">{{ statusLabel(poll) }}</span>
                 </div>
                 <div class="pv-q">{{ poll.question }}</div>
                 <div v-if="poll.description" class="pv-desc">{{ poll.description }}</div>
                 <div class="pv-meta">
                     <span v-for="o in poll.offices" :key="o.id" class="pv-office"><q-icon name="bi-building" size="12px" />{{ o.alias || o.name }}</span>
-                    <span v-if="poll.expiresAt"><q-icon name="bi-hourglass-split" size="13px" /> {{ poll.isExpired ? 'ended' : 'closes' }} {{ formatDate(poll.expiresAt) }}</span>
+                    <span v-if="poll.expiresAt"><q-icon name="bi-hourglass-split" size="13px" /> {{ t(poll.isExpired ? 'pollVote.ended' : 'pollVote.closes', { when: formatDate(poll.expiresAt) }) }}</span>
                 </div>
                 <div class="pv-stats">
-                    <div><b>{{ poll.totalVotes }}</b><small>response{{ poll.totalVotes === 1 ? '' : 's' }}</small></div>
-                    <div><b>{{ poll.questions.length }}</b><small>question{{ poll.questions.length === 1 ? '' : 's' }}</small></div>
-                    <div><b>{{ poll.hasVoted ? 'Yes' : 'Not yet' }}</b><small>you answered</small></div>
+                    <div><b>{{ poll.totalVotes }}</b><small>{{ t('pollVote.responseWord', poll.totalVotes || 0) }}</small></div>
+                    <div><b>{{ poll.questions.length }}</b><small>{{ t('pollVote.questionWord', poll.questions.length) }}</small></div>
+                    <div><b>{{ poll.hasVoted ? t('pollVote.yes') : t('pollVote.notYet') }}</b><small>{{ t('pollVote.youAnswered') }}</small></div>
                 </div>
             </div>
 
             <!-- a guest can read the questions, but only a signed-in resident can answer -->
             <template v-if="!poll.hasVoted && canVote && !authStore.isAuthenticated">
-                <div class="pv-section">the questions</div>
+                <div class="pv-section">{{ t('pollVote.theQuestions') }}</div>
                 <div v-for="(q, qi) in poll.questions" :key="q.id" class="pv-q-card pv-q-card--ro">
                     <div class="pv-q-head"><span class="pv-q-n">{{ qi + 1 }}</span><span class="pv-q-t">{{ q.prompt }}<span v-if="q.required" class="pv-req">*</span></span></div>
                     <div class="pv-q-kind"><q-icon :name="kindIcon(q.type)" size="14px" /> {{ kindLabel(q.type) }}</div>
@@ -37,27 +37,27 @@
                 </div>
                 <div class="pt-gate">
                     <span class="pt-gate-ico"><q-icon name="bi-person-lock" /></span>
-                    <div class="pt-gate-t">Sign in to answer this survey</div>
-                    <div class="pt-gate-s">Anyone can read the questions. Answering is for signed-in residents, one response each, and the results appear once you have answered.</div>
+                    <div class="pt-gate-t">{{ t('pollVote.gateTitle') }}</div>
+                    <div class="pt-gate-s">{{ t('pollVote.gateText') }}</div>
                     <div class="row justify-center q-gutter-sm q-mt-sm">
-                        <q-btn unelevated rounded no-caps color="primary" label="Sign in" to="/login" />
-                        <q-btn outline rounded no-caps color="primary" label="Create an account" to="/register" />
+                        <q-btn unelevated rounded no-caps color="primary" :label="t('nav.signIn')" to="/login" />
+                        <q-btn outline rounded no-caps color="primary" :label="t('list.createAccount')" to="/register" />
                     </div>
                 </div>
             </template>
 
             <!-- not yet answered, still genuinely open (status AND not expired): the form -->
             <template v-else-if="!poll.hasVoted && canVote">
-                <div class="pv-section">your answers</div>
+                <div class="pv-section">{{ t('pollVote.yourAnswers') }}</div>
                 <div v-for="(q, qi) in poll.questions" :key="q.id" :id="'pq-' + q.id" class="pv-q-card" :class="{ 'pv-q-card--bad': errors[q.id] }">
                     <div class="pv-q-head"><span class="pv-q-n">{{ qi + 1 }}</span><span class="pv-q-t">{{ q.prompt }}<span v-if="q.required" class="pv-req">*</span></span></div>
 
                     <q-input
-                        v-if="q.type === 'short'" v-model="answers[q.id]" outlined dense maxlength="500" placeholder="Your answer"
+                        v-if="q.type === 'short'" v-model="answers[q.id]" outlined dense maxlength="500" :placeholder="t('pollVote.yourAnswer')"
                         class="pv-input" @update:model-value="errors[q.id] = ''"
                     />
                     <q-input
-                        v-else-if="q.type === 'paragraph'" v-model="answers[q.id]" outlined type="textarea" autogrow maxlength="2000" placeholder="Your answer"
+                        v-else-if="q.type === 'paragraph'" v-model="answers[q.id]" outlined type="textarea" autogrow maxlength="2000" :placeholder="t('pollVote.yourAnswer')"
                         class="pv-input" input-style="min-height: 96px" @update:model-value="errors[q.id] = ''"
                     />
                     <div v-else class="pv-opts">
@@ -69,43 +69,43 @@
                             <span class="pv-opt-l">{{ o.label }}</span>
                             <q-icon v-if="isPicked(q, o.id)" name="bi-check-circle-fill" size="18px" />
                         </button>
-                        <div v-if="q.type === 'checkbox'" class="pv-hint">Choose all that apply.</div>
+                        <div v-if="q.type === 'checkbox'" class="pv-hint">{{ t('pollVote.chooseAll') }}</div>
                     </div>
                     <div v-if="errors[q.id]" class="pv-err"><q-icon name="bi-exclamation-circle" size="14px" /> {{ errors[q.id] }}</div>
                 </div>
 
                 <div class="text-negative text-caption q-mb-sm" v-if="error">{{ error }}</div>
-                <q-btn unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" label="Submit my answers" class="full-width pv-submit" :loading="voting" @click="submit" />
-                <div class="pv-note"><q-icon name="bi-info-circle" size="14px" /> One response per person. Questions marked * are required. Results appear once you have answered.</div>
+                <q-btn unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" :label="t('pollVote.submit')" class="full-width pv-submit" :loading="voting" @click="submit" />
+                <div class="pv-note"><q-icon name="bi-info-circle" size="14px" /> {{ t('pollVote.note') }}</div>
             </template>
 
             <!-- already answered, or closed/expired: the results -->
             <template v-else>
-                <div class="pv-section">results</div>
+                <div class="pv-section">{{ t('pollVote.results') }}</div>
                 <div v-for="(q, qi) in poll.questions" :key="q.id" class="pv-q-card">
                     <div class="pv-q-head"><span class="pv-q-n">{{ qi + 1 }}</span><span class="pv-q-t">{{ q.prompt }}</span></div>
-                    <div class="pv-q-kind"><q-icon :name="kindIcon(q.type)" size="14px" /> {{ kindLabel(q.type) }} &middot; {{ q.answered }} answered</div>
+                    <div class="pv-q-kind"><q-icon :name="kindIcon(q.type)" size="14px" /> {{ kindLabel(q.type) }} &middot; {{ t('pollVote.answeredCount', { n: q.answered }) }}</div>
 
                     <div v-if="q.options.length" class="pv-results">
                         <div v-for="o in ranked(q)" :key="o.id" class="pv-res" :class="{ 'pv-res--lead': o.lead, 'pv-res--mine': (q.myOptionIds || []).includes(o.id) }">
                             <div class="pv-res-top">
                                 <span class="pv-res-l">
                                     {{ o.label }}
-                                    <span v-if="(q.myOptionIds || []).includes(o.id)" class="pv-mine"><q-icon name="bi-check-circle-fill" size="12px" /> your answer</span>
+                                    <span v-if="(q.myOptionIds || []).includes(o.id)" class="pv-mine"><q-icon name="bi-check-circle-fill" size="12px" /> {{ t('pollVote.mine') }}</span>
                                 </span>
                                 <span class="pv-res-p">{{ o.percent || 0 }}%</span>
                             </div>
                             <div class="pv-track"><span :style="{ width: (o.percent || 0) + '%' }" /></div>
-                            <div class="pv-res-v">{{ o.votes }} {{ o.votes === 1 ? 'person' : 'people' }}</div>
+                            <div class="pv-res-v">{{ t('pollVote.people', { n: o.votes || 0 }, o.votes || 0) }}</div>
                         </div>
                     </div>
                     <div v-else class="pv-mytext">
-                        <template v-if="q.myText"><small>your answer</small><div>{{ q.myText }}</div></template>
-                        <small v-else>You did not answer this one. What people write here is read by the office, not shown publicly.</small>
+                        <template v-if="q.myText"><small>{{ t('pollVote.mine') }}</small><div>{{ q.myText }}</div></template>
+                        <small v-else>{{ t('pollVote.didNotAnswer') }}</small>
                     </div>
                 </div>
-                <div class="pv-note" v-if="poll.hasVoted"><q-icon name="bi-heart-fill" size="14px" /> Thank you for answering!</div>
-                <div class="pv-note" v-else-if="!canVote"><q-icon name="bi-lock-fill" size="14px" /> This survey is closed to new responses.</div>
+                <div class="pv-note" v-if="poll.hasVoted"><q-icon name="bi-heart-fill" size="14px" /> {{ t('pollVote.thanks') }}</div>
+                <div class="pv-note" v-else-if="!canVote"><q-icon name="bi-lock-fill" size="14px" /> {{ t('pollVote.closedNote') }}</div>
             </template>
         </div>
 
@@ -118,6 +118,8 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { statusLabel as statusText, serverMessage } from 'src/i18n';
 import { api } from 'src/boot/axios';
 import { getGuestToken } from 'src/utils/guestToken';
 import moment from 'moment';
@@ -133,6 +135,7 @@ const props = defineProps({
 });
 
 const route = useRoute();
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 const pollId = computed(() => props.id ?? route.params.id);
@@ -148,13 +151,13 @@ const answers = reactive({});
 const errors = reactive({});
 
 const KINDS = {
-    short: { label: 'Short answer', icon: 'bi-input-cursor-text' },
-    paragraph: { label: 'Paragraph', icon: 'bi-text-paragraph' },
-    radio: { label: 'Multiple choice', icon: 'bi-record-circle' },
-    checkbox: { label: 'Checkboxes', icon: 'bi-check2-square' },
+    short: { icon: 'bi-input-cursor-text' },
+    paragraph: { icon: 'bi-text-paragraph' },
+    radio: { icon: 'bi-record-circle' },
+    checkbox: { icon: 'bi-check2-square' },
 };
-const kindLabel = (t) => KINDS[t]?.label || t;
-const kindIcon = (t) => KINDS[t]?.icon || 'bi-question-circle';
+const kindLabel = (kind) => (KINDS[kind] ? t(`pollVote.${kind}`) : kind);
+const kindIcon = (kind) => KINDS[kind]?.icon || 'bi-question-circle';
 
 const isPicked = (q, optionId) => (q.type === 'checkbox' ? (answers[q.id] || []).includes(optionId) : answers[q.id] === optionId);
 const pick = (q, optionId) => {
@@ -176,10 +179,11 @@ const ranked = (q) => {
 // A survey can be "open" in status but past its own expiresAt — the backend rejects an answer
 // either way (see PollController.vote), so the form has to check both, not just status.
 const canVote = computed(() => poll.value?.status === 'open' && !poll.value?.isExpired);
-const statusLabel = (p) => (p.status === 'open' && p.isExpired) ? 'expired' : p.status;
+const statusLabel = (p) => statusText((p.status === 'open' && p.isExpired) ? 'expired' : p.status);
 const statusClass = (x) => ((x.status === 'open' && x.isExpired) ? 'pt-st-expired' : `pt-st-${x.status}`);
 
-const formatDate = (timestamp) => moment(timestamp).fromNow();
+// reading locale makes the screen redraw the dates when the language is switched
+const formatDate = (timestamp) => { void locale.value; return moment(timestamp).fromNow(); };
 
 const resetForm = () => {
     Object.keys(answers).forEach(k => delete answers[k]);
@@ -211,7 +215,7 @@ const check = () => {
     (poll.value?.questions || []).forEach(q => {
         const a = answers[q.id];
         const empty = q.type === 'checkbox' ? !(a || []).length : (q.type === 'radio' ? !a : !String(a || '').trim());
-        errors[q.id] = q.required && empty ? 'Please answer this question.' : '';
+        errors[q.id] = q.required && empty ? t('pollVote.needAnswer') : '';
         if (errors[q.id] && first === null) first = q.id;
     });
     return first;
@@ -220,7 +224,7 @@ const check = () => {
 const submit = async () => {
     error.value = '';
     if (!authStore.isAuthenticated) {
-        error.value = 'Please sign in to answer this survey.';
+        error.value = t('pollVote.needSignIn');
         return;
     }
     const firstBad = check();
@@ -239,7 +243,7 @@ const submit = async () => {
         const response = await api.post(`/poll/${pollId.value}/vote`, { answers: payload });
         poll.value = response.data.data;
     } catch (e) {
-        error.value = e.response?.data?.message || 'Unable to record your answers.';
+        error.value = serverMessage(e.response?.data?.message, 'pollVote.voteFail');
         // already answered (409) or closed meanwhile (400): load it again so it shows the results
         if ([409].includes(e.response?.status)) loadPoll({ quiet: true });
     } finally {

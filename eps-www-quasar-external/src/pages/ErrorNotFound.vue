@@ -5,11 +5,11 @@
             <q-page class="pt-page flex flex-center">
                 <div class="pt-card pt-empty" style="max-width: 560px; width: 100%;">
                     <div class="nf-code">404</div>
-                    <div class="pt-empty-t">We could not find that page</div>
-                    <div>It may have moved, or the link is not quite right.</div>
+                    <div class="pt-empty-t">{{ $t('notFound.title') }}</div>
+                    <div>{{ $t('notFound.text') }}</div>
                     <div class="row justify-center q-gutter-sm q-mt-lg">
-                        <q-btn unelevated rounded no-caps color="primary" icon="bi-house" label="Go home" to="/" />
-                        <q-btn outline rounded no-caps color="primary" icon="bi-file-earmark-text" label="File feedback" to="/file-complaint" />
+                        <q-btn unelevated rounded no-caps color="primary" icon="bi-house" :label="$t('notFound.goHome')" to="/" />
+                        <q-btn outline rounded no-caps color="primary" icon="bi-file-earmark-text" :label="$t('notFound.fileFeedback')" to="/file-complaint" />
                     </div>
                 </div>
             </q-page>

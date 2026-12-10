@@ -1,17 +1,17 @@
 <template>
     <div class="tone-survey">
         <SectionHero
-            icon="bi-ui-checks" :eyebrow="authed ? 'Have your say' : 'open to every resident'" title="Surveys"
-            :subtitle="authed ? 'Answer surveys and help shape decisions for the City.' : 'See the surveys the City has opened for residents. Sign in to answer them.'"
+            icon="bi-ui-checks" :eyebrow="authed ? t('polls.eyebrow') : t('list.openEyebrowGuest')" :title="t('polls.title')"
+            :subtitle="authed ? t('polls.subtitle') : t('polls.subtitleGuest')"
             :stats="authed ? stats : []"
         >
             <template v-if="authed">
-                <button type="button" class="sh-act sh-act--main" @click="showOpen"><q-icon name="bi-check2-square" />Answer an open survey</button>
-                <router-link class="sh-act" to="/home/complaint?action=file"><q-icon name="bi-plus-lg" />File feedback</router-link>
+                <button type="button" class="sh-act sh-act--main" @click="showOpen"><q-icon name="bi-check2-square" />{{ t('polls.answerOpen') }}</button>
+                <router-link class="sh-act" to="/home/complaint?action=file"><q-icon name="bi-plus-lg" />{{ t('nav.fileFeedback') }}</router-link>
             </template>
             <template v-else>
-                <router-link class="sh-act sh-act--main" to="/login"><q-icon name="bi-box-arrow-in-right" />Sign in to answer</router-link>
-                <router-link class="sh-act" to="/register"><q-icon name="bi-person-plus" />Create an account</router-link>
+                <router-link class="sh-act sh-act--main" to="/login"><q-icon name="bi-box-arrow-in-right" />{{ t('polls.signInAnswer') }}</router-link>
+                <router-link class="sh-act" to="/register"><q-icon name="bi-person-plus" />{{ t('list.createAccount') }}</router-link>
             </template>
         </SectionHero>
 
@@ -20,13 +20,13 @@
         <div>
             <div class="row items-center no-wrap q-mb-md">
                 <div class="col">
-                    <div class="pt-title" style="font-size: 20px;">Open for answers</div>
-                    <div class="pt-sub">Questions the City is asking. You see the results after you answer.</div>
+                    <div class="pt-title" style="font-size: 20px;">{{ t('polls.openTitle') }}</div>
+                    <div class="pt-sub">{{ t('polls.openSub') }}</div>
                 </div>
-                <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" label="Refresh" :loading="loading" @click="loadPolls" />
+                <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" :label="t('list.refresh')" :loading="loading" @click="loadPolls" />
             </div>
 
-        <q-input ref="searchBox" outlined dense rounded v-model="search" placeholder="Search surveys..." class="pt-search q-mb-sm">
+        <q-input ref="searchBox" outlined dense rounded v-model="search" :placeholder="t('polls.searchPlaceholder')" class="pt-search q-mb-sm">
             <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
         </q-input>
         <div class="pt-chips q-mb-md">
@@ -39,14 +39,14 @@
 
         <div v-else-if="!polls.length" class="pt-card pt-empty">
             <div class="pt-empty-ico"><q-icon name="bi-ui-checks" /></div>
-            <div class="pt-empty-t">No surveys yet</div>
-            <div>The City has not opened a survey. Please check back later.</div>
+            <div class="pt-empty-t">{{ t('polls.emptyTitle') }}</div>
+            <div>{{ t('polls.emptyText') }}</div>
         </div>
 
         <div v-else-if="!filteredPolls.length" class="pt-card pt-empty">
             <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
-            <div class="pt-empty-t">Nothing in this view</div>
-            <div>No survey matches your search.</div>
+            <div class="pt-empty-t">{{ t('list.noMatchTitle') }}</div>
+            <div>{{ t('polls.noMatchText') }}</div>
         </div>
 
         <div v-else class="pt-rows">
@@ -54,24 +54,28 @@
                 <div class="sc-top">
                     <span class="sc-ico"><q-icon name="bi-ui-checks" /></span>
                     <div class="sc-main">
-                        <div class="sc-type">survey</div>
+                        <div class="sc-type">{{ t('polls.type') }}</div>
                         <div class="sc-title">{{ p.question }}</div>
                     </div>
-                    <span class="pt-pill" :class="`pt-st-${state(p)}`">{{ state(p) }}</span>
+                    <span class="pt-pill" :class="`pt-st-${state(p)}`">{{ statusLabel(state(p)) }}</span>
                 </div>
                 <div class="sc-foot">
                     <span class="sc-chips">
-                        <span class="sc-chip"><q-icon name="bi-ui-checks" size="13px" />{{ p.questionCount || 1 }} question{{ (p.questionCount || 1) === 1 ? '' : 's' }}</span>
-                        <span class="sc-chip"><q-icon name="bi-people" size="13px" />{{ p.totalVotes }} response{{ p.totalVotes === 1 ? '' : 's' }}</span>
-                        <span v-if="p.hasVoted" class="sc-chip"><q-icon name="bi-check-circle-fill" size="13px" />you answered</span>
+                        <span class="sc-chip"><q-icon name="bi-ui-checks" size="13px" />{{ t('polls.questions', { n: p.questionCount || 1 }, p.questionCount || 1) }}</span>
+                        <span class="sc-chip"><q-icon name="bi-people" size="13px" />{{ t('polls.responses', { n: p.totalVotes || 0 }, p.totalVotes || 0) }}</span>
+                        <span v-if="p.hasVoted" class="sc-chip"><q-icon name="bi-check-circle-fill" size="13px" />{{ t('polls.youAnswered') }}</span>
                     </span>
-                    <span class="sc-go">{{ p.hasVoted || state(p) !== 'open' ? 'See results' : 'Answer' }} <q-icon name="bi-arrow-right" /></span>
+                    <span class="sc-go">{{ p.hasVoted || state(p) !== 'open' ? t('polls.seeResults') : t('polls.answer') }} <q-icon name="bi-arrow-right" /></span>
                 </div>
             </div>
         </div>
 
         </div>
-        <SideInfo v-if="isPublic" title="why answer" :steps="SIDE_STEPS" icon="bi-people">Have more to say? <router-link :to="isPublic ? '/discussion' : '/home/discussion'" class="text-primary">Join a discussion</router-link> and share your thoughts in full.</SideInfo>
+        <SideInfo v-if="isPublic" :title="t('polls.why')" :steps="SIDE_STEPS" icon="bi-people">
+            <i18n-t keypath="polls.sideNote" tag="span">
+                <template #link><router-link :to="isPublic ? '/discussion' : '/home/discussion'" class="text-primary">{{ t('polls.joinDiscussion') }}</router-link></template>
+            </i18n-t>
+        </SideInfo>
         </div>
 
         <!-- Detail — a modal (not a page navigation). Refreshing the list on close (@hide) matters
@@ -81,8 +85,8 @@
             <q-card class="tone-survey">
                 <q-card-section class="row items-center no-wrap">
                     <div>
-                        <div class="text-caption">public survey</div>
-                        <div class="text-h5 text-uppercase">survey information</div>
+                        <div class="text-caption">{{ t('polls.dialogCaption') }}</div>
+                        <div class="text-h5 text-uppercase">{{ t('polls.dialogTitle') }}</div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
@@ -99,6 +103,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { statusLabel } from 'src/i18n';
 import { api } from 'src/boot/axios';
 import { getGuestToken } from 'src/utils/guestToken';
 import PollVote from 'src/components/PollVote.vue';
@@ -107,14 +113,11 @@ import SideInfo from 'src/components/SideInfo.vue';
 import { useAuthStore } from 'src/stores/auth-store';
 
 const route = useRoute();
+const { t } = useI18n();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 // outside the signed-in layout, the list sits beside a short "how it works"
 const isPublic = computed(() => basePath.value !== '/home');
-const SIDE_STEPS = [
-    { title: 'Sign in to answer', text: 'Anyone can read the surveys; answering needs an account, with one response each.' },
-    { title: 'Results after you vote', text: 'Keeps your answers honest: you see the running results only after giving your own.' },
-    { title: 'Real decisions', text: 'City offices ask these about things they are actually weighing, so your answers count.' },
-];
+const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`polls.step${n}Title`), text: t(`polls.step${n}Text`) })));
 
 const loading = ref(false);
 const polls = ref([]);
@@ -127,11 +130,11 @@ const openDetail = (id) => {
 };
 
 const search = ref('');
-const FILTERS = [
-    { label: 'All', value: '' },
-    { label: 'Open', value: 'open' },
-    { label: 'Closed', value: 'closed' },
-];
+const FILTERS = computed(() => [
+    { label: t('list.fAll'), value: '' },
+    { label: t('list.fOpen'), value: 'open' },
+    { label: t('list.fClosed'), value: 'closed' },
+]);
 const filter = ref('');
 
 const AuthStore = useAuthStore();
@@ -144,9 +147,9 @@ const showOpen = () => {
 };
 // the numbers in the band
 const stats = computed(() => [
-    { value: polls.value.length, label: 'surveys' },
-    { value: polls.value.filter(p => state(p) === 'open').length, label: 'open' },
-    { value: polls.value.reduce((n, p) => n + (p.totalVotes || 0), 0), label: 'responses' },
+    { value: polls.value.length, label: t('polls.statSurveys') },
+    { value: polls.value.filter(p => state(p) === 'open').length, label: t('polls.statOpen') },
+    { value: polls.value.reduce((n, p) => n + (p.totalVotes || 0), 0), label: t('polls.statResponses') },
 ]);
 // "open" on the server but past its end date is expired: it is shown as such everywhere, and counts
 // as closed (it takes no votes), the same as in its own window

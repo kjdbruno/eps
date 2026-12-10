@@ -1,11 +1,11 @@
 <template>
     <AuthShell
-        title="Verify Email"
-        :subtitle="`Enter the 6-digit code sent to ${email || 'your email'}`"
+        :title="t('verifyEmail.title')"
+        :subtitle="t('verifyEmail.subtitle', { email: email || t('verifyEmail.yourEmail') })"
         auth
         icon="bi-envelope-check"
-        headline="Confirm your email"
-        lead="One quick step so your updates actually reach you."
+        :headline="t('verifyEmail.headline')"
+        :lead="t('verifyEmail.lead')"
         :steps="SIDE_STEPS"
     >
         <div class="lgn-stack">
@@ -26,39 +26,29 @@
         </div>
             <div class="lgn-alert lgn-alert--bad" v-if="VerifyEmailError"><q-icon name="bi-exclamation-circle" size="18px" /><div>{{ VerifyEmailError }}</div></div>
 
-            <q-btn unelevated rounded no-caps color="primary" label="Verify" class="lgn-btn full-width" :loading="VerifyEmailLoading" @click="SubmitVerifyEmail()" />
-            <q-btn flat rounded no-caps color="primary" label="Resend code" class="full-width" @click="ResendVerification()" />
+            <q-btn unelevated rounded no-caps color="primary" :label="t('verifyEmail.verify')" class="lgn-btn full-width" :loading="VerifyEmailLoading" @click="SubmitVerifyEmail()" />
+            <q-btn flat rounded no-caps color="primary" :label="t('verifyEmail.resend')" class="full-width" @click="ResendVerification()" />
         </div>
 
         <div class="lgn-note">
             <q-icon name="bi-envelope" size="18px" />
-            <div>Didn't get a code? Check your spam folder, or use "resend code" — codes expire after a while so a fresh one may be needed.</div>
+            <div>{{ t('verifyEmail.note') }}</div>
         </div>
     </AuthShell>
 </template>
 
 <script setup>
-const SIDE_STEPS = [
-    {
-        "title": "Confirms your email",
-        "text": "Keeps your account secure and makes sure status updates actually reach you."
-    },
-    {
-        "title": "Unlocks your dashboard",
-        "text": "Once verified, you're signed in and can see every feedback you've filed in one place."
-    },
-    {
-        "title": "One-time only",
-        "text": "You won't need to verify again — future sign-ins just use your email and password."
-    }
-];
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { serverMessage } from 'src/i18n';
 import { useRouter, useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from 'src/stores/auth-store';
 import { useOtpInput } from 'src/composables/useOtpInput';
 import AuthShell from 'src/components/AuthShell.vue';
 
+const { t } = useI18n();
+const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`verifyEmail.step${n}Title`), text: t(`verifyEmail.step${n}Text`) })));
 const $q = useQuasar();
 const router = useRouter();
 const route = useRoute();
@@ -72,11 +62,11 @@ const emailOtp = useOtpInput();
 const SubmitVerifyEmail = async () => {
     VerifyEmailError.value = '';
     if (!email.value) {
-        VerifyEmailError.value = 'Email address is missing — please register or sign in again.';
+        VerifyEmailError.value = t('verifyEmail.missingEmail');
         return;
     }
     if (!emailOtp.isComplete()) {
-        VerifyEmailError.value = 'Please enter the full 6-digit code.';
+        VerifyEmailError.value = t('otp.fullCode');
         return;
     }
     VerifyEmailLoading.value = true;
@@ -84,7 +74,7 @@ const SubmitVerifyEmail = async () => {
         await authStore.verifyEmail(email.value, emailOtp.value());
         router.push('/home');
     } catch (e) {
-        VerifyEmailError.value = e.response?.data?.message || 'Invalid or expired verification code.';
+        VerifyEmailError.value = serverMessage(e.response?.data?.message, 'verifyEmail.invalidCode');
     } finally {
         VerifyEmailLoading.value = false;
     }
@@ -92,14 +82,14 @@ const SubmitVerifyEmail = async () => {
 
 const ResendVerification = async () => {
     if (!email.value) {
-        VerifyEmailError.value = 'Email address is missing — please register or sign in again.';
+        VerifyEmailError.value = t('verifyEmail.missingEmail');
         return;
     }
     try {
         await authStore.resendVerification(email.value);
-        $q.notify({ type: 'positive', message: 'A new verification code has been sent.' });
+        $q.notify({ type: 'positive', message: t('verifyEmail.resent') });
     } catch (e) {
-        $q.notify({ type: 'negative', message: e.response?.data?.message || 'Unable to resend code.' });
+        $q.notify({ type: 'negative', message: serverMessage(e.response?.data?.message, 'verifyEmail.resendFailed') });
     }
 };
 </script>

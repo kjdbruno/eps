@@ -1,11 +1,11 @@
 <template>
     <AuthShell
-        title="Verify Feedback"
-        subtitle="Enter the one-time pin (OTP) emailed to you after filing."
+        :title="t('verifyComplaint.title')"
+        :subtitle="t('verifyComplaint.subtitle')"
         auth
         icon="bi-patch-check"
-        headline="Verify your feedback"
-        lead="Confirm it is really you, and get your reference number."
+        :headline="t('verifyComplaint.headline')"
+        :lead="t('verifyComplaint.lead')"
         :steps="SIDE_STEPS"
     >
         <div v-if="!referenceNo" class="lgn-stack">
@@ -28,50 +28,38 @@
             />
         </div>
             <div class="lgn-alert lgn-alert--bad" v-if="VerifyError"><q-icon name="bi-exclamation-circle" size="18px" /><div>{{ VerifyError }}</div></div>
-            <q-btn unelevated rounded no-caps color="primary" label="Verify" class="lgn-btn full-width" :loading="VerifyLoading" @click="SubmitComplaintOTP()" />
+            <q-btn unelevated rounded no-caps color="primary" :label="t('verifyComplaint.verify')" class="lgn-btn full-width" :loading="VerifyLoading" @click="SubmitComplaintOTP()" />
         </div>
 
         <!-- Verified — hand over the reference number to link it to an account with. -->
         <div v-else class="lgn-done">
             <span class="lgn-done-ico"><q-icon name="bi-check-lg" /></span>
-            <div class="lgn-done-t">Feedback verified</div>
-            <div class="lgn-done-l">your reference no.</div>
+            <div class="lgn-done-t">{{ t('verifyComplaint.verified') }}</div>
+            <div class="lgn-done-l">{{ t('verifyComplaint.refNo') }}</div>
             <div class="lgn-done-ref">{{ referenceNo }}</div>
-            <div class="lgn-done-s">Save this &mdash; you will need it (with your code) to add the feedback to your account.</div>
-            <q-btn unelevated rounded no-caps color="primary" label="Sign in to claim it" to="/login" class="lgn-btn full-width" />
+            <div class="lgn-done-s">{{ t('verifyComplaint.saveThis') }}</div>
+            <q-btn unelevated rounded no-caps color="primary" :label="t('verifyComplaint.signInClaim')" to="/login" class="lgn-btn full-width" />
         </div>
 
         <div class="lgn-note">
             <q-icon name="bi-envelope" size="18px" />
-            <div>Didn't get a code? Check your spam folder, or <router-link to="/file-complaint" class="text-primary">file again</router-link> to request a new one.</div>
+            <i18n-t keypath="verifyComplaint.note" tag="div">
+                <template #link><router-link to="/file-complaint" class="text-primary">{{ t('verifyComplaint.fileAgain') }}</router-link></template>
+            </i18n-t>
         </div>
     </AuthShell>
 </template>
 
 <script setup>
-const SIDE_STEPS = [
-    {
-        "title": "You'll get a reference number",
-        "text": "Once verified, your feedback is confirmed and given a reference number."
-    },
-    {
-        "title": "It's routed automatically",
-        "text": "Verifying is what triggers routing — the system reads what you wrote and assigns it to the right department."
-    },
-    {
-        "title": "Follow it from an account",
-        "text": "Sign in and use \"claim feedback\" with your reference number and access code to see every update."
-    },
-    {
-        "title": "Optional: keep it in an account",
-        "text": "Register with any email, then use \"claim feedback\" with this reference number and access code to add it to your account. (Not available for feedback filed anonymously.)"
-    }
-];
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { serverMessage } from 'src/i18n';
 import { api } from 'src/boot/axios';
 import { useOtpInput } from 'src/composables/useOtpInput';
 import AuthShell from 'src/components/AuthShell.vue';
 
+const { t } = useI18n();
+const SIDE_STEPS = computed(() => [1, 2, 3, 4].map(n => ({ title: t(`verifyComplaint.step${n}Title`), text: t(`verifyComplaint.step${n}Text`) })));
 const VerifyLoading = ref(false);
 const VerifyError = ref('');
 const referenceNo = ref('');
@@ -80,7 +68,7 @@ const complaintOtp = useOtpInput();
 const SubmitComplaintOTP = async () => {
     VerifyError.value = '';
     if (!complaintOtp.isComplete()) {
-        VerifyError.value = 'Please enter the full 6-digit code.';
+        VerifyError.value = t('otp.fullCode');
         return;
     }
     VerifyLoading.value = true;
@@ -88,7 +76,7 @@ const SubmitComplaintOTP = async () => {
         const response = await api.post('/complaint/otp/validate', { otp: complaintOtp.value() });
         referenceNo.value = response.data.complaint.referenceNo;
     } catch (e) {
-        VerifyError.value = e.response?.data?.message || 'That code is invalid or has already been used.';
+        VerifyError.value = serverMessage(e.response?.data?.message, 'verifyComplaint.invalidCode');
     } finally {
         VerifyLoading.value = false;
     }

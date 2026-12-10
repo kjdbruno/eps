@@ -5,20 +5,17 @@
             <div class="lp-blob lp-blob--a" /><div class="lp-blob lp-blob--b" />
             <div class="lp-wrap lp-hero-grid">
                 <div class="lp-hero-copy">
-                    <span class="lp-badge"><i /> {{ authed ? `welcome back, ${firstName}` : 'open to every resident' }}</span>
-                    <h1 class="lp-h1">Your voice,<br />your <span class="lp-mark">city.</span></h1>
-                    <p class="lp-lead">
-                        Report a concern, join the conversation and vote on the decisions that shape the City —
-                        in a couple of minutes, from any device.
-                    </p>
+                    <span class="lp-badge"><i /> {{ authed ? t('landing.welcomeBack', { name: firstName }) : t('landing.openToAll') }}</span>
+                    <h1 class="lp-h1">{{ t('landing.h1a') }}<br />{{ t('landing.h1b') }} <span class="lp-mark">{{ t('landing.h1c') }}</span></h1>
+                    <p class="lp-lead">{{ t('landing.lead') }}</p>
                     <div class="lp-cta">
-                        <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" icon-right="bi-arrow-right" label="File feedback" class="lp-btn" :to="authed ? '/home/complaint?action=file' : '/file-complaint'" />
-                        <q-btn rounded outline no-caps size="lg" color="white" class="lp-btn" :label="authed ? 'My feedback' : 'Sign in'" :to="authed ? '/home/complaint' : '/login'" />
+                        <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" icon-right="bi-arrow-right" :label="t('landing.ctaFile')" class="lp-btn" :to="authed ? '/home/complaint?action=file' : '/file-complaint'" />
+                        <q-btn rounded outline no-caps size="lg" color="white" class="lp-btn" :label="authed ? t('nav.myFeedback') : t('nav.signIn')" :to="authed ? '/home/complaint' : '/login'" />
                     </div>
                     <ul class="lp-trust">
-                        <li><q-icon name="bi-check-circle-fill" /> One account for everything</li>
-                        <li><q-icon name="bi-check-circle-fill" /> Routed automatically</li>
-                        <li><q-icon name="bi-check-circle-fill" /> Follow every update</li>
+                        <li><q-icon name="bi-check-circle-fill" /> {{ t('landing.trust1') }}</li>
+                        <li><q-icon name="bi-check-circle-fill" /> {{ t('landing.trust2') }}</li>
+                        <li><q-icon name="bi-check-circle-fill" /> {{ t('landing.trust3') }}</li>
                     </ul>
                 </div>
 
@@ -27,20 +24,20 @@
                     <div class="lp-card lp-card--a">
                         <div class="lp-card-row">
                             <span class="lp-card-ico"><q-icon name="bi-file-earmark-text" /></span>
-                            <div><b>Feedback filed</b><small>routed to the right office</small></div>
-                            <span class="lp-chip lp-chip--blue">ongoing</span>
+                            <div><b>{{ t('landing.cardFiled') }}</b><small>{{ t('landing.cardRouted') }}</small></div>
+                            <span class="lp-chip lp-chip--blue">{{ t('landing.cardOngoing') }}</span>
                         </div>
                         <div class="lp-track"><i class="on" /><i class="on" /><i class="on" /><i /></div>
-                        <div class="lp-track-l"><span>Filed</span><span>Verified</span><span>Routed</span><span>Done</span></div>
+                        <div class="lp-track-l"><span>{{ t('landing.trFiled') }}</span><span>{{ t('landing.trVerified') }}</span><span>{{ t('landing.trRouted') }}</span><span>{{ t('landing.trDone') }}</span></div>
                     </div>
                     <div class="lp-card lp-card--b">
-                        <div class="lp-card-t">Should the plaza stay open late?</div>
-                        <div class="lp-bar"><span style="width: 68%"><em>Yes</em><em>68%</em></span></div>
-                        <div class="lp-bar lp-bar--alt"><span style="width: 32%"><em>No</em><em>32%</em></span></div>
+                        <div class="lp-card-t">{{ t('landing.cardPoll') }}</div>
+                        <div class="lp-bar"><span style="width: 68%"><em>{{ t('landing.yes') }}</em><em>68%</em></span></div>
+                        <div class="lp-bar lp-bar--alt"><span style="width: 32%"><em>{{ t('landing.no') }}</em><em>32%</em></span></div>
                     </div>
                     <div class="lp-card lp-card--c">
                         <span class="lp-av">JM</span>
-                        <div><b>New comment</b><small>“Thank you for opening this topic.”</small></div>
+                        <div><b>{{ t('landing.newComment') }}</b><small>{{ t('landing.sampleComment') }}</small></div>
                     </div>
                 </div>
             </div>
@@ -62,9 +59,9 @@
         <section class="lp-section">
             <div class="lp-wrap">
                 <div class="lp-head">
-                    <span class="lp-over">what you can do</span>
-                    <h2 class="lp-h2">Three ways to take part</h2>
-                    <p class="lp-sub">File feedback, join a discussion or answer a survey with your account. Anyone can read discussions and surveys and see recent feedback.</p>
+                    <span class="lp-over">{{ t('landing.what') }}</span>
+                    <h2 class="lp-h2">{{ t('landing.threeWays') }}</h2>
+                    <p class="lp-sub">{{ t('landing.threeWaysSub') }}</p>
                 </div>
 
                 <div v-for="(f, i) in features" :key="f.key" class="lp-feat" :class="{ 'lp-feat--flip': i % 2 === 1 }">
@@ -89,8 +86,8 @@
         <section class="lp-section lp-section--tint">
             <div class="lp-wrap">
                 <div class="lp-head">
-                    <span class="lp-over">how it works</span>
-                    <h2 class="lp-h2">From your concern to a result</h2>
+                    <span class="lp-over">{{ t('landing.how') }}</span>
+                    <h2 class="lp-h2">{{ t('landing.howTitle') }}</h2>
                 </div>
                 <div class="lp-steps">
                     <div v-for="(s, i) in steps" :key="s.title" class="lp-step">
@@ -107,8 +104,8 @@
             <div class="lp-wrap lp-split">
                 <div>
                     <div class="lp-head lp-head--left">
-                        <span class="lp-over">good to know</span>
-                        <h2 class="lp-h2">Questions, answered</h2>
+                        <span class="lp-over">{{ t('landing.goodToKnow') }}</span>
+                        <h2 class="lp-h2">{{ t('landing.faqTitle') }}</h2>
                     </div>
                     <q-list class="lp-faq">
                         <q-expansion-item v-for="q in faq" :key="q.q" :label="q.q" header-class="lp-faq-h" expand-icon="bi-chevron-down" expanded-icon="bi-chevron-up">
@@ -119,10 +116,10 @@
 
                 <div class="lp-aside">
                     <div class="lp-weather">
-                        <div class="lp-weather-t">around the city</div>
+                        <div class="lp-weather-t">{{ t('landing.weatherTitle') }}</div>
                         <template v-if="geoStatus === 'loading'">
                             <q-spinner-ios size="1.5em" color="white" />
-                            <div class="lp-weather-s">getting your location...</div>
+                            <div class="lp-weather-s">{{ t('landing.gettingLocation') }}</div>
                         </template>
                         <template v-else-if="geoStatus === 'ready' && weather">
                             <div class="lp-weather-row">
@@ -132,29 +129,29 @@
                                     <div class="lp-weather-s text-uppercase">{{ weatherInfo.label }}</div>
                                 </div>
                             </div>
-                            <div class="lp-weather-s q-mt-md"><q-icon name="bi-geo-alt-fill" size="xs" class="q-mr-xs" />{{ locationName || 'your location' }}</div>
-                            <div class="lp-weather-s">wind {{ Math.round(weather.windspeed) }} km/h &middot; updated {{ ago(weather.time) }}</div>
+                            <div class="lp-weather-s q-mt-md"><q-icon name="bi-geo-alt-fill" size="xs" class="q-mr-xs" />{{ locationName || t('landing.yourLocation') }}</div>
+                            <div class="lp-weather-s">{{ t('landing.windLine', { speed: Math.round(weather.windspeed), ago: ago(weather.time) }) }}</div>
                         </template>
                         <template v-else>
                             <q-icon name="bi-geo-alt" size="2em" />
-                            <div class="lp-weather-s q-mt-sm">{{ geoError || 'Enable location access to see your local weather.' }}</div>
-                            <q-btn flat dense no-caps color="secondary" label="try again" class="q-mt-sm" @click="loadWeather" />
+                            <div class="lp-weather-s q-mt-sm">{{ geoError || t('landing.enableLocation') }}</div>
+                            <q-btn flat dense no-caps color="secondary" :label="t('landing.tryAgain')" class="q-mt-sm" @click="loadWeather" />
                         </template>
                     </div>
 
                     <router-link class="lp-help" :to="authed ? '/home/complaint' : '/login'">
                         <span class="lp-help-ico"><q-icon name="bi-search" /></span>
                         <div>
-                            <b>{{ authed ? 'See what you have filed' : 'Already filed something?' }}</b>
-                            <small>{{ authed ? 'Open My feedback to follow every update.' : 'Sign in to see everything you have filed.' }}</small>
+                            <b>{{ authed ? t('landing.seeFiled') : t('landing.alreadyFiled') }}</b>
+                            <small>{{ authed ? t('landing.seeFiledText') : t('landing.alreadyFiledText') }}</small>
                         </div>
                         <q-icon name="bi-arrow-right" class="lp-help-go" />
                     </router-link>
                     <div class="lp-help lp-help--static">
                         <span class="lp-help-ico lp-help-ico--gold"><q-icon name="bi-envelope" /></span>
                         <div>
-                            <b>Need a hand?</b>
-                            <small>Write to us at cicto@sanfernandocity.gov.ph</small>
+                            <b>{{ t('landing.needHand') }}</b>
+                            <small>{{ t('landing.writeUs', { email: 'cicto@sanfernandocity.gov.ph' }) }}</small>
                         </div>
                     </div>
                 </div>
@@ -165,12 +162,12 @@
         <section class="lp-wrap lp-final">
             <div class="lp-band">
                 <div>
-                    <h2 class="lp-band-t">{{ authed ? 'Filed something before signing in?' : 'Ready to be heard?' }}</h2>
-                    <p class="lp-band-s">{{ authed ? 'Claim it, or see everything you have filed.' : 'It takes a couple of minutes, and you do not need an account.' }}</p>
+                    <h2 class="lp-band-t">{{ authed ? t('landing.readyTitleAuthed') : t('landing.readyTitle') }}</h2>
+                    <p class="lp-band-s">{{ authed ? t('landing.readyTextAuthed') : t('landing.readyText') }}</p>
                 </div>
                 <div class="lp-band-btns">
-                    <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" :label="authed ? 'Claim feedback' : 'File feedback'" :to="authed ? '/home/complaint?action=claim' : '/file-complaint'" />
-                    <q-btn rounded outline no-caps size="lg" color="white" :label="authed ? 'View my feedback' : 'Sign in'" :to="authed ? '/home/complaint' : '/login'" />
+                    <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" :label="authed ? t('landing.claim') : t('landing.ctaFile')" :to="authed ? '/home/complaint?action=claim' : '/file-complaint'" />
+                    <q-btn rounded outline no-caps size="lg" color="white" :label="authed ? t('landing.viewMine') : t('nav.signIn')" :to="authed ? '/home/complaint' : '/login'" />
                 </div>
             </div>
         </section>
@@ -180,6 +177,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import moment from 'moment';
 import { useAuthStore } from 'src/stores/auth-store';
 import { useWeather } from 'src/composables/useWeather';
@@ -187,9 +185,11 @@ import { useWeather } from 'src/composables/useWeather';
 const props = defineProps({ authed: { type: Boolean, default: false } });
 
 const router = useRouter();
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const { geoStatus, geoError, weather, locationName, weatherInfo, loadWeather } = useWeather();
-const ago = (t) => moment(t).fromNow();
+// reading locale makes the screen redraw the time when the language is switched
+const ago = (time) => { void locale.value; return moment(time).fromNow(); };
 const firstName = computed(() => authStore.user?.firstname || '');
 
 // the three services, routed to the signed-in versions when there is an account
@@ -197,61 +197,51 @@ const base = computed(() => (props.authed ? '/home' : ''));
 const feedbackTo = computed(() => (props.authed ? '/home/complaint?action=file' : '/file-complaint'));
 
 const services = computed(() => [
-    { key: 'complaint', title: 'Feedback', icon: 'bi-file-earmark-text', cta: 'File feedback', to: feedbackTo.value, tint: '#E9F3FD', ink: '#1B5E9F', text: "Report a concern — it is routed to the right city department for you." },
-    { key: 'discussion', title: 'Discussion', icon: 'bi-people', cta: 'Join a discussion', to: `${base.value}/discussion`, tint: '#FCEFE0', ink: '#A2540F', text: 'Read the topics the City has opened — and sign in to add your voice.' },
-    { key: 'poll', title: 'Survey', icon: 'bi-ui-checks', cta: 'Answer a survey', to: `${base.value}/poll`, tint: '#FDF6DA', ink: '#7F6200', text: 'Sign in and answer a few questions to help shape the decisions the City is weighing.' },
+    { key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', cta: t('landing.ctaFile'), to: feedbackTo.value, tint: '#E9F3FD', ink: '#1B5E9F', text: t('landing.svcFeedbackText') },
+    { key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', cta: t('landing.ctaDiscussion'), to: `${base.value}/discussion`, tint: '#FCEFE0', ink: '#A2540F', text: t('landing.svcDiscussionText') },
+    { key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', cta: t('landing.ctaPoll'), to: `${base.value}/poll`, tint: '#FDF6DA', ink: '#7F6200', text: t('landing.svcPollText') },
 ]);
 
 const features = computed(() => [
     {
-        key: 'complaint', title: 'Feedback', icon: 'bi-file-earmark-text', bg: 'linear-gradient(135deg, #68AFF1, #9CCBF6)', ink: '#1B5E9F',
-        headline: 'Report it, and it finds the right department on its own',
-        text: "Describe what is wrong in your own words. The system reads it and sends it to the responsible office, so there is no category to guess and no wrong queue to land in.",
+        key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', bg: 'linear-gradient(135deg, #68AFF1, #9CCBF6)', ink: '#1B5E9F',
+        headline: t('landing.fbHeadline'),
+        text: t('landing.fbText'),
         points: [
-            props.authed ? 'Signed in, so it goes straight to the right office' : 'Create a free account to file it',
-            'File it anonymously if you prefer: only your name is hidden',
-            'Auto-assigned to the responsible department',
-            props.authed ? 'Follow every update from “My feedback”, or cancel it before it is completed' : 'Follow every update, or cancel it before it is completed',
+            t(props.authed ? 'landing.fbP1Authed' : 'landing.fbP1'),
+            t('landing.fbP2'),
+            t('landing.fbP3'),
+            t(props.authed ? 'landing.fbP4Authed' : 'landing.fbP4'),
         ],
-        cta: 'File feedback', to: feedbackTo.value,
+        cta: t('landing.ctaFile'), to: feedbackTo.value,
     },
     {
-        key: 'discussion', title: 'Discussion', icon: 'bi-people', bg: 'linear-gradient(135deg, #DB812C, #EBA565)', ink: '#A2540F',
-        headline: 'Join the conversation on topics the City has opened up',
-        text: 'City offices open threads on matters that affect the community. Read what others are saying and add your own comment or suggestion.',
+        key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', bg: 'linear-gradient(135deg, #DB812C, #EBA565)', ink: '#A2540F',
+        headline: t('landing.dHeadline'),
+        text: t('landing.dText'),
         points: [
-            props.authed ? 'Your real name shows on what you post' : 'Anyone can read — sign in to comment',
-            'See what other residents are saying in real time',
-            'Threads stay open for as long as the City keeps them active',
+            t(props.authed ? 'landing.dP1Authed' : 'landing.dP1'),
+            t('landing.dP2'),
+            t('landing.dP3'),
         ],
-        cta: 'Join a discussion', to: `${base.value}/discussion`,
+        cta: t('landing.ctaDiscussion'), to: `${base.value}/discussion`,
     },
     {
-        key: 'poll', title: 'Survey', icon: 'bi-ui-checks', bg: 'linear-gradient(135deg, #EEC336, #F6DB78)', ink: '#7F6200',
-        headline: 'Answer surveys and help shape decisions for the City',
-        text: 'Offices ask short questions on real decisions. Cast your vote in a click — results appear only after you vote, so the crowd never sways your answer.',
+        key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', bg: 'linear-gradient(135deg, #EEC336, #F6DB78)', ink: '#7F6200',
+        headline: t('landing.pHeadline'),
+        text: t('landing.pText'),
         points: [
-            'One response per person per survey',
-            'Results are revealed after you have voted',
-            props.authed ? 'Your answers are tied to your account' : 'Anyone can read a survey — sign in to answer',
+            t('landing.pP1'),
+            t('landing.pP2'),
+            t(props.authed ? 'landing.pP3Authed' : 'landing.pP3'),
         ],
-        cta: 'Answer a survey', to: `${base.value}/poll`,
+        cta: t('landing.ctaPoll'), to: `${base.value}/poll`,
     },
 ]);
 
-const steps = [
-    { title: 'Choose a service', text: 'File feedback, or sign in to join a discussion or answer a survey.' },
-    { title: 'Say it your way', text: 'Describe your concern in your own words. No category to guess.' },
-    { title: 'Routed for you', text: 'The system sends it to the responsible office automatically.' },
-    { title: 'Follow the result', text: 'See every update from My feedback in your account.' },
-];
+const steps = computed(() => [1, 2, 3, 4].map(n => ({ title: t(`landing.step${n}Title`), text: t(`landing.step${n}Text`) })));
 
-const faq = [
-    { q: 'Do I need an account?', a: 'Yes, to file feedback, join a discussion or answer a survey. That ties what you post to a real resident, keeps all your feedback in one place, and lets you follow it and cancel it before it is completed. Anyone can read discussions and surveys and see recent feedback.' },
-    { q: 'Where does my feedback go?', a: 'The system reads what you wrote and assigns it to the responsible office automatically. A supervisor can re-route it if needed.' },
-    { q: 'Can I report anonymously?', a: 'Yes. When you file feedback signed in, switch on “File anonymously”. Only your name is hidden from the offices and the staff; your feedback is handled as usual.' },
-    { q: 'How do I follow up on what I filed?', a: 'Sign in and open “My feedback”. You will see every update and can reply. Feedback filed earlier as a guest can be added to your account with “Claim feedback”.' },
-];
+const faq = computed(() => [1, 2, 3, 4].map(n => ({ q: t(`landing.q${n}`), a: t(`landing.a${n}`) })));
 </script>
 
 <style scoped>

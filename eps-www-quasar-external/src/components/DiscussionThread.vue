@@ -4,26 +4,26 @@
             <!-- the topic: what it is, who opened it, how lively it is -->
             <div class="dt-hero">
                 <div class="dt-hero-top">
-                    <span class="dt-eyebrow">public discussion</span>
+                    <span class="dt-eyebrow">{{ t('thread.eyebrow') }}</span>
                     <span class="pt-pill dt-status" :class="statusClass(discussion)">{{ statusLabel(discussion) }}</span>
                 </div>
                 <div class="dt-title">{{ discussion.title }}</div>
                 <div class="dt-meta">
                     <span v-for="o in discussion.offices" :key="o.id" class="dt-office"><q-icon name="bi-building" size="12px" />{{ o.alias || o.name }}</span>
-                    <span><q-icon name="bi-clock" size="13px" /> opened {{ formatDate(discussion.createdAt) }}</span>
-                    <span><q-icon name="bi-chat-left-text" size="13px" /> {{ discussion.comments.length }} comment{{ discussion.comments.length === 1 ? '' : 's' }}</span>
-                    <span v-if="discussion.expiresAt"><q-icon name="bi-hourglass-split" size="13px" /> {{ discussion.isExpired ? 'expired' : 'closes' }} {{ formatDate(discussion.expiresAt) }}</span>
+                    <span><q-icon name="bi-clock" size="13px" /> {{ t('thread.opened', { when: formatDate(discussion.createdAt) }) }}</span>
+                    <span><q-icon name="bi-chat-left-text" size="13px" /> {{ t('thread.comments', { n: discussion.comments.length }, discussion.comments.length) }}</span>
+                    <span v-if="discussion.expiresAt"><q-icon name="bi-hourglass-split" size="13px" /> {{ t(discussion.isExpired ? 'thread.expired' : 'thread.closes', { when: formatDate(discussion.expiresAt) }) }}</span>
                 </div>
             </div>
 
             <div class="dt-desc" v-if="discussion.description">
-                <div class="rc-block-title">what this is about</div>
+                <div class="rc-block-title">{{ t('thread.about') }}</div>
                 <div class="text-body2" style="white-space: pre-line;">{{ discussion.description }}</div>
             </div>
 
             <!-- the conversation: one bubble per comment -->
             <div class="dt-section">
-                <span>conversation</span><em>{{ discussion.comments.length }}</em>
+                <span>{{ t('thread.conversation') }}</span><em>{{ discussion.comments.length }}</em>
             </div>
             <div v-if="discussion.comments.length" class="dt-thread">
                 <div v-for="c in discussion.comments" :key="c.id" class="dt-msg">
@@ -36,23 +36,23 @@
             </div>
             <div v-else class="dt-empty">
                 <q-icon name="bi-chat-heart" />
-                <b>No comments yet</b>
-                <span>Be the first to share a thought or suggestion.</span>
+                <b>{{ t('thread.none') }}</b>
+                <span>{{ t('thread.beFirst') }}</span>
             </div>
 
             <!-- the box to write one stays at the bottom of the window while the thread scrolls -->
             <div class="dt-compose">
                 <template v-if="!canComment">
-                    <div class="dt-closed"><q-icon name="bi-lock-fill" /> This discussion is closed to new comments.</div>
+                    <div class="dt-closed"><q-icon name="bi-lock-fill" /> {{ t('thread.closed') }}</div>
                 </template>
                 <template v-else-if="!authStore.isAuthenticated">
                     <div class="pt-gate">
                 <span class="pt-gate-ico"><q-icon name="bi-person-lock" /></span>
-                <div class="pt-gate-t">Sign in to join this discussion</div>
-                <div class="pt-gate-s">Anyone can read the thread. Commenting is for signed-in residents, so your name is shown on what you post.</div>
+                <div class="pt-gate-t">{{ t('thread.gateTitle') }}</div>
+                <div class="pt-gate-s">{{ t('thread.gateText') }}</div>
                 <div class="row justify-center q-gutter-sm q-mt-sm">
-                    <q-btn unelevated rounded no-caps color="primary" label="Sign in" to="/login" />
-                    <q-btn outline rounded no-caps color="primary" label="Create an account" to="/register" />
+                    <q-btn unelevated rounded no-caps color="primary" :label="t('nav.signIn')" to="/login" />
+                    <q-btn outline rounded no-caps color="primary" :label="t('list.createAccount')" to="/register" />
                 </div>
             </div>
                 </template>
@@ -61,11 +61,11 @@
                         <span class="dt-av" :style="{ background: tone(myName) }">{{ initials(myName) }}</span>
                         <q-input
                             v-model="content" type="textarea" autogrow outlined rounded dense hide-bottom-space
-                            placeholder="Share your thoughts or suggestion..." class="col" :error="!!error" no-error-icon
+                            :placeholder="t('thread.placeholder')" class="col" :error="!!error" no-error-icon
                             @keydown.ctrl.enter="submitComment" @keydown.meta.enter="submitComment"
                         />
                         <q-btn round unelevated color="primary" icon="bi-send-fill" size="md" :loading="posting" :disable="!content.trim()" @click="submitComment">
-                            <q-tooltip>Post comment (Ctrl + Enter)</q-tooltip>
+                            <q-tooltip>{{ t('thread.postTip') }}</q-tooltip>
                         </q-btn>
                     </div>
                     <div class="text-negative text-caption q-mt-xs q-ml-xl" v-if="error">{{ error }}</div>
@@ -83,6 +83,8 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { statusLabel as statusText, serverMessage } from 'src/i18n';
 import { api } from 'src/boot/axios';
 import { useAuthStore } from 'src/stores/auth-store';
 import moment from 'moment';
@@ -97,6 +99,7 @@ const props = defineProps({
 });
 
 const route = useRoute();
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 const discussionId = computed(() => props.id ?? route.params.id);
@@ -112,7 +115,7 @@ const error = ref('');
 // comment either way (see DiscussionController.addComment), so the compose box has to check
 // both, not just status.
 const canComment = computed(() => discussion.value?.status === 'open' && !discussion.value?.isExpired);
-const statusLabel = (d) => (d.status === 'open' && d.isExpired) ? 'expired' : d.status;
+const statusLabel = (d) => statusText((d.status === 'open' && d.isExpired) ? 'expired' : d.status);
 const statusClass = (x) => ((x.status === 'open' && x.isExpired) ? 'pt-st-expired' : `pt-st-${x.status}`);
 const statusPillStyle = (d) => {
     if (d.status === 'open' && d.isExpired) return { background: '#FBF1D9', color: '#9A6B00' };
@@ -120,7 +123,8 @@ const statusPillStyle = (d) => {
     return { background: '#F6F9FC', color: '#8493AC' };
 };
 
-const formatDate = (timestamp) => moment(timestamp).fromNow();
+// reading locale makes the screen redraw the dates when the language is switched
+const formatDate = (timestamp) => { void locale.value; return moment(timestamp).fromNow(); };
 const myName = computed(() => [authStore.user?.firstname, authStore.user?.lastname].filter(Boolean).join(' '));
 // a steady colour for each person, from their name
 const TONES = ['#204888', '#1C6B35', '#8A5B00', '#6A3FA0', '#A52E22', '#0F7C8C'];
@@ -149,11 +153,11 @@ useLiveRefresh(['discussion'], () => loadDiscussion({ quiet: true }));
 const submitComment = async () => {
     error.value = '';
     if (!authStore.isAuthenticated) {
-        error.value = 'Please sign in to join the discussion.';
+        error.value = t('thread.needSignIn');
         return;
     }
     if (!content.value.trim()) {
-        error.value = 'Please write something before posting.';
+        error.value = t('thread.writeFirst');
         return;
     }
     posting.value = true;
@@ -168,7 +172,7 @@ const submitComment = async () => {
         const msgs = document.querySelectorAll('.dt-msg');
         if (msgs.length) msgs[msgs.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) {
-        error.value = e.response?.data?.message || 'Unable to post your comment.';
+        error.value = serverMessage(e.response?.data?.message, 'thread.postFail');
         // closed meanwhile (400) or not allowed (403): load it again so the page shows how it stands
         if ([400, 403].includes(e.response?.status)) loadDiscussion({ quiet: true });
     } finally {

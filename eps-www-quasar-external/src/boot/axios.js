@@ -35,6 +35,7 @@
 import { boot } from 'quasar/wrappers';
 import axios from 'axios';
 import { useAuthStore } from 'src/stores/auth-store'; // Import your auth store
+import { i18n } from 'src/i18n';
 
 const api = axios.create({
   baseURL: `${process.env.VUE_APP_BACKEND_URL}/api`, // Your Express.js backend API URL
@@ -61,6 +62,7 @@ export default boot(({ app, router }) => {
       // If you have an API key that needs to be sent with every request:
       // config.headers.api = process.env.YOUR_API_KEY; // or from a store/config
     }
+    config.headers['Accept-Language'] = i18n.global.locale.value; // the language the person chose (the API may answer in it)
     config.headers['api'] = process.env.VUE_APP_API_KEY; // Must match AuthMiddleware.validateApiKey's expected header name
     return config;
   }, error => {

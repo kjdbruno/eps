@@ -5,9 +5,8 @@
             <label class="cf-anon" :class="{ 'cf-anon--on': isAnonymously }">
                 <span class="cf-anon-ico"><q-icon name="bi-incognito" /></span>
                 <span class="cf-anon-t">
-                    <b>File anonymously</b>
-                    <small>Hides only you: your name is not shown to the offices or the staff. What happened, where, and your photos are handled as usual, and you can still follow it from My feedback.</small>
-                    <small class="text-grey-6">I-check ang box kung ayaw magpakilala sa reklamo.</small>
+                    <b>{{ t('form.anonTitle') }}</b>
+                    <small>{{ t('form.anonText') }}</small>
                 </span>
                 <q-toggle v-model="isAnonymously" color="primary" />
             </label>
@@ -15,55 +14,55 @@
 
         <!-- ===== what happened ===== -->
         <section class="cf-sec">
-            <div class="cf-sec-h"><span>1</span>What happened</div>
+            <div class="cf-sec-h"><span>1</span>{{ t('form.s1') }}</div>
             <div class="cf-field">
-                <div class="cf-label" :class="{ 'cf-label--err': FormErrors.complaint.type }">Summary of your feedback <i>required</i></div>
+                <div class="cf-label" :class="{ 'cf-label--err': FormErrors.complaint.type }">{{ t('form.summary') }} <i>{{ t('form.required') }}</i></div>
                 <q-input
                     outlined v-model="complaint" type="textarea" rows="5" counter maxlength="2000"
-                    placeholder="Tell us what is wrong, where, and since when..."
+                    :placeholder="t('form.summaryPlaceholder')"
                     :error="FormErrors.complaint.type" no-error-icon
                 />
             </div>
             <div class="cf-hint">
                 <q-icon name="bi-signpost-split" size="18px" />
-                <span>No category to pick — we read what you write and send it to the right department automatically.</span>
+                <span>{{ t('form.noCategory') }}</span>
             </div>
         </section>
 
         <!-- ===== where ===== -->
         <section class="cf-sec">
-            <div class="cf-sec-h"><span>2</span>Where</div>
+            <div class="cf-sec-h"><span>2</span>{{ t('form.s2') }}</div>
             <!-- Grabbed automatically as soon as this form loads (see captureLocation/onMounted) — no
                  button to tap first. Only a denied/failed permission needs a manual retry. -->
             <div class="cf-loc" v-if="locationStatus === 'loading'">
                 <q-spinner-ios size="1.4em" color="primary" />
-                <div><b>Getting your location&hellip;</b><small>Please allow location access when your browser asks.</small></div>
+                <div><b>{{ t('form.gettingLocation') }}</b><small>{{ t('form.allowLocation') }}</small></div>
             </div>
             <div class="cf-loc cf-loc--ok" v-else-if="locationStatus === 'granted'">
                 <q-icon name="bi-geo-alt-fill" size="1.4em" />
-                <div><b>Location captured</b><small>It is attached to your feedback so the office can find the place.</small></div>
+                <div><b>{{ t('form.locCaptured') }}</b><small>{{ t('form.locCapturedText') }}</small></div>
             </div>
             <div class="cf-loc cf-loc--bad" v-else>
                 <q-icon name="bi-exclamation-triangle-fill" size="1.4em" />
-                <div><b>Location access is required</b><small>Please allow it in your browser, then try again.</small></div>
-                <q-btn unelevated rounded no-caps size="sm" color="primary" label="Try again" @click="captureLocation" />
+                <div><b>{{ t('form.locRequired') }}</b><small>{{ t('form.locRequiredText') }}</small></div>
+                <q-btn unelevated rounded no-caps size="sm" color="primary" :label="t('form.tryAgain')" @click="captureLocation" />
             </div>
         </section>
 
         <!-- ===== evidence ===== -->
         <section class="cf-sec">
-            <div class="cf-sec-h"><span>3</span>Evidence <em>optional</em></div>
-            <FileDrop v-model="file" :max="5" hint="up to 5 photos" />
+            <div class="cf-sec-h"><span>3</span>{{ t('form.s3') }} <em>{{ t('form.optional') }}</em></div>
+            <FileDrop v-model="file" :max="5" :hint="t('form.upToPhotos', { n: 5 })" />
         </section>
 
         <!-- Modal contexts (ComplaintPage.vue's "file feedback" dialog) hide this and put their own
              submit button in the pinned footer instead, calling submit() via a template ref — see
              hideSubmit. a page that is not a modal keeps this in-flow button. -->
-        <q-btn v-if="!hideSubmit" class="full-width q-mt-lg" unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" label="Submit feedback" @click="submit" />
+        <q-btn v-if="!hideSubmit" class="full-width q-mt-lg" unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" :label="t('form.submit')" @click="submit" />
 
         <q-inner-loading :showing="loading">
             <q-spinner-ios color="primary" size="md"/>
-            <div class="text-caption text-uppercase text-grey">we're working on it</div>
+            <div class="text-caption text-uppercase text-grey">{{ t('form.working') }}</div>
         </q-inner-loading>
     </div>
 </template>
@@ -72,12 +71,14 @@
 import FileDrop from 'src/components/FileDrop.vue';
 import { ref, reactive, onMounted } from 'vue';
 import { api } from 'src/boot/axios';
+import { useI18n } from 'vue-i18n';
 
 defineProps({
     hideSubmit: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['submitted']);
+const { t } = useI18n();
 
 const isAnonymously = ref(false);
 const complaint = ref('');
@@ -100,7 +101,7 @@ const locationStatus = ref('loading'); // 'loading' | 'granted' | 'denied'
 
 const getPosition = () => new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-        reject(new Error('Geolocation is not supported by this browser.'));
+        reject(new Error(t('weather.noGeo')));
         return;
     }
     navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -133,12 +134,12 @@ const validate = () => {
     Object.keys(FormErrors).forEach(key => { FormErrors[key] = { type: null, msg: '' }; });
 
     if (!complaint.value) {
-        FormErrors.complaint = { type: true, msg: 'feedback is required!' };
+        FormErrors.complaint = { type: true, msg: t('form.summaryRequired') };
         isError = true;
     }
 
     if (latitude.value == null || longitude.value == null) {
-        FormErrors.location = { type: true, msg: 'Location access is required to file feedback.' };
+        FormErrors.location = { type: true, msg: t('form.locRequiredMsg') };
         isError = true;
     }
 

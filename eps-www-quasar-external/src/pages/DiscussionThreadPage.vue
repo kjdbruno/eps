@@ -1,34 +1,29 @@
 <template>
     <AuthShell
-        title="Discussion"
-        subtitle="Read the thread and add your own comment or suggestion."
+        :title="t('nav.discussion')"
+        :subtitle="t('discussionPage.subtitle')"
         icon="bi-chat-left-text"
     >
         <div class="pt-split">
             <div>
                 <DiscussionThread />
             </div>
-            <SideInfo title="before you post" :steps="SIDE_STEPS" icon="bi-bar-chart-line">Prefer to answer a few questions instead? <router-link to="/poll" class="text-primary">Answer a survey</router-link> — it takes a few minutes.</SideInfo>
+            <SideInfo :title="t('discussionPage.sideTitle')" :steps="SIDE_STEPS" icon="bi-bar-chart-line">
+                <i18n-t keypath="discussionPage.promo" tag="span">
+                    <template #link><router-link to="/poll" class="text-primary">{{ t('discussionPage.promoLink') }}</router-link></template>
+                </i18n-t>
+            </SideInfo>
         </div>
     </AuthShell>
 </template>
 
 <script setup>
-const SIDE_STEPS = [
-    {
-        "title": "Sign in to comment",
-        "text": "Reading is open to all; posting needs an account and shows your real name."
-    },
-    {
-        "title": "Visible to everyone",
-        "text": "Comments post immediately and are visible to any other visitor to this thread."
-    },
-    {
-        "title": "Closes when the City wraps up",
-        "text": "A closed discussion stops taking new comments, but stays visible to read."
-    }
-];
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AuthShell from 'src/components/AuthShell.vue';
 import SideInfo from 'src/components/SideInfo.vue';
 import DiscussionThread from 'src/components/DiscussionThread.vue';
+
+const { t } = useI18n();
+const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`discussionPage.step${n}Title`), text: t(`discussionPage.step${n}Text`) })));
 </script>

@@ -21,8 +21,14 @@ const quasarDev = (dir, name, port) => ({
     name,
     cwd: path.join(root, dir),
     script: path.join(root, dir, 'node_modules', '@quasar', 'app-vite', 'bin', 'quasar.js'),
-    args: `dev --port ${port}`,
-    env: { NO_BROWSER_OPEN: '1' }, // see `open:` in each quasar.config.js
+    args: `dev --port ${port} --hostname 0.0.0.0`,
+    // NO_BROWSER_OPEN: see `open:` in each quasar.config.js. EPS_BACKEND_URL / EPS_API_KEY are set by deploy.ps1 on a server
+    // (the API address and key this server's apps use); when unset, each quasar.config.js falls back to its own default.
+    env: {
+        NO_BROWSER_OPEN: '1',
+        ...(process.env.EPS_BACKEND_URL ? { EPS_BACKEND_URL: process.env.EPS_BACKEND_URL } : {}),
+        ...(process.env.EPS_API_KEY ? { EPS_API_KEY: process.env.EPS_API_KEY } : {}),
+    },
     autorestart: true,
     max_restarts: 10,
     restart_delay: 3000,
