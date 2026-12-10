@@ -10,6 +10,17 @@
     letter-spacing: .3mm;
 }
 
+// The rule above also lands on every element INSIDE an icon: Quasar draws a Material icon as the icon's name in a
+// child <span> ("chevron_left" turned into one glyph by the icon font's ligature), and that span would get Poppins and
+// the letter spacing instead of the icon font, so the date picker arrows, the select arrow and the clear buttons
+// showed their NAME as text. Everything inside an icon takes the icon's own font and spacing.
+.q-icon, .q-icon > * {
+    letter-spacing: normal;
+}
+.q-icon > * {
+    font-family: inherit;
+}
+
 ::-webkit-scrollbar {
     display: none;
 }
