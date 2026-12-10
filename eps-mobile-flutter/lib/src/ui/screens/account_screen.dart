@@ -6,7 +6,6 @@ import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
-import '../widgets/auth_sheet.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/eps_ui.dart';
 import 'file_complaint_screen.dart';
@@ -274,16 +273,6 @@ class _ProfileSheetState extends State<ProfileSheet> {
                       const _Group('Help'),
                       _Panel(
                         children: [
-                          _Row(
-                            Icons.verified_outlined,
-                            'Verify feedback',
-                            'Confirm one you just filed',
-                            onTap: () => leaveTo(
-                              () => showVerifyComplaintSheet(
-                                widget.parentContext,
-                              ),
-                            ),
-                          ),
                           const _Row(
                             Icons.alternate_email_rounded,
                             'Contact us',
@@ -508,47 +497,41 @@ class _Panel extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.icon, this.title, this.subtitle, {this.onTap});
+  const _Row(this.icon, this.title, this.subtitle);
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Row(
-          children: [
-            IconBox(icon, size: 42),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        children: [
+          IconBox(icon, size: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
                   ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppTheme.mute),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppTheme.mute),
+                ),
+              ],
             ),
-            if (onTap != null)
-              const Icon(Icons.chevron_right_rounded, color: AppTheme.mute),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

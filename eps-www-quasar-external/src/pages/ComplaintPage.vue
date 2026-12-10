@@ -454,7 +454,6 @@ const progressSteps = computed(() => {
     const answered = (d.responses || []).some(r => r.user?.role !== 'citizen');
     const reached = [
         true,                                                                                              // filed
-        true,                                                                                              // verified (filing needs a verified account)
         active.length > 0,                                                                                 // routed to an office
         active.some(co => co.receivedAt || ['received', 'ongoing', 'completed'].includes(co.status)),     // an office received it
         answered || active.some(co => ['ongoing', 'completed'].includes(co.status)),                       // someone responded
@@ -462,7 +461,6 @@ const progressSteps = computed(() => {
     ];
     const defs = [
         { label: t('myFeedback.stepFiled'), icon: 'bi-send' },
-        { label: t('myFeedback.stepVerified'), icon: 'bi-patch-check' },
         { label: t('myFeedback.stepRouted'), icon: 'bi-diagram-3' },
         { label: t('myFeedback.stepReceived'), icon: 'bi-inbox' },
         { label: t('myFeedback.stepResponded'), icon: 'bi-chat-dots' },

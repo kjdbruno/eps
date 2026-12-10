@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../screens/forgot_password_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/register_screen.dart';
-import '../screens/verify_complaint_screen.dart';
 import '../screens/verify_email_screen.dart';
 import 'auth_scaffold.dart';
 import 'detail_scaffold.dart';
@@ -86,19 +85,4 @@ class _AuthSheetState extends State<_AuthSheet> {
       ),
     );
   }
-}
-
-/// Opens the sheet where the one-time code emailed after a guest files feedback is entered.
-Future<void> showVerifyComplaintSheet(BuildContext context) {
-  return showEpsSheet<void>(
-    context,
-    (controller) => SheetFrame(
-      child: Builder(
-        builder: (inner) => VerifyComplaintScreen(
-          scrollController: controller,
-          onDone: () => Navigator.of(inner).pop(),
-        ),
-      ),
-    ),
-  );
 }

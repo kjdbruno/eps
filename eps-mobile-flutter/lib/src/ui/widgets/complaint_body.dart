@@ -194,7 +194,6 @@ class ComplaintBody extends StatelessWidget {
     final answered = c.responses.any((r) => r.author?.role != 'citizen');
     final reached = [
       true, // filed
-      true, // verified (filing needs a verified account)
       active.isNotEmpty, // routed to an office
       active
           .any((o) => ['received', 'ongoing', 'completed'].contains(o.status)),
@@ -204,7 +203,6 @@ class ComplaintBody extends StatelessWidget {
     ];
     const defs = [
       ('Filed', Icons.send_outlined),
-      ('Verified', Icons.verified_outlined),
       ('Routed', Icons.account_tree_outlined),
       ('Received', Icons.inbox_outlined),
       ('Responded', Icons.chat_outlined),
@@ -492,18 +490,18 @@ class _Progress extends StatelessWidget {
   }
 }
 
-/// How far along a feedback is, 0..1, from its status alone — the six steps of the
-/// "where it stands" path (filed, verified, routed, received, responded, done).
+/// How far along a feedback is, 0..1, from its status alone — the five steps of the
+/// "where it stands" path (filed, routed, received, responded, done).
 double complaintProgress(String status) {
   switch (status) {
     case 'unassigned':
-      return 2 / 6;
+      return 1 / 5;
     case 'pending':
-      return 3 / 6;
+      return 2 / 5;
     case 'received':
-      return 4 / 6;
+      return 3 / 5;
     case 'ongoing':
-      return 5 / 6;
+      return 4 / 5;
     case 'completed':
       return 1;
     default:

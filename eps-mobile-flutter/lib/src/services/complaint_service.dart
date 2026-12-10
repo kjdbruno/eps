@@ -30,47 +30,7 @@ class ComplaintService {
     return e == 'jpg' ? 'jpeg' : e;
   }
 
-  /// Guest flow, step 1 — `POST /complaint/otp/send` (multipart). Emails a
-  /// 6-digit OTP; returns the confirmation message.
-  Future<String> fileGuestComplaint({
-    required bool isAnonymous,
-    required String firstname,
-    required String lastname,
-    required String email,
-    required String contactNo,
-    required String content,
-    required double latitude,
-    required double longitude,
-    List<XFile> photos = const [],
-  }) async {
-    final form = FormData.fromMap({
-      'isAnonymous': isAnonymous.toString(),
-      'firstname': firstname,
-      'lastname': lastname,
-      'email': email,
-      'contactNo': contactNo,
-      'content': content,
-      'latitude': latitude.toString(),
-      'longitude': longitude.toString(),
-      'files': await _files(photos),
-    });
-    final res = await _api.post<Map<String, dynamic>>(
-      '/complaint/otp/send',
-      body: form,
-    );
-    return asString(res.data?['message'], fallback: 'Email sent.');
-  }
-
-  /// Guest flow, step 2 — `POST /complaint/otp/validate` → reference number.
-  Future<String> validateComplaintOtp(String otp) async {
-    final res = await _api.post<Map<String, dynamic>>(
-      '/complaint/otp/validate',
-      body: {'otp': otp},
-    );
-    return asString(asMap(res.data?['complaint'])['referenceNo']);
-  }
-
-  /// Signed-in filing (no OTP) — `POST /complaint/account` (multipart). Returns the new reference
+  /// Filing with an account — `POST /complaint/account` (multipart). Returns the new reference
   /// number and where it stands (`ongoing` once routed to an office, `unassigned` otherwise).
   Future<({String referenceNo, String status})> fileAccountComplaint({
     required String content,

@@ -2987,7 +2987,6 @@ const progressSteps = computed(() => {
     const active = (d.complaintOffices || []).filter(co => co.isActive);
     const reached = [
         true,                                                                   // filed
-        true,                                                                   // verified (filing needs a verified account)
         active.length > 0,                                                      // routed to an office
         active.some(co => co.receivedAt || ['received', 'ongoing', 'completed'].includes(co.status)), // an office received it
         (d.responses?.length || 0) > 0 || active.some(co => ['ongoing', 'completed'].includes(co.status)), // someone responded
@@ -2995,7 +2994,6 @@ const progressSteps = computed(() => {
     ];
     const defs = [
         { label: 'Filed', icon: 'bi-send' },
-        { label: 'Verified', icon: 'bi-patch-check' },
         { label: 'Routed', icon: 'bi-diagram-3' },
         { label: 'Received', icon: 'bi-inbox' },
         { label: 'Responded', icon: 'bi-chat-dots' },

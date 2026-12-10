@@ -8,7 +8,6 @@ import '../../api/api_exception.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
 import '../widgets/app_snack.dart';
-import '../widgets/auth_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/detail_scaffold.dart';
@@ -32,10 +31,6 @@ class FileComplaintScreen extends StatefulWidget {
 
 class _FileComplaintScreenState extends State<FileComplaintScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _firstname = TextEditingController();
-  final _lastname = TextEditingController();
-  final _email = TextEditingController();
-  final _contact = TextEditingController();
   final _content = TextEditingController();
 
   bool _anonymous = false;
@@ -58,7 +53,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
 
   @override
   void dispose() {
-    for (final c in [_firstname, _lastname, _email, _contact, _content]) {
+    for (final c in [_content]) {
       c.dispose();
     }
     super.dispose();
@@ -126,51 +121,24 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     });
     final service = context.read<ComplaintService>();
     try {
-      if (_isGuest) {
-        await service.fileGuestComplaint(
-          // a guest cannot file anonymously
-          isAnonymous: false,
-          firstname: _firstname.text.trim(),
-          lastname: _lastname.text.trim(),
-          email: _email.text.trim(),
-          contactNo: _contact.text.trim(),
-          content: _content.text.trim(),
-          latitude: _latitude!,
-          longitude: _longitude!,
-          photos: _photos,
-        );
-        if (!mounted) return;
-        const message =
-            "We've emailed you a one-time code — verify it to finish.";
-        // Replace the (now-submitted) form so Back lands on the previous screen,
-        // not a stale form — but keep a Back button on the verify screen.
-        if (widget.scrollController != null) {
-          // goes back to whoever opened the sheet: it shows the message, then opens the code sheet
-          Navigator.of(context).pop(const _Filed(message, needsCode: true));
-        } else {
-          showSnack(context, message);
-          showVerifyComplaintSheet(context);
-        }
+      final filed = await service.fileAccountComplaint(
+        isAnonymous: _anonymous,
+        content: _content.text.trim(),
+        latitude: _latitude!,
+        longitude: _longitude!,
+        photos: _photos,
+      );
+      if (!mounted) return;
+      final message = filed.referenceNo.isEmpty
+          ? 'Feedback submitted.'
+          : filed.status == 'ongoing'
+              ? 'Feedback ${filed.referenceNo} was sent to the right office.'
+              : 'Feedback ${filed.referenceNo} submitted. It will be routed shortly.';
+      if (widget.scrollController != null) {
+        Navigator.of(context).pop(_Filed(message));
       } else {
-        final filed = await service.fileAccountComplaint(
-          isAnonymous: _anonymous,
-          content: _content.text.trim(),
-          latitude: _latitude!,
-          longitude: _longitude!,
-          photos: _photos,
-        );
-        if (!mounted) return;
-        final message = filed.referenceNo.isEmpty
-            ? 'Feedback submitted.'
-            : filed.status == 'ongoing'
-                ? 'Feedback ${filed.referenceNo} was sent to the right office.'
-                : 'Feedback ${filed.referenceNo} submitted. It will be routed shortly.';
-        if (widget.scrollController != null) {
-          Navigator.of(context).pop(_Filed(message));
-        } else {
-          showSnack(context, message);
-          context.pop();
-        }
+        showSnack(context, message);
+        context.pop();
       }
     } on ApiException catch (e) {
       // shown in the form itself: a toast would sit behind the sheet
@@ -188,7 +156,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   }
 
   /// "File anonymously" — only for a signed-in citizen: it hides who filed it from the offices and
-  /// the staff, and nothing else. (A guest filing is always under the name they give.)
+  /// the staff, and nothing else. 
   Widget _anonymousTile() {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -245,9 +213,8 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final guest = _isGuest;
-    // Filing needs a verified account: a guest is asked to sign in or sign up instead of getting the form.
-    if (guest) {
+    // Filing needs an account: a guest is asked to sign in or sign up instead of getting the form.
+    if (_isGuest) {
       return DetailScaffold(
         colors: DetailColors.feedback,
         scrollController: widget.scrollController,
@@ -273,7 +240,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
       colors: DetailColors.feedback,
       scrollController: widget.scrollController,
       icon: Icons.description_rounded,
-      tag: guest ? 'No account needed' : 'Signed in',
+      tag: 'Signed in',
       children: [
         const Text(
           'File feedback',
@@ -284,11 +251,9 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          guest
-              ? "We'll email you a one-time code to verify it."
-              : 'This skips the one-time code and goes straight to processing.',
-          style: const TextStyle(color: AppTheme.body, height: 1.5),
+        const Text(
+          'It goes straight to processing and is routed to the right office.',
+          style: TextStyle(color: AppTheme.body, height: 1.5),
         ),
         const SizedBox(height: 18),
         Form(
@@ -296,71 +261,11 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!guest) ...[
-                _anonymousTile(),
-                const SizedBox(height: 18),
-              ],
-              // ---- 1. who is reporting (a guest only) ----
-              if (guest)
-                _Section(
-                  number: 1,
-                  title: 'Who is reporting',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextFormField(
-                        controller: _firstname,
-                        validator: _req,
-                        textCapitalization: TextCapitalization.words,
-                        decoration:
-                            const InputDecoration(labelText: 'First name'),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _lastname,
-                        validator: _req,
-                        textCapitalization: TextCapitalization.words,
-                        decoration:
-                            const InputDecoration(labelText: 'Last name'),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (v) {
-                          if (_req(v) != null) return 'Required.';
-                          final ok = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                              .hasMatch(v!.trim());
-                          return ok ? null : 'Invalid email format.';
-                        },
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon:
-                              Icon(Icons.mail_outline_rounded, size: 20),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _contact,
-                        keyboardType: TextInputType.phone,
-                        validator: (v) {
-                          if (_req(v) != null) return 'Required.';
-                          final ok =
-                              RegExp(r'^(09|\+639)\d{9}$').hasMatch(v!.trim());
-                          return ok ? null : 'Format: 09XXXXXXXXX';
-                        },
-                        decoration: const InputDecoration(
-                          labelText: 'Contact no.',
-                          prefixIcon: Icon(Icons.phone_outlined, size: 20),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
+              _anonymousTile(),
+              const SizedBox(height: 18),
               // ---- what happened ----
               _Section(
-                number: guest ? 2 : 1,
+                number: 1,
                 title: 'What happened',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -389,7 +294,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
 
               // ---- where ----
               _Section(
-                number: guest ? 3 : 2,
+                number: 2,
                 title: 'Where',
                 child: _LocationCard(
                   loading: _locationLoading,
@@ -400,7 +305,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
 
               // ---- evidence ----
               _Section(
-                number: guest ? 4 : 3,
+                number: 3,
                 title: 'Evidence',
                 hint: 'optional',
                 child: PhotoPicker(onChanged: (p) => _photos = p),
@@ -584,17 +489,14 @@ class _LocationCard extends StatelessWidget {
 
 /// What the file form hands back when it closes after a successful filing.
 class _Filed {
-  const _Filed(this.message, {this.needsCode = false});
+  const _Filed(this.message);
 
   final String message;
-
-  /// A guest filing: the code emailed to them still has to be entered.
-  final bool needsCode;
 }
 
 /// Opens the "file feedback" form as a slide-up sheet. When it was filed the sheet closes by
 /// itself, the confirmation shows on the page underneath, and this returns true — so the caller
-/// can refresh its list. For a guest, the sheet for the emailed code opens right after.
+/// can refresh its list.
 Future<bool> showFileFeedbackSheet(BuildContext context) async {
   // kept now: the sheet's own context is gone by the time the message is shown
   final messenger = ScaffoldMessenger.of(context);
@@ -604,8 +506,5 @@ Future<bool> showFileFeedbackSheet(BuildContext context) async {
   );
   if (filed == null) return false;
   snackOn(messenger, filed.message);
-  if (filed.needsCode && context.mounted) {
-    await showVerifyComplaintSheet(context);
-  }
   return true;
 }
