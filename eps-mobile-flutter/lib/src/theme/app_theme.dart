@@ -201,7 +201,6 @@ class AppTheme {
         return const Color(0xFF2557B3);
       case 'pending':
       case 'received':
-      case 'unverified':
       case 'expired':
         return const Color(0xFF8A5B00);
       case 'unassigned':
@@ -227,7 +226,6 @@ class AppTheme {
         return const Color(0xFFE5EEFC);
       case 'pending':
       case 'received':
-      case 'unverified':
       case 'expired':
         return const Color(0xFFFFF4DB);
       case 'unassigned':
@@ -247,7 +245,6 @@ class AppTheme {
         return const Color(0xFF21BA45);
       case 'pending':
       case 'received':
-      case 'unverified':
       case 'expired':
         return const Color(0xFFF2C037);
       case 'unassigned':

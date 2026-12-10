@@ -657,7 +657,7 @@ const loadProfile = async (userId) => {
     }
 };
 const fmt = (v) => (v ? `${moment(v).format('MMM DD, YYYY hh:mm A')} (${moment(v).fromNow()})` : 'Never');
-const STATUS_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn', verified: 'info', unverified: 'off' };
+const STATUS_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn', verified: 'info' };
 const ROLE_LABELS = { super: 'Super Admin', admin: 'Admin', workstation: 'Workstation Staff', monitoring: 'Monitoring' };
 const tiles = computed(() => {
     const s = profile.value?.summary;

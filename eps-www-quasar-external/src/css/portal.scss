@@ -73,12 +73,12 @@ body { background: #F6F9FC; }
 @media (min-width: 600px) { .pt-pad { padding: 22px 26px; } }
 .pt-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 11px; border-radius: 99px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
 .pt-st-open, .pt-st-completed, .pt-st-ongoing, .pt-st-verified, .pt-st-ok { background: #E4F6EA; color: #1C6B35; }
-.pt-st-pending, .pt-st-received, .pt-st-unverified, .pt-st-warn, .pt-st-expired { background: #FFF4DB; color: #8A5B00; }
+.pt-st-pending, .pt-st-received, .pt-st-warn, .pt-st-expired { background: #FFF4DB; color: #8A5B00; }
 .pt-st-closed, .pt-st-off { background: #F1F2F5; color: #6B7488; }
 .pt-st-cancelled, .pt-st-bad { background: #FCE8E6; color: #A52E22; }
 .pt-st-info, .pt-st-assigned { background: #E5EEFC; color: #2557B3; }
 .pt-edge-open, .pt-edge-completed, .pt-edge-ongoing, .pt-edge-verified { border-left-color: #21BA45 !important; }
-.pt-edge-pending, .pt-edge-received, .pt-edge-unverified, .pt-edge-expired { border-left-color: #F2C037 !important; }
+.pt-edge-pending, .pt-edge-received, .pt-edge-expired { border-left-color: #F2C037 !important; }
 .pt-edge-closed { border-left-color: #B9C0CE !important; }
 .pt-edge-cancelled { border-left-color: #C10015 !important; }
 .pt-edge-assigned { border-left-color: #2557B3 !important; }

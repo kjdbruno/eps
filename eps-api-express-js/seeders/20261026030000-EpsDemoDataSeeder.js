@@ -191,12 +191,11 @@ const seedFeedback = async (now) => {
     };
 
     const STATUS = [
-        [8, 'unverified'], [5, 'verified'], [7, 'unassigned'], [6, 'pending'],
+        [5, 'verified'], [7, 'unassigned'], [6, 'pending'],
         [22, 'ongoing'], [46, 'completed'], [6, 'cancelled'],
     ];
     const ageDaysFor = (status) => {
         switch (status) {
-            case 'unverified': return randInt(0, 3);
             case 'verified': return randInt(0, 1);
             case 'unassigned': return randInt(0, 6);
             case 'pending': return randInt(0, 2);
@@ -211,10 +210,10 @@ const seedFeedback = async (now) => {
 
     for (let i = 0; i < TOTAL_FEEDBACK; i++) {
         const status = weighted(STATUS);
-        // unverified/verified only exist for a guest (OTP) filing
-        const via = ['unverified', 'verified'].includes(status)
-            ? 'otp'
-            : weighted([[75, 'account'], [13, 'otp'], [12, 'staff']]);
+        // filing needs a verified account: a citizen's own account, or Super/Admin for a caller (which starts verified)
+        const via = status === 'verified'
+            ? 'staff'
+            : weighted([[88, 'account'], [12, 'staff']]);
         const isAccount = via === 'account';
         // anonymous is only for a signed-in citizen, and hides only who filed it
         const isAnonymous = isAccount && chance(0.2);
@@ -412,7 +411,7 @@ const seedFeedback = async (now) => {
         await ComplaintDetail.create({
             complaintId: complaint.id,
             userId: isAccount ? citizen.id : null,
-            otp: status === 'unverified' ? String(randInt(100000, 999999)) : null,
+            otp: null,
             guestFirstName: guest ? guest[0] : null,
             guestLastName: guest ? guest[1] : null,
             guestEmail: guest ? `${guest[0]}.${guest[1]}@example.com`.toLowerCase() : null,

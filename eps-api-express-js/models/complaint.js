@@ -51,7 +51,7 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
       allowNull: false
     },
     status: {
-      type: DataTypes.ENUM('unverified', 'verified', 'pending', 'unassigned', 'ongoing', 'completed', 'cancelled')
+      type: DataTypes.ENUM('verified', 'pending', 'unassigned', 'ongoing', 'completed', 'cancelled')
     },
     via: {
       type: DataTypes.ENUM('otp', 'account', 'staff'),

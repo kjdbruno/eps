@@ -5,7 +5,6 @@ const path = require('path');
 const sharp = require('sharp');
 const transporter = require('../utils/mailer');
 const mailFrom = require('../utils/mailFrom');
-const otpGenerator = require('../utils/otp');
 const { Complaint, ComplaintDetail, ComplaintOffice, ComplaintFile, User, Office, Notification, Staff, Citizen, Response, ResponseFile, ResponseRating, ComplaintHistory } = require('../models');
 const { logHistory, resolveActorLabel, resolveCitizenActorLabel } = require('../utils/complaintHistory');
 const { computeReceiveDeadline, getReceiveComplianceStatus, computeResolutionDeadline, getResolutionComplianceStatus, EXTENSION_DAYS } = require('../utils/businessHours');
@@ -20,20 +19,6 @@ const { provisionCitizenAccount, sendStaffFiledEmail } = require('../utils/staff
 let io; // Declare io variable
 
 const isTruthy = (value) => value === true || value === 'true';
-
-// The OTP is now the SOLE credential for verifying a guest complaint (validateOTP no longer also
-// asks for the reference number — see the comment there), so it has to be genuinely unique: keep
-// regenerating until it collides with no other complaint that still carries an OTP. 1M codes vs.
-// at most a few thousand live OTPs means this almost never loops more than once.
-const generateUniqueOtp = async () => {
-    for (let attempt = 0; attempt < 25; attempt++) {
-        const otp = otpGenerator();
-        const taken = await ComplaintDetail.findOne({ where: { otp }, attributes: ['id'] });
-        if (!taken) return otp;
-    }
-    // Practically unreachable — fall back to a longer code rather than throwing.
-    return otpGenerator(8);
-};
 
 // Evidence photos are compressed with sharp and stored inline as base64 data URIs (in the DB,
 // via the ComplaintFile.file TEXT column) rather than written to disk — keeps the complaint's
@@ -357,145 +342,6 @@ module.exports = (_io) => {
     io = _io;
 
     return {
-        sendOTP: async (req, res) => {
-
-            const { firstname, lastname, isAnonymous, contactNo, email, content, latitude, longitude } = req.body;
-            const files = req.files; // From Multer
-
-            const otp = await generateUniqueOtp();
-            // Anonymous filing is for signed-in citizens only (see createAccountComplaint): a guest
-            // filing is always under the name they give.
-            const anonymous = false;
-
-            try {
-                // No account is created here anymore. A guest complaint stands on its own —
-                // contact info lives on the ComplaintDetail, and the citizen links it to a real
-                // account later (if they want to) via claimComplaint, using the reference number
-                // + OTP as proof. This keeps a guest filing from reserving an email address, and
-                // keeps an anonymous complaint anonymous even if that email is later registered.
-                const complaint = await Complaint.create({
-                    content,
-                    status: 'unverified',
-                    via: 'otp',
-                    isAnonymous: anonymous
-                });
-
-                const detail = await ComplaintDetail.create({
-                    complaintId: complaint.id,
-                    userId: null,
-                    otp,
-                    // Name is withheld for an anonymous filing; email/phone are always kept — the
-                    // email is where the OTP and every future progress update is sent.
-                    guestFirstName: anonymous ? null : (firstname || null),
-                    guestLastName: anonymous ? null : (lastname || null),
-                    guestEmail: email || null,
-                    guestPhone: contactNo || null,
-                    // Required by ComplaintValidator.validateForm above — already validated numeric.
-                    latitude,
-                    longitude
-                });
-
-                await saveComplaintFiles(files, complaint.id);
-
-                // Sent after the complaint/reference number exist (not before) so the email can
-                // carry the reference number alongside the OTP — verifying now requires both (see
-                // validateOTP), and the reference number is otherwise only shown on-screen, which
-                // doesn't survive a closed tab.
-                const templatePath = path.join(__dirname, '../templates/complaint-otp.html');
-                let html = fs.readFileSync(templatePath, 'utf8');
-                html = html.replace('{{ otp }}', otp).replace('{{ referenceNo }}', complaint.referenceNo);
-
-                await transporter.sendMail({
-                    from: mailFrom(),
-                    to: email,
-                    subject: 'One-Time Pin',
-                    html
-                });
-
-                await logHistory({
-                    complaintId: complaint.id,
-                    actorRole: 'citizen',
-                    actorLabel: anonymous ? null : `${firstname || ''} ${lastname || ''}`.trim() || null,
-                    action: 'filed',
-                    description: 'Complaint filed as a guest — awaiting OTP verification.'
-                });
-
-                res.status(201).json({
-                    message: "Email sent.",
-                    complaint,
-                    detail
-                });
-            } catch (error) {
-                console.error('Error creating complaint:', error);
-                return res.status(500).json({ message: 'Server error.', error });
-            }
-        },
-        // Verification takes the OTP and nothing else — the citizen just types the code from their
-        // email and gets the reference number back. Safe to key on the OTP alone because:
-        //   - it's unique (see generateUniqueOtp — regenerated until it collides with nothing),
-        //   - only a complaint still 'unverified' can be matched here, so a guessed code can't
-        //     re-trigger anything on a complaint that's already moving,
-        //   - the route is rate-limited (otpLimiter, 10 / 15 min / IP), and
-        //   - the response carries only the reference number, never the complaint's content.
-        // Worst case for a lucky guess is someone else's not-yet-confirmed complaint getting
-        // routed a bit early — annoying, not a data exposure.
-        validateOTP: async(req, res) => {
-            const { otp } = req.body;
-
-            if (!otp) {
-                return res.status(400).json({ message: 'The verification code is required.' });
-            }
-
-            try {
-                const complaint = await Complaint.findOne({
-                    where: { status: 'unverified' },
-                    include: {
-                        model: ComplaintDetail,
-                        as: 'complaintDetail',
-                        where: { otp },
-                        required: true
-                    }
-                });
-
-                if (!complaint) {
-                    return res.status(400).json({ message: 'That code is invalid or has already been used.' });
-                }
-                const detail = complaint.complaintDetail;
-
-                complaint.status = 'pending';
-                await complaint.save();
-
-                await logHistory({
-                    complaintId: complaint.id,
-                    actorRole: 'citizen',
-                    // A claimed complaint resolves to the linked account's name; an unclaimed one
-                    // falls back to the guest name it was filed under (null when anonymous).
-                    actorLabel: detail.userId
-                        ? await resolveCitizenActorLabel(detail.userId, complaint.isAnonymous)
-                        : (complaint.isAnonymous ? null : `${detail.guestFirstName || ''} ${detail.guestLastName || ''}`.trim() || null),
-                    action: 'verified',
-                    description: 'Complaint verified via OTP.'
-                });
-
-                // Read the content, match it to the responsible department(s), and route it
-                // immediately (a no-match just leaves it 'pending' for a staff member to assign).
-                // How it reads (positive / neutral / negative) is read in the background; filing never waits on it.
-                tagComplaint(complaint.id);
-                await routeWithGrace(complaint);
-
-                broadcastComplaintsChanged('verified');
-
-                return res.status(200).json({
-                    message: 'Feedback verified.',
-                    // Only the reference number — this endpoint takes an unauthenticated code, so
-                    // it must not hand back the complaint body.
-                    complaint: { referenceNo: complaint.referenceNo }
-                });
-            } catch (error) {
-                console.error('Error verifying complaint:', error);
-                return res.status(500).json({ message: 'Server error.', error });
-            }
-        },
         createAccountComplaint: async (req, res) => {
             const { content, latitude, longitude, isAnonymous } = req.body;
             const files = req.files;
@@ -558,7 +404,7 @@ module.exports = (_io) => {
         // Super/admin files a complaint on a citizen's behalf (e.g. a walk-in or phone report) —
         // same intake fields as the external app's guest form, but skips the OTP-verification gate
         // entirely: a staff member is directly vouching for it, so it starts 'verified' rather than
-        // 'unverified'/'pending', then goes straight into auto-assignment like any other verified
+        // 'pending', then goes straight into auto-assignment like any other verified
         // complaint. The citizen gets an account to follow it with (see utils/staffFiledAccount.js):
         // a temporary one with the default password when they have none, and an email with the
         // feedback's details, the sign-in details, the verification code and the steps to follow.
@@ -817,7 +663,7 @@ module.exports = (_io) => {
                 }
 
                 if (resolvedOffices.length) {
-                    if (['unverified', 'pending', 'unassigned'].includes(complaint.status)) {
+                    if (['pending', 'unassigned'].includes(complaint.status)) {
                         await complaint.update({
                             status: 'ongoing',
                             ...(complaint.resolutionDeadline ? {} : { resolutionDeadline: await computeResolutionDeadline() })
@@ -869,7 +715,7 @@ module.exports = (_io) => {
                 if (!complaint) {
                     return res.status(404).json({ message: 'Feedback not found.' });
                 }
-                if (['unverified', 'completed', 'cancelled'].includes(complaint.status)) {
+                if (['completed', 'cancelled'].includes(complaint.status)) {
                     return res.status(400).json({ message: 'This feedback can no longer be extended.' });
                 }
                 if (!complaint.resolutionDeadline) {

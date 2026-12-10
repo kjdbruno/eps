@@ -194,7 +194,7 @@ class ComplaintBody extends StatelessWidget {
     final answered = c.responses.any((r) => r.author?.role != 'citizen');
     final reached = [
       true, // filed
-      c.status != 'unverified', // verified
+      true, // verified (filing needs a verified account)
       active.isNotEmpty, // routed to an office
       active
           .any((o) => ['received', 'ongoing', 'completed'].contains(o.status)),
@@ -496,8 +496,6 @@ class _Progress extends StatelessWidget {
 /// "where it stands" path (filed, verified, routed, received, responded, done).
 double complaintProgress(String status) {
   switch (status) {
-    case 'unverified':
-      return 1 / 6;
     case 'verified':
       return 2 / 6;
     case 'unassigned':
