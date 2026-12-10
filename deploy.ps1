@@ -5,9 +5,9 @@
 #     cd C:\Dev\eps
 #     .\deploy.ps1 -Seed -DbPass '<the MySQL password of eps_app>'
 #   (needs git, node 20+, npm, pm2 and MySQL's mysqldump on the server. The database and its user must exist first:
-#      CREATE DATABASE db_eps CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+#      CREATE DATABASE db_eps_ai CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 #      CREATE USER 'eps_app'@'localhost' IDENTIFIED BY '<password>';
-#      GRANT ALL PRIVILEGES ON db_eps.* TO 'eps_app'@'localhost'; FLUSH PRIVILEGES;)
+#      GRANT ALL PRIVILEGES ON db_eps_ai.* TO 'eps_app'@'localhost'; FLUSH PRIVILEGES;)
 #
 # Later updates - run it ON THE SERVER, from the repository folder:
 #     git pull origin main
@@ -26,7 +26,7 @@ param(
     [string]$ServerHost = '192.168.200.13',
     [string]$DbUser = 'eps_app',
     [string]$DbPass = '',
-    [string]$DbName = 'db_eps',
+    [string]$DbName = 'db_eps_ai',
     [switch]$Seed,
     [switch]$SkipMigrate
 )
