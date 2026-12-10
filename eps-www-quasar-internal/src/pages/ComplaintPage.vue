@@ -145,7 +145,7 @@
                     <div class="ov-card">
                         <div class="ov-card-head">
                             <div class="ov-card-title">deadlines</div>
-                            <div class="ov-card-note">1 day to acknowledge &middot; 3 days to resolve</div>
+                            <div class="ov-card-note">1 working day to acknowledge &middot; 3 working days to resolve</div>
                         </div>
                         <div class="ov-meter-row">
                             <div class="ov-meter-top"><span>acknowledged within 1 day</span><b>{{ slaCompliance.ackRate != null ? slaCompliance.ackRate + '%' : '—' }}</b></div>
@@ -743,7 +743,7 @@
                                 <div v-if="!ComplaintStore.details?.resolutionDeadline" class="rc-empty rc-empty--sm">
                                     <q-icon name="bi-hourglass" size="28px" />
                                     <div class="rc-empty-t">The clock has not started</div>
-                                    <div class="rc-empty-d">It starts when this feedback is routed to an office: 1 day to acknowledge it, 3 more to resolve it.</div>
+                                    <div class="rc-empty-d">It starts when this feedback is routed to an office: 1 working day to acknowledge it, 3 more to resolve it. Weekends and holidays are not counted.</div>
                                 </div>
                                 <template v-else>
                                     <div class="rc-clock" :class="{ 'rc-clock--late': resolutionOverdue }">

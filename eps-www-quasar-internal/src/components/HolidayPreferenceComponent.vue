@@ -57,7 +57,7 @@
                         <span class="pf-next-text"><b>{{ h.name }}</b><small>{{ moment(h.date).format('dddd') }} &middot; {{ moment(h.date).fromNow() }}</small></span>
                     </div>
                     <div v-if="!nextHolidays.length" class="ov-empty">no active holiday ahead</div>
-                    <div class="ov-card-foot">An active holiday is not counted in any deadline: the 1 day to acknowledge and the 3 days to resolve skip it.</div>
+                    <div class="ov-card-foot">Saturdays, Sundays and every active holiday are not counted in any deadline: the 1 working day to acknowledge and the 3 working days to resolve skip them.</div>
                 </div>
             </div>
         </div>
@@ -171,7 +171,7 @@
                         />
                     </div>
                     <div class="text-caption text-grey q-mt-sm">{{ categoryNote }}</div>
-                    <div class="cc-note"><q-icon name="bi-info-circle" size="16px" /><span>A holiday is skipped when a deadline is counted, so feedback filed before one is not late because of it.</span></div>
+                    <div class="cc-note"><q-icon name="bi-info-circle" size="16px" /><span>A holiday is skipped when a deadline is counted (as are Saturdays and Sundays), so feedback filed before one is not late because of it. Deadlines already set do not change when a holiday is added later.</span></div>
                 </div>
             </div>
                 <div v-if="page === 'review'" class="rc-block">

@@ -1,9 +1,10 @@
 const moment = require('moment');
 const { Holiday } = require('../models');
 
-// The timeline every feedback is held to, counted in calendar days from the moment it is routed to
-// an office: the office acknowledges it within ACK_WINDOW_DAYS, then has RESOLUTION_WINDOW_DAYS to
-// resolve it (so it is due on day 4), and may ask ONCE for EXTENSION_DAYS more (day 7 at most).
+// The timeline every feedback is held to, counted in WORKING days from the moment it is routed to
+// an office (Saturdays, Sundays and the days on the holiday calendar are skipped): the office
+// acknowledges it within ACK_WINDOW_DAYS, then has RESOLUTION_WINDOW_DAYS to resolve it (so it is
+// due on working day 4), and may ask ONCE for EXTENSION_DAYS more (working day 7 at most).
 // There is no complexity tier any more — it is the same for every feedback.
 const ACK_WINDOW_DAYS = 1;
 const RESOLUTION_WINDOW_DAYS = 3;
@@ -42,9 +43,9 @@ const addBusinessHours = (start, hours, holidaySet) => {
 };
 
 // The acknowledgement deadline for a ComplaintOffice going active `from` now (or a given moment):
-// one calendar day. Frozen at call time — never recomputed retroactively.
+// one working day. Frozen at call time — never recomputed retroactively.
 const computeReceiveDeadline = async (from = new Date()) => (
-    moment(from).add(ACK_WINDOW_DAYS, 'days').toDate()
+    addBusinessDays(from, ACK_WINDOW_DAYS, await loadHolidaySet()).toDate()
 );
 
 // co: a ComplaintOffice-shaped object with isActive, receivedAt, receiveDeadline.
@@ -78,11 +79,16 @@ const addBusinessDays = (start, days, holidaySet) => {
     return cursor;
 };
 
-// The resolution deadline for a feedback routed `from` now (or a given moment): the day-long
-// acknowledgement window plus the 3 days to resolve it. Frozen at call time; an extension moves the
-// stored date later by EXTENSION_DAYS (see ComplaintController.requestExtension).
+// The resolution deadline for a feedback routed `from` now (or a given moment): the one-day
+// acknowledgement window plus the 3 days to resolve it, all in working days. Frozen at call time;
+// an extension moves the stored date later (see computeExtendedDeadline).
 const computeResolutionDeadline = async (from = new Date()) => (
-    moment(from).add(ACK_WINDOW_DAYS + RESOLUTION_WINDOW_DAYS, 'days').toDate()
+    addBusinessDays(from, ACK_WINDOW_DAYS + RESOLUTION_WINDOW_DAYS, await loadHolidaySet()).toDate()
+);
+
+// The one-time extension: EXTENSION_DAYS more working days after the deadline that stands now.
+const computeExtendedDeadline = async (previous) => (
+    addBusinessDays(previous, EXTENSION_DAYS, await loadHolidaySet()).toDate()
 );
 
 // complaint: a Complaint-shaped object with status, completedAt, resolutionDeadline.
@@ -108,6 +114,7 @@ module.exports = {
     addBusinessDays,
     computeReceiveDeadline,
     computeResolutionDeadline,
+    computeExtendedDeadline,
     getReceiveComplianceStatus,
     getResolutionComplianceStatus,
 };

@@ -7,7 +7,7 @@ const transporter = require('../utils/mailer');
 const mailFrom = require('../utils/mailFrom');
 const { Complaint, ComplaintDetail, ComplaintOffice, ComplaintFile, User, Office, Notification, Staff, Citizen, Response, ResponseFile, ResponseRating, ComplaintHistory } = require('../models');
 const { logHistory, resolveActorLabel, resolveCitizenActorLabel } = require('../utils/complaintHistory');
-const { computeReceiveDeadline, getReceiveComplianceStatus, computeResolutionDeadline, getResolutionComplianceStatus, EXTENSION_DAYS } = require('../utils/businessHours');
+const { computeReceiveDeadline, getReceiveComplianceStatus, computeResolutionDeadline, computeExtendedDeadline, getResolutionComplianceStatus, EXTENSION_DAYS } = require('../utils/businessHours');
 const { askLLM, hasLLM } = require('../utils/llm');
 const { tagComplaint, backfillSentiments } = require('../utils/sentiment');
 let sentimentRun = { running: false };
@@ -743,7 +743,7 @@ module.exports = (_io) => {
                 }
 
                 const previous = complaint.resolutionDeadline;
-                const resolutionDeadline = moment(previous).add(EXTENSION_DAYS, 'days').toDate();
+                const resolutionDeadline = await computeExtendedDeadline(previous);
                 await complaint.update({
                     resolutionDeadline,
                     extensionGrantedAt: new Date(),

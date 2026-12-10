@@ -24,7 +24,7 @@ const {
     Response, ResponseRating, KioskRating, Office, User, Staff,
 } = require('../models');
 const discussionsAndPolls = require('../utils/demo/discussionPollDemo');
-const { computeReceiveDeadline, computeResolutionDeadline, EXTENSION_DAYS } = require('../utils/businessHours');
+const { computeReceiveDeadline, computeResolutionDeadline, computeExtendedDeadline, EXTENSION_DAYS } = require('../utils/businessHours');
 
 const REF_PREFIX = 'EPSDEMO';
 
@@ -291,7 +291,7 @@ const seedFeedback = async (now) => {
                     extensionGrantedAt = asked.toDate();
                     extensionRequestedBy = actorFor(chosen[0]).id;
                     extensionReason = pick(STAFF_EXTENSION);
-                    resolutionDeadline = moment(resolutionDeadline).add(EXTENSION_DAYS, 'days').toDate();
+                    resolutionDeadline = await computeExtendedDeadline(resolutionDeadline);
                     counters.extended++;
                 }
             }
