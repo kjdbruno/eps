@@ -87,7 +87,6 @@ export default {
     status: {
         pending: 'pending',
         received: 'received',
-        verified: 'verified',
         unassigned: 'unassigned',
         ongoing: 'ongoing',
         completed: 'completed',

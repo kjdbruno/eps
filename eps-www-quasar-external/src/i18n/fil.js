@@ -85,7 +85,6 @@ export default {
     status: {
         pending: 'nakabinbin',
         received: 'natanggap na',
-        verified: 'na-verify',
         unassigned: 'hindi pa naitatalaga',
         ongoing: 'isinasagawa',
         completed: 'natapos na',

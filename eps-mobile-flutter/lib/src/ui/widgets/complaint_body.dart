@@ -496,8 +496,6 @@ class _Progress extends StatelessWidget {
 /// "where it stands" path (filed, verified, routed, received, responded, done).
 double complaintProgress(String status) {
   switch (status) {
-    case 'verified':
-      return 2 / 6;
     case 'unassigned':
       return 2 / 6;
     case 'pending':

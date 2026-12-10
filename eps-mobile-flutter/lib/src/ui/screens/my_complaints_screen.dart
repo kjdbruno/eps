@@ -30,7 +30,6 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
   }
 
   static const _inProgress = [
-    'verified',
     'pending',
     'unassigned',
     'received',

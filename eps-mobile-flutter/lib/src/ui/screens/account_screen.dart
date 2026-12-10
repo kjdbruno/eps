@@ -41,7 +41,6 @@ class _ProfileSheetState extends State<ProfileSheet> {
   late Future<List<Complaint>> _future;
 
   static const _active = [
-    'verified',
     'pending',
     'unassigned',
     'received',

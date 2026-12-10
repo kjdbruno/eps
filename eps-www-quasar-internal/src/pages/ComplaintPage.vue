@@ -1716,7 +1716,6 @@ const toggleResolutionOverdueFilter = () => {
 // operational alert, not just a status. One click sets filterStatus; clicking the active one
 // again clears back to 'all'.
 const STATUS_QUICK_FILTERS = [
-    { value: 'verified', label: 'Verified' },
     { value: 'pending', label: 'Pending' },
     { value: 'ongoing', label: 'Ongoing' },
     { value: 'completed', label: 'Completed' },
@@ -1851,12 +1850,11 @@ const readUnread = async () => {
     }
 };
 
-const STATUS_ORDER = ['verified', 'pending', 'unassigned', 'ongoing', 'completed', 'cancelled'];
+const STATUS_ORDER = ['pending', 'unassigned', 'ongoing', 'completed', 'cancelled'];
 // Distinct from the "complaints by status" chart's colors (shared app palette, see
 // CHART_PALETTE) — this one stays semantic (grey/blue/green/red carry meaning) since it's the
 // solid status pill shown on each list row, paired with a text color for contrast.
 const STATUS_PILL = {
-    verified: { bg: '#DCEBFB', text: '#0C447C' },
     pending: { bg: '#FBF1D9', text: '#9A6B00' },
     unassigned: { bg: '#C10015', text: '#FFFFFF' },
     ongoing: { bg: '#004EA8', text: '#FFFFFF' },
@@ -2504,7 +2502,7 @@ const VIA_SHORT = { otp: 'via email code', account: 'via citizen account', staff
 const VIA_CHANNEL = { otp: 'Guest, verified by email code', account: 'Signed-in citizen account', staff: 'Staff, for the citizen' };
 const viaShort = computed(() => VIA_SHORT[ComplaintStore.details?.via] || '');
 // the details in the panel next to Manage
-const TRAIL_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn', verified: 'info' };
+const TRAIL_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn' };
 const trailStatus = computed(() => (ComplaintStore.details?.status ? { label: ComplaintStore.details.status, tone: TRAIL_TONE[ComplaintStore.details.status] || 'off' } : null));
 const trailFacts = computed(() => {
     const d = ComplaintStore.details;

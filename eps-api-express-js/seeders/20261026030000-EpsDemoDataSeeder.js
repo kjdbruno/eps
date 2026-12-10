@@ -191,12 +191,11 @@ const seedFeedback = async (now) => {
     };
 
     const STATUS = [
-        [5, 'verified'], [7, 'unassigned'], [6, 'pending'],
+        [7, 'unassigned'], [6, 'pending'],
         [22, 'ongoing'], [46, 'completed'], [6, 'cancelled'],
     ];
     const ageDaysFor = (status) => {
         switch (status) {
-            case 'verified': return randInt(0, 1);
             case 'unassigned': return randInt(0, 6);
             case 'pending': return randInt(0, 2);
             case 'ongoing': return chance(0.85) ? randInt(0, 9) : randInt(10, 30); // a few are overdue
@@ -211,9 +210,7 @@ const seedFeedback = async (now) => {
     for (let i = 0; i < TOTAL_FEEDBACK; i++) {
         const status = weighted(STATUS);
         // filing needs a verified account: a citizen's own account, or Super/Admin for a caller (which starts verified)
-        const via = status === 'verified'
-            ? 'staff'
-            : weighted([[88, 'account'], [12, 'staff']]);
+        const via = weighted([[88, 'account'], [12, 'staff']]);
         const isAccount = via === 'account';
         // anonymous is only for a signed-in citizen, and hides only who filed it
         const isAnonymous = isAccount && chance(0.2);

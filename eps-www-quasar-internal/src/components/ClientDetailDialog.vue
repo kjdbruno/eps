@@ -206,7 +206,7 @@ const summary = computed(() => profile.value?.summary || null);
 const fmt = (v) => (v ? moment(v).format('MMM DD, YYYY hh:mm A') : 'Never');
 
 const VIA = { staff: 'filed by staff', otp: 'as a guest' };
-const STATUS_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn', verified: 'info' };
+const STATUS_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn' };
 
 // ---- pages
 const count = (n) => (n ? ` (${n})` : '');

@@ -371,7 +371,7 @@ const firstName = computed(() => AuthStore.user?.firstname || '');
 
 const search = ref('');
 // the groups the chips and the tiles count
-const IN_PROGRESS = ['verified', 'pending', 'unassigned', 'received', 'ongoing'];
+const IN_PROGRESS = ['pending', 'unassigned', 'received', 'ongoing'];
 const FILTERS = computed(() => [
     { label: t('myFeedback.fAll'), value: '' },
     { label: t('myFeedback.fProgress'), value: 'progress' },
@@ -419,7 +419,6 @@ const isTerminal = computed(() => ['completed', 'cancelled'].includes(selected.v
 const formatDate = (timestamp) => { void locale.value; return moment(timestamp).format('MMM DD, YYYY hh:mm A'); };
 
 const statusColor = (status) => ({
-    verified: 'blue',
     pending: 'orange',
     unassigned: 'negative',
     received: 'orange',

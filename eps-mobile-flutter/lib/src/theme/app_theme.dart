@@ -195,7 +195,6 @@ class AppTheme {
       case 'open':
       case 'ok':
         return const Color(0xFF1C6B35);
-      case 'verified':
       case 'ongoing':
       case 'assigned':
         return const Color(0xFF2557B3);
@@ -220,7 +219,6 @@ class AppTheme {
       case 'open':
       case 'ok':
         return const Color(0xFFE4F6EA);
-      case 'verified':
       case 'ongoing':
       case 'assigned':
         return const Color(0xFFE5EEFC);
@@ -250,7 +248,6 @@ class AppTheme {
       case 'unassigned':
       case 'cancelled':
         return const Color(0xFFC10015);
-      case 'verified':
       case 'assigned':
         return const Color(0xFF2557B3);
       default:

@@ -403,9 +403,8 @@ module.exports = (_io) => {
         },
         // Super/admin files a complaint on a citizen's behalf (e.g. a walk-in or phone report) —
         // same intake fields as the external app's guest form, but skips the OTP-verification gate
-        // entirely: a staff member is directly vouching for it, so it starts 'verified' rather than
-        // 'pending', then goes straight into auto-assignment like any other verified
-        // complaint. The citizen gets an account to follow it with (see utils/staffFiledAccount.js):
+        // entirely: a staff member is directly vouching for it, so it starts 'pending' like every
+        // feedback, then goes straight into auto-assignment. The citizen gets an account to follow it with (see utils/staffFiledAccount.js):
         // a temporary one with the default password when they have none, and an email with the
         // feedback's details, the sign-in details, the verification code and the steps to follow.
         createStaffComplaint: async (req, res) => {
@@ -428,7 +427,7 @@ module.exports = (_io) => {
 
                 const complaint = await Complaint.create({
                     content,
-                    status: 'verified',
+                    status: 'pending',
                     via: 'staff',
                     isAnonymous: false
                 });
@@ -445,7 +444,7 @@ module.exports = (_io) => {
                     actorRole: req.role,
                     actorLabel,
                     action: 'filed',
-                    description: `Filed by ${actorLabel || 'staff'} on behalf of ${firstname} ${lastname} — verified at intake, no OTP step. ` +
+                    description: `Filed by ${actorLabel || 'staff'} on behalf of ${firstname} ${lastname} — no separate verification step. ` +
                         (account.needsVerify
                             ? 'A temporary account with the default password was created; the sign-in details and verification code were emailed.'
                             : 'Added to the citizen\'s existing account.')
