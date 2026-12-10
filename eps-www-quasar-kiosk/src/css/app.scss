@@ -19,6 +19,11 @@
     font-family: inherit;
 }
 
+// no scrollbar anywhere (the content still scrolls). The standard property is needed too: once a container sets
+// scrollbar-width, Chrome ignores ::-webkit-scrollbar for it.
+* {
+    scrollbar-width: none;
+}
 ::-webkit-scrollbar {
     display: none;
 }

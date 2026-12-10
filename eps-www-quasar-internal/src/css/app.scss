@@ -20,6 +20,11 @@
     font-family: inherit;
 }
 
+// no scrollbar anywhere (the content still scrolls). The standard property is needed too: once a container sets
+// scrollbar-width, Chrome ignores ::-webkit-scrollbar for it.
+* {
+    scrollbar-width: none;
+}
 ::-webkit-scrollbar {
     display: none;
 }
@@ -508,7 +513,7 @@ body {
 .rc-side-item:hover { background: #E9EFF8; }
 .rc-side-item--on, .rc-side-item--on:hover { background: var(--q-primary); color: #fff; }
 .rc-side-item--on > b { background: rgba(255, 255, 255, .25); color: #fff; }
-.rc-main { flex: 1 1 0; min-width: 0; overflow-y: auto; padding: 28px 32px 36px; scrollbar-width: thin; display: flex; flex-direction: column; }
+.rc-main { flex: 1 1 0; min-width: 0; overflow-y: auto; padding: 28px 32px 36px; scrollbar-width: none; display: flex; flex-direction: column; }
 .rc-main > * { flex: 0 0 auto; }
 
 // each page opens with a title and a line about it
@@ -685,7 +690,7 @@ body {
 .rc-pg-main { grid-column: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .rc-pg-main > .rc-block { margin-bottom: 0; }
 .rc-pg-main > .rc-m-thread { border: 0; padding: 0; background: transparent; }
-.rc-pg-side { grid-column: 2; position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; max-height: calc(88vh - 190px); overflow-y: auto; scrollbar-width: thin; }
+.rc-pg-side { grid-column: 2; position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; max-height: calc(88vh - 190px); overflow-y: auto; scrollbar-width: none; }
 .rc-pg-side:not(:has(*)) { display: none; }
 .rc-panel { padding: 16px; border: 1px solid #E6ECF5; border-radius: 12px; background: #F9FBFE; }
 .rc-panel > .rc-block-title { margin-bottom: 12px; }
@@ -737,9 +742,9 @@ body {
 .rc-main:has(.rc-pg-side) > .rc-actions-wrap { display: none; }
 .rc-main:has(.rc-pg-side) > .rc-page { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); gap: 0; align-items: stretch; }
 .rc-main:has(.rc-pg-side) .rc-pg-head { grid-column: 1; grid-row: 1; padding: 24px 32px 8px; }
-.rc-main:has(.rc-pg-side) .rc-pg-main { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; padding: 20px 32px 32px; scrollbar-width: thin; }
+.rc-main:has(.rc-pg-side) .rc-pg-main { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; padding: 20px 32px 32px; scrollbar-width: none; }
 .rc-main:has(.rc-pg-side) .rc-pg-side {
-    grid-column: 2; grid-row: 1 / -1; position: static; max-height: none; overflow-y: auto; scrollbar-width: thin;
+    grid-column: 2; grid-row: 1 / -1; position: static; max-height: none; overflow-y: auto; scrollbar-width: none;
     padding: 24px 22px 28px; gap: 18px; background: #F9FBFE; border-left: 1px solid #DCE4F0;
 }
 .rc-main:has(.rc-pg-side) .rc-panel { padding: 0; border: 0; background: transparent; }

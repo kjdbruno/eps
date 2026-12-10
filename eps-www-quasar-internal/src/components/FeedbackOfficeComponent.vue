@@ -30,23 +30,6 @@
                     </aside>
 
                     <div class="rc-main">
-                        <!-- ===== manage: file a report for this office, or go change the office ===== -->
-                        <template v-if="page === 'manage' && canManage">
-                            <div class="rc-page">
-                                <div class="rc-pg-head">
-                                    <ManageActions :title="`What would you like to do with ${FeedbackStore.details?.alias}?`" :actions="manageActions" @pick="onManage" />
-                                </div>
-                                <div class="rc-pg-side">
-                                    <div class="rc-panel rc-panel--fill">
-                                        <RecordTrail
-                                            module="office" :entity-id="FeedbackStore.details?.id" :created-at="FeedbackStore.details?.createdAt || ''" :show-link="false"
-                                            icon="bi-building" :headline="FeedbackStore.details?.alias || ''" :subline="FeedbackStore.details?.name || ''" :facts="trailFacts"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-
                         <!-- ===== overview: how is this office doing? ===== -->
                         <template v-if="page === 'summary'">
                             <div v-if="!totalFeedback" class="rc-block">
@@ -295,7 +278,7 @@
                                         <div v-for="g in worth" :key="g.title" class="rc-block">
                                             <div class="rc-block-title">{{ g.title }}</div>
                                             <div class="fo-mini-list">
-                                                <div v-for="dt in g.rows" :key="dt.id" class="fp-office-rating-row" :class="ratingSeverity(dt)" @click="generatePDF(dt.id)">
+                                                <div v-for="dt in g.rows" :key="dt.id" class="fp-office-rating-row" @click="generatePDF(dt.id)">
                                                     <q-icon :name="dt.entryFrom === 'manual' ? 'bi-file-earmark' : 'bi-tv'" :color="dt.entryFrom === 'manual' ? 'primary' : 'positive'" size="xs" class="q-mr-sm" />
                                                     <div class="col">
                                                         <div class="text-caption text-weight-bold text-uppercase">{{ formatDate(dt.date) }}</div>
@@ -331,7 +314,7 @@
                                             <div class="fo-rail-list">
                                                 <div
                                                     v-for="dt in filteredRatings" :key="dt.id"
-                                                    class="fp-office-rating-row" :class="ratingSeverity(dt)"
+                                                    class="fp-office-rating-row"
                                                     @click="generatePDF(dt.id)"
                                                 >
                                                     <q-icon :name="dt.entryFrom === 'manual' ? 'bi-file-earmark' : 'bi-tv'" :color="dt.entryFrom === 'manual' ? 'primary' : 'positive'" size="xs" class="q-mr-sm" />
@@ -368,10 +351,6 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
-import ManageActions from 'src/components/ManageActions.vue';
-import RecordTrail from 'src/components/RecordTrail.vue';
-import { useAuthStore } from 'src/stores/auth-store';
 import ImpressionBadge from 'src/components/ImpressionBadge.vue';
 import EmptyState from 'src/components/EmptyState.vue';
 import { ref, computed } from 'vue';
@@ -385,29 +364,6 @@ import { useFeedbackStore } from '../stores/feedback-store';
 
 const FeedbackStore = useFeedbackStore();
 
-// Filing a report for the office and changing the office itself are for a supervisor.
-const router = useRouter();
-const canManage = computed(() => ['super', 'admin'].includes(useAuthStore().user?.role));
-const goToOfficePreference = () => { emit('update:modelValue', false); router.push('/preference/office'); };
-const manageActions = computed(() => [
-    {
-        key: 'file', label: 'File a CSM report', icon: 'bi-plus-circle', bg: '#E4F6EA', color: '#1C8A3B',
-        hint: `Record what a client said about ${FeedbackStore.details?.alias || 'this office'}, as entered by staff. The office is already chosen.`,
-    },
-    {
-        key: 'office', label: 'Change the office', icon: 'bi-building-gear', bg: '#E5EEFC', color: '#204888',
-        hint: 'Open it in Office preference: its name, email and mandate, or switch it on or off.',
-    },
-]);
-// the details in the panel next to Manage
-const trailFacts = computed(() => [
-    { label: 'Reports', value: String(totalFeedback.value || 0), icon: 'bi-clipboard-data' },
-    { label: 'Satisfaction', value: band.value?.label || '—', icon: 'bi-emoji-smile' },
-    { label: 'Poor reports', value: String(poorCount.value || 0), icon: 'bi-emoji-frown', dim: !poorCount.value },
-    { label: 'Year', value: String(FeedbackStore.year || ''), icon: 'bi-calendar3' },
-]);
-const onManage = (key) => { if (key === 'file') emit('file', FeedbackStore.details?.id); else if (key === 'office') goToOfficePreference(); };
-
 // The pages of this dialog (shown as pills in the header).
 const page = ref('summary');
 const pages = computed(() => [
@@ -415,7 +371,6 @@ const pages = computed(() => [
     { key: 'clients', icon: 'bi-people', label: 'clients' },
     { key: 'charter', icon: 'bi-journal-check', label: 'charter' },
     { key: 'reports', icon: 'bi-clipboard-data', label: 'reports', count: ratings.value.length },
-    ...(canManage.value ? [{ key: 'manage', icon: 'bi-toggles', label: 'manage' }] : []),
 ]);
 const onShow = () => {
     page.value = 'summary';
@@ -427,7 +382,7 @@ const onShow = () => {
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
 });
-const emit = defineEmits(['update:modelValue', 'file']);
+const emit = defineEmits(['update:modelValue']);
 
 //
 const totalFeedback = ref(0);
@@ -1136,24 +1091,11 @@ const generatePDF = async (rateId) => {
     align-items: center;
     padding: 10px 16px;
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    border-left: 3px solid transparent;
     cursor: pointer;
     position: relative;
 }
 .fp-office-rating-row:hover {
     background: #F6F9FC;
-}
-.fp-office-rating-row.sev-bad {
-    border-left-color: var(--q-negative);
-}
-.fp-office-rating-row.sev-warn {
-    border-left-color: var(--q-warning);
-}
-.fp-office-rating-row.sev-good {
-    border-left-color: var(--q-positive);
-}
-.fp-office-rating-row.sev-flat {
-    border-left-color: #E0E0E0;
 }
 .fp-office-pill {
     font-size: 10.5px;

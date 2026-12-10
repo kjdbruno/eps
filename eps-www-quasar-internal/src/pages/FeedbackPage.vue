@@ -211,7 +211,7 @@
                                 <div class="text-h6 text-capitalize">{{ locked ? 'CSM reports' : 'offices' }}</div>
                                 <div class="text-caption text-grey">{{ locked ? railReports.length + ' of ' + reports.length : filteredOffices.length + ' of ' + offices.length }}</div>
                             </div>
-                            <q-btn v-if="canFile" unelevated rounded size="sm" color="primary" label="Add" class="fp-add-btn text-capitalize" @click="presetOfficeId = null; createFeedbackDialog = true">
+                            <q-btn v-if="canFile" unelevated rounded size="sm" color="primary" label="Add" class="fp-add-btn text-capitalize" @click="createFeedbackDialog = true">
                                 <q-tooltip>File new CSM report</q-tooltip>
                             </q-btn>
                         </div>
@@ -291,11 +291,11 @@
             </div>
         </div>
 
-        <FeedbackOfficeComponent v-model="officeDialog" @file="fileForOffice" />
+        <FeedbackOfficeComponent v-model="officeDialog" />
 
         <PdfPreviewDialog v-model="reportDialog" :src="pdfFile" caption="citizen CSM report" title="CSM report" />
 
-        <CreateFeedbackComponent v-model="createFeedbackDialog" :preset-office-id="presetOfficeId" @created="onFeedbackCreated" />
+        <CreateFeedbackComponent v-model="createFeedbackDialog" @created="onFeedbackCreated" />
     </div>
 </template>
 
@@ -389,13 +389,6 @@ const pillColorFor = (pct) => PILL[severityOf(pct)];
 
 // Picking an office opens its own data and report list in a dialog; the overview stays city-wide.
 const officeDialog = ref(false);
-// filing a CSM report from an office's own dialog starts with that office chosen
-const presetOfficeId = ref(null);
-const fileForOffice = (officeId) => {
-    presetOfficeId.value = Number(officeId) || null;
-    officeDialog.value = false;
-    createFeedbackDialog.value = true;
-};
 const openOffice = (o) => {
     FeedbackStore.details = o;
     // the dialog has no year control of its own: it shows the year selected on this page
