@@ -426,8 +426,10 @@ a.sh-act { text-decoration: none; }
 // Fields: outlined, fully rounded, 44px tall (taller only when the content is, e.g. several chips or a text area).
 // Buttons: fully rounded, no capitals, no shadow. Icon-only round buttons stay circles.
 .q-field--outlined .q-field__control { border-radius: 28px; }
-.q-field--dense:not(.q-field--auto-height) .q-field__control,
-.q-field--dense:not(.q-field--auto-height) .q-field__marginal { height: 44px; }
+.q-field--dense:not(.q-field--auto-height):not(.q-textarea) .q-field__control,
+.q-field--dense:not(.q-field--auto-height):not(.q-textarea) .q-field__marginal { height: 44px; }
+// a multi-line box keeps the height it is given (rows / autogrow); 44px is only its smallest
+.q-field--dense.q-textarea .q-field__control { height: auto; min-height: 44px; }
 .q-field--dense.q-field--auto-height .q-field__control { min-height: 44px; }
 .q-btn:not(.q-btn--round) { border-radius: 999px; text-transform: none; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }

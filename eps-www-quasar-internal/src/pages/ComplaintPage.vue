@@ -122,6 +122,12 @@
                     </div>
                 </div>
 
+                <!-- How the people who wrote feel: the mix, how it moved, and which offices carry the negative ones -->
+                <SentimentPanel
+                    :groups="[{ key: 'feedback', label: 'Feedback', mix: sentimentMix }]" :trend="sentimentTrend" :by-office="sentimentByOffice"
+                    :can-read="isSupervisor" @read="readUnread"
+                />
+
                 <!-- The journey of the feedback filed in the period, and how well the deadlines hold -->
                 <div class="ov-title">the process</div>
                 <div class="ov-duo q-mb-lg">
@@ -207,28 +213,6 @@
                     <q-card flat class="cp-panel custom-border radius-xs q-pa-md cp-panel--wide">
                         <div class="text-caption text-uppercase text-grey q-mb-sm">feedback filed per {{ bucketUnitLabel }}</div>
                         <apexchart type="area" height="220" :options="volumeChartOptions" :series="volumeChartSeries" />
-                    </q-card>
-
-                    <q-card flat class="cp-panel custom-border radius-xs q-pa-md">
-                        <div class="row items-baseline justify-between q-mb-sm">
-                            <div class="text-caption text-uppercase text-grey">how the feedback reads</div>
-                            <div class="text-caption text-grey">read by AI when it is filed</div>
-                        </div>
-                        <template v-if="sentimentRead">
-                            <div v-for="b in sentimentBars" :key="b.label" class="ov-step">
-                                <div class="ov-step-top">
-                                    <span class="ov-dot" :style="{ background: b.hex }"></span>
-                                    <span class="ov-step-label text-capitalize">{{ b.label }}</span>
-                                    <span class="ov-step-count">{{ b.count }}</span>
-                                    <span class="ov-step-pct">{{ b.pct }}%</span>
-                                </div>
-                                <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: b.pct + '%', background: b.hex }"></div></div>
-                            </div>
-                        </template>
-                        <EmptyState v-else compact icon="bi-emoji-neutral" title="Not read yet" hint="Each feedback is read by AI when it is filed: positive, neutral or negative." />
-                        <div v-if="sentimentMix.unread" class="text-caption text-grey q-mt-sm">{{ sentimentMix.unread }} not read yet.
-                            <a v-if="isSupervisor" class="text-primary cursor-pointer" @click="readUnread">Read them now</a>
-                        </div>
                     </q-card>
 
                     <q-card flat class="cp-panel custom-border radius-xs q-pa-md">
@@ -690,6 +674,50 @@
                                     </q-card>
                                 </div>
 
+                                <!-- AI: checks the signed-in person's own office mandate against this feedback and its replies, and suggests a solution (advice only) -->
+                                <div v-if="canAskAi" class="ai-wrap">
+                                    <AiAssistCard
+                                        v-if="!aiAdvice" :loading="aiLoading" :error="aiError" title="Suggest a solution with AI"
+                                        sub="Checks your office's mandate and this conversation" busy-title="Reading the conversation..." @click="askAi"
+                                    />
+                                    <div v-else class="ai-card">
+                                        <div class="ai-top">
+                                            <q-icon name="bi-stars" size="16px" color="primary" />
+                                            <span class="ai-top-t">AI suggestion</span>
+                                            <span class="ai-top-s">{{ aiAdvice.office ? `${aiAdvice.office.alias || aiAdvice.office.name} mandate` : 'handling office' }} &middot; {{ aiAskedAtReplies }} {{ aiAskedAtReplies === 1 ? 'reply' : 'replies' }}</span>
+                                            <q-space />
+                                            <q-btn flat dense round size="sm" icon="bi-arrow-clockwise" color="grey-7" :loading="aiLoading" :disable="aiSending" @click="askAi"><q-tooltip>Ask again</q-tooltip></q-btn>
+                                            <q-btn flat dense round size="sm" icon="bi-x-lg" color="grey-7" :disable="aiSending" @click="aiAdvice = null"><q-tooltip>Close</q-tooltip></q-btn>
+                                        </div>
+                                        <div v-if="aiAdvice.available === false" class="ai-note">{{ aiAdvice.message }}</div>
+                                        <template v-else>
+                                            <div v-if="aiAdviceStale" class="ai-stale"><q-icon name="bi-exclamation-triangle" size="14px" /> There are new replies. Press the refresh icon to include them.</div>
+                                            <div class="ai-verdict" :class="`ai-verdict--${aiAdvice.fit}`">
+                                                <q-icon :name="aiFitIcon" size="20px" class="ai-verdict-ico" />
+                                                <div class="col" style="min-width: 0;">
+                                                    <div class="ai-verdict-t">{{ aiFitLabel }}</div>
+                                                    <div class="ai-verdict-d">{{ aiAdvice.fitReason }}</div>
+                                                </div>
+                                            </div>
+                                            <div v-if="aiMandateNote" class="ai-note"><q-icon name="bi-info-circle" size="13px" /> {{ aiMandateNote }}</div>
+                                            <div v-if="aiAdvice.steps?.length" class="ai-sec">
+                                                <div class="ai-sec-h">What to do</div>
+                                                <div v-for="(step, i) in aiAdvice.steps" :key="i" class="ai-step"><span class="ai-step-n">{{ i + 1 }}</span><span>{{ step }}</span></div>
+                                            </div>
+                                            <div v-if="aiAdvice.draftReply" class="ai-sec">
+                                                <div class="ai-sec-h">Reply to the citizen</div>
+                                                <div class="ai-bubble">{{ aiAdvice.draftReply }}</div>
+                                                <div v-if="aiDraftHasBlanks" class="ai-stale q-mt-sm"><q-icon name="bi-arrow-repeat" size="14px" /> This draft has a blank the AI could not fill. Press the refresh icon for a new one.</div>
+                                                <q-btn
+                                                    unelevated no-caps color="primary" icon="bi-send" class="ai-send" :label="aiSendLabel"
+                                                    :loading="aiSending" :disable="aiDraftHasBlanks || aiLoading || isMonitoring" @click="sendAiReply"
+                                                />
+                                                <div class="ai-warn">AI can be wrong. Read the reply before you send it.</div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
                                 <div class="rc-block-title">responses &middot; latest first<span class="rc-count">{{ sortedResponses.length }}</span></div>
                                 <div class="response-list-scroll" v-if="sortedResponses.length">
                                     <q-list class="rc-thread">
@@ -828,13 +856,11 @@
                                                     <div class="rc-cap" style="margin-bottom: 2px;">offices</div>
                                                     <div class="rc-assign-sub">Pick every office that should handle this. Hover a code to see the name.</div>
                                                 </div>
-                                                <q-btn
-                                                    unelevated no-caps size="sm" color="primary" icon="bi-stars" label="Suggest"
-                                                    :loading="suggestLoading" @click="loadSuggestions"
-                                                >
-                                                    <q-tooltip>Help me decide with AI</q-tooltip>
-                                                </q-btn>
                                             </div>
+                                            <AiAssistCard
+                                                class="q-mb-md" :loading="suggestLoading" :title="suggestionsChecked ? 'Suggest the offices again' : 'Suggest the offices with AI'"
+                                                sub="Matches this feedback to each office's mandate" busy-title="Reading the mandates..." @click="loadSuggestions"
+                                            />
                                             <div class="text-caption text-grey q-mb-sm" v-if="suggestionsChecked && !suggestions.length">
                                                 No confident suggestion — the AI couldn't match this feedback to any office's mandate.
                                             </div>
@@ -933,16 +959,11 @@
                                     <!-- AI-assisted completion suggestion: advisory only, and only worth offering once every
                                          office has acknowledged it. It reads the responses and can still say "not ready". -->
                                     <div v-if="!officesNotReceived.length" class="rc-ai">
-                                            <div class="row items-center q-mb-sm">
-                                                <div class="text-caption text-uppercase text-grey">ready to complete?</div>
-                                                <q-space />
-                                                <q-btn
-                                                    unelevated size="sm" color="primary" icon="bi-stars" round
-                                                    :loading="completionSuggestLoading" @click="loadCompletionSuggestion"
-                                                >
-                                                    <q-tooltip>Help me decide with AI</q-tooltip>
-                                                </q-btn>
-                                            </div>
+                                            <div class="text-caption text-uppercase text-grey q-mb-sm">ready to complete?</div>
+                                            <AiAssistCard
+                                                class="q-mb-md" :loading="completionSuggestLoading" :title="completionSuggestion ? 'Check again with AI' : 'Check if it is ready with AI'"
+                                                sub="Reads the replies and drafts the closing remarks" busy-title="Reading the replies..." @click="loadCompletionSuggestion"
+                                            />
                                             <template v-if="completionSuggestion && !completionSuggestion.eligible">
                                                 <!-- AI held it back after reading the responses — warn, and if the offices
                                                      themselves all marked done, spell out the mismatch. Still not blocking:
@@ -1317,6 +1338,8 @@ import InsertDataPills from 'src/components/InsertDataPills.vue';
 import { CANNED_TOKENS, fillTokens, feedbackValues } from 'src/utils/cannedTokens';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import EmptyState from 'src/components/EmptyState.vue';
+import AiAssistCard from 'src/components/AiAssistCard.vue';
+import SentimentPanel from 'src/components/SentimentPanel.vue';
 import ImpressionBadge from 'src/components/ImpressionBadge.vue';
 import RecordTrail from 'src/components/RecordTrail.vue';
 import { esc } from 'src/utils/escape';
@@ -1876,16 +1899,9 @@ const routingAccuracy = ref({ aiAssignedCount: 0, adminAssignedCount: 0, reassig
 const satisfaction = ref({ avgRating: null, totalRatings: 0, distribution: [] });
 // how the feedback filed in the period reads (positive / neutral / negative / not read yet)
 const sentimentMix = ref({ positive: 0, neutral: 0, negative: 0, unread: 0 });
-const sentimentRead = computed(() => sentimentMix.value.positive + sentimentMix.value.neutral + sentimentMix.value.negative > 0);
-const sentimentBars = computed(() => {
-    const m = sentimentMix.value;
-    const total = m.positive + m.neutral + m.negative;
-    return [
-        { label: 'positive', count: m.positive, hex: '#21BA45' },
-        { label: 'neutral', count: m.neutral, hex: '#FFC900' },
-        { label: 'negative', count: m.negative, hex: '#C10015' },
-    ].map(b => ({ ...b, pct: total ? Math.round((b.count / total) * 100) : 0 }));
-});
+// the same, per day / week / month of the period, and per office (see getAnalytics)
+const sentimentTrend = ref([]);
+const sentimentByOffice = ref([]);
 // a supervisor has the AI read the feedback (and CSM reports) it has not read yet: it runs in the background
 const readUnread = async () => {
     try {
@@ -2041,6 +2057,8 @@ const applyAnalyticsToCharts = (d) => {
 
     satisfaction.value = d.satisfaction || { avgRating: null, totalRatings: 0, distribution: [] };
     sentimentMix.value = d.sentiment || { positive: 0, neutral: 0, negative: 0, unread: 0 };
+    sentimentTrend.value = d.sentimentTrend || [];
+    sentimentByOffice.value = d.sentimentByOffice || [];
     satisfactionChartSeries.value = [{ name: 'Ratings', data: satisfaction.value.distribution.map(s => s.count) }];
 };
 
@@ -2954,6 +2972,94 @@ const loadCompletionSuggestion = async () => {
     }
 };
 
+/* -------------------- AI: suggest a solution from my office's mandate and the thread -------------------- */
+// Advisory only. GET /complaint/:id/reply-suggestion reads the signed-in person's own office mandate (the server finds the office from
+// their Staff row) plus the feedback and its replies, and returns { fit, fitReason, steps[], draftReply }. Nothing is saved or sent:
+// "Use as my reply" only drops the draft into the reply box below, for a person to read, change and send.
+const aiAdvice = ref(null);
+const aiLoading = ref(false);
+const aiError = ref('');
+const aiAskedAtReplies = ref(0);
+
+// shown only to people who can answer this feedback right now
+const canAskAi = computed(() => !!ComplaintStore.details?.id && !isTerminal.value && !isMonitoring.value && (isSupervisor.value || !!myOfficeAssignment.value));
+const aiAdviceStale = computed(() => !!aiAdvice.value && sortedResponses.value.length !== aiAskedAtReplies.value);
+const aiFitLabel = computed(() => ({
+    within: "Within your office's mandate",
+    partly: "Partly within your office's mandate",
+    outside: "Outside your office's mandate",
+    unclear: 'Not enough to tell',
+}[aiAdvice.value?.fit] || 'Not enough to tell'));
+const aiMandateNote = computed(() => {
+    const a = aiAdvice.value;
+    if (!a) return '';
+    if (!a.hasMandate) return 'No mandate has been written for the office yet, so this is a general suggestion. Add it under Preference > Office.';
+    if (a.mandateSource === 'assigned') return 'Your account has no office of its own, so this was checked against the office(s) handling the feedback.';
+    if (a.mandateSource === 'assigned-own-missing') return "Your office has no mandate written yet, so this was checked against the office(s) handling the feedback.";
+    return '';
+});
+
+const askAi = async () => {
+    const id = ComplaintStore.details?.id;
+    if (!id || aiLoading.value) return;
+    aiLoading.value = true;
+    aiError.value = '';
+    try {
+        const { data } = await api.get(`/complaint/${id}/reply-suggestion`);
+        // the answer is for the feedback that is still open (the dialog may have moved on while it was being written)
+        if (ComplaintStore.details?.id !== id) return;
+        aiAdvice.value = data;
+        aiAskedAtReplies.value = sortedResponses.value.length;
+    } catch (error) {
+        aiAdvice.value = null;
+        aiError.value = error.response?.data?.message || 'Unable to get a suggestion right now.';
+    } finally {
+        aiLoading.value = false;
+    }
+};
+
+const aiSending = ref(false);
+const aiFitIcon = computed(() => ({ within: 'bi-check-circle-fill', partly: 'bi-exclamation-circle-fill', outside: 'bi-x-circle-fill' }[aiAdvice.value?.fit] || 'bi-question-circle-fill'));
+// a [blank] the model left for a detail it was not given: such a draft must be filled in by a person, never sent as it is
+const aiDraftHasBlanks = computed(() => /\[[^\]]{1,60}\]/.test(aiAdvice.value?.draftReply || ''));
+const aiNeedsReceive = computed(() => !!myOfficeAssignment.value && myOfficeAssignment.value.status === 'pending');
+const aiSendLabel = computed(() => (aiNeedsReceive.value ? 'Receive & send' : 'Send as response'));
+
+// "Send as response": saves the draft as the office's response right away (the first one also receives the feedback), same endpoints as the reply box
+const sendAiReply = async () => {
+    const id = ComplaintStore.details?.id;
+    const text = (aiAdvice.value?.draftReply || '').trim();
+    if (!id || !text || aiSending.value || aiDraftHasBlanks.value) return;
+    aiSending.value = true;
+    try {
+        if (aiNeedsReceive.value) {
+            await api.post('/response/receive', { complaintId: id, content: withTokens(text) });
+            receiveText.value = null;
+            receiveTouched.value = false;
+        } else {
+            const formData = new FormData();
+            formData.append('complaintId', id);
+            formData.append('content', withTokens(text));
+            await api.post('/response/respond', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+        }
+        Toast.fire({ icon: 'success', html: '<div class="text-h6 text-bold text-uppercase">sent!</div>' });
+        aiAdvice.value = null;
+        await getComplaint(id, { resetTab: false });
+        getAllComplaints();
+    } catch (error) {
+        console.error('Error sending the AI reply:', error);
+        Toast.fire({
+            icon: 'error',
+            html: `<div class="text-h6 text-bold text-uppercase">error!</div><div class="text-caption;">${error.response?.data?.message || 'Unable to send this response.'}<div>`
+        });
+    } finally {
+        aiSending.value = false;
+    }
+};
+
+// a different feedback opened: the advice belonged to the previous one
+watch(() => ComplaintStore.details?.id, () => { aiAdvice.value = null; aiError.value = ''; });
+
 /* -------------------- undone (super/admin) -------------------- */
 // The counterpart to the response composer's "done" pill — reverses ONE office's own completion
 // while the complaint as a whole is still open (see ResponseController.reopenOffice). The bigger
@@ -3805,4 +3911,31 @@ const photoMore = computed(() => Math.max(0, photoUrls.value.length - 3));
                 box-shadow 220ms ease;
     will-change: transform, box-shadow;
 }
+
+/* AI "suggest a solution" card in the conversation tab: a dashed card like the upload zone, which becomes the suggestion when pressed */
+.ai-wrap { margin-bottom: 14px; }
+.ai-card { border: 1px solid #D5DFEF; border-radius: 12px; background: #fff; padding: 14px 16px 16px; box-shadow: 0 1px 3px rgba(22, 35, 58, .05); }
+.ai-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ai-top-t { font-size: 13px; font-weight: 700; color: #16233A; }
+.ai-top-s { font-size: 12px; color: #8493AC; }
+.ai-verdict { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #F2F5FA; }
+.ai-verdict-ico { flex: none; margin-top: 1px; color: #8493AC; }
+.ai-verdict-t { font-size: 14px; font-weight: 700; color: #16233A; }
+.ai-verdict-d { font-size: 13px; color: #475672; line-height: 1.5; margin-top: 2px; }
+.ai-verdict--within { background: #EAF6EE; }
+.ai-verdict--within .ai-verdict-ico { color: #2E9E5B; }
+.ai-verdict--partly { background: #FFF6E3; }
+.ai-verdict--partly .ai-verdict-ico { color: #E0A100; }
+.ai-verdict--outside { background: #FDEEEE; }
+.ai-verdict--outside .ai-verdict-ico { color: #D64545; }
+.ai-note { margin-top: 8px; font-size: 12px; color: #6B7A93; line-height: 1.4; }
+.ai-stale { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; color: #8A5A00; background: #FFF6E3; }
+.ai-sec { margin-top: 18px; }
+.ai-sec-h { font-size: 13px; font-weight: 700; color: #16233A; margin-bottom: 8px; }
+.ai-step { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.5; color: #1D2B44; }
+.ai-step + .ai-step { margin-top: 8px; }
+.ai-step-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--q-primary); background: #E5EEFC; }
+.ai-bubble { white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; color: #1D2B44; background: #EEF4FD; border-radius: 12px 12px 12px 2px; padding: 12px 14px; }
+.ai-send { width: 100%; margin-top: 12px; min-height: 44px; }
+.ai-warn { margin-top: 8px; text-align: center; font-size: 12px; color: #8493AC; }
 </style>

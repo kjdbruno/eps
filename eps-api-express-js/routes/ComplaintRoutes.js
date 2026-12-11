@@ -72,6 +72,8 @@ router.post('/otp/send', validateApiKey, accountRequired);
     router.patch('/:id/status', verifyToken, requireRole('super', 'admin'), ComplaintController.updateStatus);
     // Advisory-only read, same audience as the status action it feeds (see
     // utils/completionSuggestion.js) — never changes anything itself.
+    // Staff who can answer a feedback: a suggested solution and draft reply from THEIR office's mandate and the thread (advice only).
+    router.get('/:id/reply-suggestion', verifyToken, requireRole('workstation', 'super', 'admin'), aiLimiter, ComplaintController.getReplySuggestion);
     router.get('/:id/completion-suggestion', verifyToken, requireRole('super', 'admin'), aiLimiter, ComplaintController.getCompletionSuggestion);
     // Super/admin — same audience as updateStatus/completion-suggestion above; reversing an
     // already-completed, citizen-notified finalization stays supervisor-only, just not narrower

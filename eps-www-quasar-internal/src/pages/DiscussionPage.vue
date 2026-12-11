@@ -547,9 +547,11 @@
                                 <div v-if="manageType === 'assign'" class="rc-block">
                                     <div class="row items-center q-mb-xs">
                                         <div class="rc-block-title" style="margin-bottom: 0;">the offices that handle it</div>
-                                        <q-space />
-                                        <q-btn unelevated size="sm" color="primary" icon="bi-stars" round :loading="suggestLoading" @click="loadSuggestions"><q-tooltip>Help me decide with AI</q-tooltip></q-btn>
                                     </div>
+                                    <AiAssistCard
+                                        class="q-mb-md" :loading="suggestLoading" :title="suggestionsChecked ? 'Suggest the offices again' : 'Suggest the offices with AI'"
+                                        sub="Matches this discussion to each office's mandate" busy-title="Reading the mandates..." @click="loadSuggestions"
+                                    />
                                     <div class="text-caption text-grey q-mb-sm" v-if="suggestionsChecked && !suggestions.length">
                                         No confident suggestion: the AI could not match this discussion to any office's mandate.
                                     </div>
@@ -647,6 +649,7 @@ import DateInput from 'src/components/DateInput.vue';
 import RecordTrail from 'src/components/RecordTrail.vue';
 import { esc } from 'src/utils/escape';
 import EmptyState from 'src/components/EmptyState.vue';
+import AiAssistCard from 'src/components/AiAssistCard.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { api } from 'src/boot/axios';
 import moment from 'moment';

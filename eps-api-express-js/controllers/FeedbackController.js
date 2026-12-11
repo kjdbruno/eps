@@ -276,6 +276,24 @@ exports.getFeedbackAnalytics = async (req, res) => {
         const sentimentMix = { positive: 0, neutral: 0, negative: 0, unread: 0 };
         rows.forEach(r => { sentimentMix[r.sentiment || 'unread']++; });
 
+        // ...over the same buckets as the volume trend, and by office (a report the AI has not read yet is in neither)
+        const FEELS = ['positive', 'neutral', 'negative'];
+        const sentimentTrend = bucketDefs.map(b => ({ label: b.label, positive: 0, neutral: 0, negative: 0 }));
+        const sentimentPerOffice = {};
+        rows.forEach(r => {
+            if (!FEELS.includes(r.sentiment)) return;
+            const d = moment(r.date);
+            const idx = bucketDefs.findIndex(b => d.isBetween(b.start, b.end, null, '[]'));
+            if (idx >= 0) sentimentTrend[idx][r.sentiment]++;
+            const o = sentimentPerOffice[r.officeId] || (sentimentPerOffice[r.officeId] = { officeId: r.officeId, positive: 0, neutral: 0, negative: 0 });
+            o[r.sentiment]++;
+        });
+        // only for a view across offices: one office's own page has just itself
+        const sentimentByOffice = officeId ? [] : Object.values(sentimentPerOffice)
+            .map(o => ({ ...o, label: officesById[o.officeId]?.alias || officesById[o.officeId]?.name || 'Unknown office', total: o.positive + o.neutral + o.negative }))
+            .sort((a, b) => b.negative - a.negative || b.total - a.total)
+            .slice(0, 8);
+
         return res.json({
             data: {
                 range: { period: range.period, year: range.year, label: range.label, since: range.since, until: range.until },
@@ -295,7 +313,9 @@ exports.getFeedbackAnalytics = async (req, res) => {
                 entryMethodMix,
                 cc1Mix,
                 ratingDistribution,
-                sentimentMix
+                sentimentMix,
+                sentimentTrend,
+                sentimentByOffice
             }
         });
     } catch (error) {

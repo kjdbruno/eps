@@ -14,6 +14,7 @@ const { readPaging } = require('../utils/paging');
 const fileStore = require('../utils/fileStore');
 let sentimentRun = { running: false };
 const { getCompletionSuggestion } = require('../utils/completionSuggestion');
+const { suggestReply } = require('../utils/replySuggestion');
 const { pushNotifications, broadcastComplaintsChanged: broadcastChanged } = require('../utils/notifySocket');
 const { notifyComplainant } = require('../utils/notifyComplainant');
 const { provisionCitizenAccount, sendStaffFiledEmail } = require('../utils/staffFiledAccount');
@@ -994,6 +995,22 @@ module.exports = (_io) => {
         // whether this complaint looks ready for a supervisor to finalize as completed, and hands
         // back an AI-drafted closing summary to pre-fill (and let them edit/discard) if so. See
         // utils/completionSuggestion.js for the actual eligibility rules and drafting.
+        // Staff (workstation, super, admin). "Suggest a solution": checks the signed-in person's own office mandate against this
+        // feedback and its thread and suggests what to do and a draft reply (utils/replySuggestion.js). Advice only: saves nothing.
+        getReplySuggestion: async (req, res) => {
+            const id = Number(req.params.id);
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({ message: 'Invalid feedback id.' });
+            }
+            try {
+                const out = await suggestReply({ complaintId: id, userId: req.userId, role: req.role });
+                if (!out.ok) return res.status(out.status).json({ message: out.message });
+                return res.status(200).json(out.result);
+            } catch (error) {
+                console.error('Error computing reply suggestion:', error);
+                return res.status(500).json({ message: 'Server error.' });
+            }
+        },
         getCompletionSuggestion: async (req, res) => {
             const { id } = req.params;
             try {
@@ -1544,7 +1561,7 @@ module.exports = (_io) => {
 
                 const periodComplaintRows = await Complaint.findAll({
                     where: complaintScopeWhere,
-                    attributes: ['id', 'createdAt'],
+                    attributes: ['id', 'createdAt', 'sentiment'],
                     raw: true
                 });
                 const periodComplaintIds = periodComplaintRows.map(c => c.id);
@@ -1894,6 +1911,42 @@ module.exports = (_io) => {
                     if (idx >= 0) volumeTrend[idx].count++;
                 });
 
+                // How the feedback reads, across the same buckets as the filing trend: [{ label, positive, neutral, negative }]
+                // (a feedback the AI has not read yet is left out: it is neither of the three)
+                const sentimentTrend = bucketDefs.map(b => ({ label: b.label, positive: 0, neutral: 0, negative: 0 }));
+                periodComplaintRows.forEach(c => {
+                    if (!['positive', 'neutral', 'negative'].includes(c.sentiment)) return;
+                    const created = moment(c.createdAt);
+                    const idx = bucketDefs.findIndex(b => created.isBetween(b.start, b.end, null, '[]'));
+                    if (idx >= 0) sentimentTrend[idx][c.sentiment]++;
+                });
+
+                // ...and by office (the offices handling the feedback; one feedback counts for each office it is with). Only for
+                // accounts that see every office: an office's own staff see their own numbers above.
+                let sentimentByOffice = [];
+                if (!scopeOfficeId && periodComplaintIds.length) {
+                    const feelById = Object.fromEntries(periodComplaintRows.map(c => [c.id, c.sentiment]));
+                    const handled = await ComplaintOffice.findAll({
+                        where: { complaintId: { [Op.in]: periodComplaintIds }, isActive: true },
+                        attributes: ['complaintId', 'officeId'],
+                        raw: true
+                    });
+                    const perOffice = {};
+                    handled.forEach(h => {
+                        const feel = feelById[h.complaintId];
+                        if (!['positive', 'neutral', 'negative'].includes(feel)) return;
+                        const o = perOffice[h.officeId] || (perOffice[h.officeId] = { officeId: h.officeId, positive: 0, neutral: 0, negative: 0 });
+                        o[feel]++;
+                    });
+                    const ids = Object.keys(perOffice).map(Number);
+                    const names = ids.length ? await Office.findAll({ where: { id: ids }, attributes: ['id', 'name', 'alias'], raw: true }) : [];
+                    const nameById = Object.fromEntries(names.map(o => [o.id, o.alias || o.name]));
+                    sentimentByOffice = Object.values(perOffice)
+                        .map(o => ({ ...o, label: nameById[o.officeId] || `Office ${o.officeId}`, total: o.positive + o.neutral + o.negative }))
+                        .sort((a, b) => b.negative - a.negative || b.total - a.total)
+                        .slice(0, 8);
+                }
+
                 // Citizen satisfaction — 1-5 star ratings left on responses. Scoped by when the
                 // rating was GIVEN (not when the underlying complaint was filed), unlike the rest
                 // of this endpoint — a complaint filed last month can still be rated this week,
@@ -1963,6 +2016,8 @@ module.exports = (_io) => {
                             reopenedCount
                         },
                         sentiment: sentimentMix,
+                        sentimentTrend,
+                        sentimentByOffice,
                         satisfaction: {
                             avgRating: avgSatisfaction,
                             totalRatings,

@@ -51,13 +51,9 @@
                 <div class="text-h5">{{ overviewRangeLabel || ' ' }}</div>
             </div>
             <div class="row items-center q-gutter-sm">
-                <q-btn
-                    v-if="isSupervisor"
-                    no-caps unelevated size="sm" color="primary" icon="bi-stars" label="Analyze Data"
-                    class="hp-analyze-btn" @click="analysisModalOpen = true"
-                >
+                <AiAssistCard v-if="isSupervisor" compact title="Analyze Data with AI" @click="analysisModalOpen = true">
                     <q-tooltip>AI recommendations for the city and each office, for the selected year and period</q-tooltip>
-                </q-btn>
+                </AiAssistCard>
                 <div class="hp-year-group">
                     <q-btn flat dense round size="sm" icon="bi-chevron-left" @click="stepYear(-1)">
                         <q-tooltip>Previous year</q-tooltip>
@@ -210,21 +206,13 @@
                 <div v-else class="ov-empty">no activity yet</div>
             </div>
 
-            <div class="ov-card">
-                <div class="ov-card-head"><div class="ov-card-title">how citizens feel</div><div class="ov-card-note">read by AI</div></div>
-                <div v-for="g in feelGroups" :key="g.label" class="hp-feel">
-                    <div class="ov-step-top"><span class="ov-step-label">{{ g.label }}</span><span class="ov-step-count">{{ g.total }}</span></div>
-                    <div v-if="g.total" class="hp-feel-bar">
-                        <span v-for="b in g.parts" :key="b.label" :style="{ width: b.pct + '%', background: b.hex }"><q-tooltip>{{ b.count }} {{ b.label }} ({{ b.pct }}%)</q-tooltip></span>
-                    </div>
-                    <div v-else class="ov-empty">none read yet</div>
-                    <div v-if="g.total" class="hp-feel-legend">
-                        <span v-for="b in g.parts" :key="b.label"><i :style="{ background: b.hex }"></i>{{ b.count }} {{ b.label }}</span>
-                    </div>
-                </div>
-                <div class="ov-card-foot">Feedback is read when it is filed; a CSM report is read with its comments and score.</div>
-            </div>
         </div>
+
+        <!-- How citizens feel about what they sent in: the mix, how it moved, which offices carry the negative ones -->
+        <SentimentPanel
+            kind="both" :groups="sentimentGroups" :trend="sentimentTrendAll" :by-office="sentimentByOfficeAll"
+            :can-read="isSupervisor" @read="readSentiments"
+        />
 
         <!-- Trends -->
         <div class="ov-title">trends</div>
@@ -331,11 +319,14 @@
 
 <script setup>
 import EmptyState from 'src/components/EmptyState.vue';
+import AiAssistCard from 'src/components/AiAssistCard.vue';
+import SentimentPanel from 'src/components/SentimentPanel.vue';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRouter } from 'vue-router';
 import moment from 'moment';
 import { api } from 'src/boot/axios';
+import { Toast } from 'src/boot/sweetalert';
 import { socket } from 'src/boot/socket';
 import { useAuthStore } from 'src/stores/auth-store';
 import Apexchart from 'vue3-apexcharts';
@@ -542,20 +533,47 @@ const bucketUnitLabel = computed(() => overviewPeriod.value === 'week' ? 'day' :
 const complaintData = ref({ kpis: {}, statusBreakdown: [], volumeTrend: [], satisfaction: {} });
 const feedbackData = ref({ kpis: {}, volumeTrend: [] });
 // how the feedback and the CSM reports of the period read (positive / neutral / negative): see utils/sentiment.js in the API
-const FEEL = [
-    { key: 'positive', hex: '#21BA45' },
-    { key: 'neutral', hex: '#FFC900' },
-    { key: 'negative', hex: '#C10015' },
-];
-const feelOf = (label, mix) => {
-    const m = mix || {};
-    const total = FEEL.reduce((n, f) => n + (m[f.key] || 0), 0);
-    return { label, total, parts: FEEL.map(f => ({ label: f.key, hex: f.hex, count: m[f.key] || 0, pct: total ? Math.round(((m[f.key] || 0) / total) * 100) : 0 })) };
+// One picture of how citizens feel: the feedback and the CSM reports of the period added together
+const FEELS = ['positive', 'neutral', 'negative'];
+const sentimentGroups = computed(() => {
+    const a = complaintData.value.sentiment || {};
+    const b = feedbackData.value.sentimentMix || {};
+    const mix = {};
+    [...FEELS, 'unread'].forEach(k => { mix[k] = (a[k] || 0) + (b[k] || 0); });
+    return [{ key: 'all', label: 'All', mix }];
+});
+const sentimentTrendAll = computed(() => {
+    const rows = [];
+    const at = {};
+    [complaintData.value.sentimentTrend || [], feedbackData.value.sentimentTrend || []].forEach(list => {
+        list.forEach(b => {
+            const row = at[b.label] || (at[b.label] = (rows.push({ label: b.label, positive: 0, neutral: 0, negative: 0 }), rows[rows.length - 1]));
+            FEELS.forEach(k => { row[k] += b[k] || 0; });
+        });
+    });
+    return rows;
+});
+const sentimentByOfficeAll = computed(() => {
+    const at = {};
+    [complaintData.value.sentimentByOffice || [], feedbackData.value.sentimentByOffice || []].forEach(list => {
+        list.forEach(o => {
+            const row = at[o.label] || (at[o.label] = { label: o.label, positive: 0, neutral: 0, negative: 0 });
+            FEELS.forEach(k => { row[k] += o[k] || 0; });
+        });
+    });
+    return Object.values(at)
+        .sort((x, y) => y.negative - x.negative || (y.positive + y.neutral + y.negative) - (x.positive + x.neutral + x.negative))
+        .slice(0, 8);
+});
+// a supervisor has the AI read what it has not read yet: it runs in the background and fills in as it goes
+const readSentiments = async () => {
+    try {
+        const { data } = await api.post('/complaint/sentiments/read');
+        Toast.fire({ icon: 'success', html: `<div class="text-h6 text-bold text-uppercase">started!</div><div class="text-caption">${data.message} It fills in as it goes.</div>` });
+    } catch (error) {
+        Toast.fire({ icon: 'error', html: `<div class="text-h6 text-bold text-uppercase">not started</div><div class="text-caption">${error.response?.data?.message || 'Could not start reading.'}</div>` });
+    }
 };
-const feelGroups = computed(() => [
-    feelOf('feedback', complaintData.value.sentiment),
-    feelOf('CSM reports', feedbackData.value.sentimentMix),
-]);
 const discussionsRaw = ref([]);
 const pollsRaw = ref([]);
 
@@ -1018,11 +1036,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.hp-feel + .hp-feel { margin-top: 16px; }
-.hp-feel-bar { display: flex; height: 10px; margin-top: 6px; border-radius: 99px; overflow: hidden; background: #EDF1F7; }
-.hp-feel-bar > span { height: 100%; }
-.hp-feel-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 11.5px; color: #6B7A99; }
-.hp-feel-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; }
 /* Same rail+main split as the Feedback/Complaint pages (.fp-shell/.fp-main/.fp-rail) — a grid
    column reserves the 380px on the right (even though the rail card inside it goes position:fixed
    below, taking it out of flow — the grid still keeps that space blank so .hp-main's content never
@@ -1237,28 +1250,6 @@ onUnmounted(() => {
     background: var(--q-primary);
     color: #FFFFFF;
 }
-.hp-analyze-btn {
-    padding: 0 14px;
-    min-height: 30px;
-    position: relative;
-    animation: hp-analyze-pulse 1.8s ease-in-out infinite;
-}
-.hp-analyze-btn :deep(.q-icon) {
-    animation: hp-analyze-twinkle 1.8s ease-in-out infinite;
-}
-@keyframes hp-analyze-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 78, 168, 0.55); }
-    50%      { box-shadow: 0 0 0 7px rgba(0, 78, 168, 0); }
-}
-@keyframes hp-analyze-twinkle {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%      { opacity: 0.55; transform: scale(1.25); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .hp-analyze-btn,
-    .hp-analyze-btn :deep(.q-icon) { animation: none; }
-}
-
 .hp-client-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));

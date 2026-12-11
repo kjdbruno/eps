@@ -114,6 +114,12 @@
                     </div>
                 </div>
 
+                <!-- How the clients feel: the mood, how it moved, and which offices carry the negative ones -->
+                <SentimentPanel
+                    kind="csm" :groups="[{ key: 'csm', label: 'CSM reports', mix: sentimentMix }]" :trend="sentimentTrend" :by-office="sentimentByOffice"
+                    :can-read="canFile" @read="readUnread"
+                />
+
                 <!-- What the clients said -->
                 <div class="ov-title">what clients said</div>
                 <div class="ov-duo q-mb-md">
@@ -132,26 +138,6 @@
                             <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: b.pct + '%', background: b.color }"></div></div>
                         </div>
                         <div class="ov-card-foot">Each report is the average of the nine service ratings, out of 5, shown as a percentage.</div>
-                    </div>
-
-                    <div class="ov-card">
-                        <div class="ov-card-head">
-                            <div class="ov-card-title">how the reports read</div>
-                            <div class="ov-card-note">read by AI when it is recorded</div>
-                        </div>
-                        <template v-if="sentimentRead">
-                            <div v-for="b in sentimentBars" :key="b.label" class="ov-step">
-                                <div class="ov-step-top">
-                                    <span class="ov-dot" :style="{ background: b.hex }"></span>
-                                    <span class="ov-step-label text-capitalize">{{ b.label }}</span>
-                                    <span class="ov-step-count">{{ b.count }}</span>
-                                    <span class="ov-step-pct">{{ b.pct }}%</span>
-                                </div>
-                                <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: b.pct + '%', background: b.hex }"></div></div>
-                            </div>
-                        </template>
-                        <div v-else class="ov-empty">no report has been read yet</div>
-                        <div class="ov-card-foot">The AI reads the comments together with the satisfaction score: a report with a kind score but a harsh comment reads negative.<template v-if="sentimentMix.unread"> {{ sentimentMix.unread }} not read yet.</template></div>
                     </div>
 
                     <div class="ov-card">
@@ -302,9 +288,11 @@
 <script setup>
 import ImpressionBadge from 'src/components/ImpressionBadge.vue';
 import EmptyState from 'src/components/EmptyState.vue';
+import SentimentPanel from 'src/components/SentimentPanel.vue';
 import { ref, onMounted, computed } from 'vue';
 import moment from 'moment';
 import { api } from 'src/boot/axios';
+import { Toast } from 'src/boot/sweetalert';
 import { useAuthStore } from 'src/stores/auth-store';
 import FeedbackOfficeComponent from '../components/FeedbackOfficeComponent.vue';
 import { useFeedbackStore } from '../stores/feedback-store';
@@ -461,16 +449,18 @@ const bucketUnitLabel = computed(() => analyticsPeriod.value === 'week' ? 'day' 
 const analyticsKpis = ref({ totalFeedback: 0, avgSatisfaction: null, kioskCount: 0, manualCount: 0, charterAwareRate: null });
 // how the reports of the period read (positive / neutral / negative / not read yet)
 const sentimentMix = ref({ positive: 0, neutral: 0, negative: 0, unread: 0 });
-const sentimentRead = computed(() => sentimentMix.value.positive + sentimentMix.value.neutral + sentimentMix.value.negative > 0);
-const sentimentBars = computed(() => {
-    const m = sentimentMix.value;
-    const total = m.positive + m.neutral + m.negative;
-    return [
-        { label: 'positive', count: m.positive, hex: '#21BA45' },
-        { label: 'neutral', count: m.neutral, hex: '#FFC900' },
-        { label: 'negative', count: m.negative, hex: '#C10015' },
-    ].map(b => ({ ...b, pct: total ? Math.round((b.count / total) * 100) : 0 }));
-});
+// the same, per day / week / month of the period, and per office (see getFeedbackAnalytics)
+const sentimentTrend = ref([]);
+const sentimentByOffice = ref([]);
+// a supervisor has the AI read what it has not read yet: it runs in the background and fills in as it goes
+const readUnread = async () => {
+    try {
+        const { data } = await api.post('/complaint/sentiments/read');
+        Toast.fire({ icon: 'success', html: `<div class="text-h6 text-bold text-uppercase">started!</div><div class="text-caption">${data.message} It fills in as it goes.</div>` });
+    } catch (error) {
+        Toast.fire({ icon: 'error', html: `<div class="text-h6 text-bold text-uppercase">not started</div><div class="text-caption">${error.response?.data?.message || 'Could not start reading.'}</div>` });
+    }
+};
 
 const volumeChartSeries = ref([{ name: 'CSM Report', data: [] }]);
 const volumeChartOptions = ref({
@@ -574,6 +564,8 @@ const applyAnalytics = (d) => {
     sqdRows.value = d.sqdAverages || [];
     ratingBandsRaw.value = d.ratingDistribution || [];
     sentimentMix.value = d.sentimentMix || { positive: 0, neutral: 0, negative: 0, unread: 0 };
+    sentimentTrend.value = d.sentimentTrend || [];
+    sentimentByOffice.value = d.sentimentByOffice || [];
     cc1Raw.value = d.cc1Mix || [];
     cc2Raw.value = d.cc2Mix || [];
     reports.value = d.reports || [];
