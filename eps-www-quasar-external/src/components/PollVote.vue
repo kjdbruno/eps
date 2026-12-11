@@ -1,6 +1,6 @@
 <template>
     <div class="pv tone-survey">
-        <q-btn
+        <q-btn rounded
             v-if="!hideBack" flat dense no-caps size="sm" color="primary" icon="bi-arrow-left" :label="t('pollVote.allSurveys')"
             :to="`${basePath}/poll`" class="q-mb-md"
         />
@@ -52,11 +52,11 @@
                 <div v-for="(q, qi) in poll.questions" :key="q.id" :id="'pq-' + q.id" class="pv-q-card" :class="{ 'pv-q-card--bad': errors[q.id] }">
                     <div class="pv-q-head"><span class="pv-q-n">{{ qi + 1 }}</span><span class="pv-q-t">{{ q.prompt }}<span v-if="q.required" class="pv-req">*</span></span></div>
 
-                    <q-input
+                    <q-input rounded
                         v-if="q.type === 'short'" v-model="answers[q.id]" outlined dense maxlength="500" :placeholder="t('pollVote.yourAnswer')"
                         class="pv-input" @update:model-value="errors[q.id] = ''"
                     />
-                    <q-input
+                    <q-input rounded dense
                         v-else-if="q.type === 'paragraph'" v-model="answers[q.id]" outlined type="textarea" autogrow maxlength="2000" :placeholder="t('pollVote.yourAnswer')"
                         class="pv-input" input-style="min-height: 96px" @update:model-value="errors[q.id] = ''"
                     />

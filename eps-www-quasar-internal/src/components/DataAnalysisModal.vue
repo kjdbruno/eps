@@ -21,7 +21,7 @@
                 <q-space />
                 <q-btn
                     v-if="result && !loading"
-                    outline no-caps rounded size="sm" icon="bi-arrow-clockwise" label="re-run"
+                    outline no-caps size="sm" icon="bi-arrow-clockwise" label="re-run"
                     class="q-mr-sm" @click="run"
                 />
                 <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
@@ -39,7 +39,7 @@
                 <div v-else-if="error" class="rc-block column items-center justify-center q-pa-xl text-center">
                     <q-icon name="bi-exclamation-triangle" size="2.5em" color="negative" />
                     <div class="text-subtitle2 q-mt-md text-negative">{{ error }}</div>
-                    <q-btn no-caps rounded unelevated color="primary" label="try again" class="q-mt-md" @click="run" />
+                    <q-btn no-caps unelevated color="primary" label="try again" class="q-mt-md" @click="run" />
                 </div>
 
                 <!-- result -->

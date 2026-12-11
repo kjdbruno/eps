@@ -171,7 +171,7 @@
                                 <div class="text-h6 text-capitalize">discussions</div>
                                 <div class="text-caption text-grey">{{ filteredDiscussions.length }} of {{ discussions.length }}</div>
                             </div>
-                            <q-btn v-if="isSupervisor" unelevated rounded size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
+                            <q-btn no-caps v-if="isSupervisor" unelevated size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
                                 <q-tooltip>Start a new discussion</q-tooltip>
                             </q-btn>
                         </div>
@@ -179,12 +179,12 @@
                             <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
                         </q-input>
                         <div v-if="attnFilter" class="q-mb-sm">
-                            <q-btn no-caps unelevated rounded size="sm" icon-right="bi-x" :label="ATTN_LABEL[attnFilter]" class="dp-chip dp-chip--active" @click="attnFilter = null" />
+                            <q-btn no-caps unelevated size="sm" icon-right="bi-x" :label="ATTN_LABEL[attnFilter]" class="dp-chip dp-chip--active" @click="attnFilter = null" />
                         </div>
                         <div class="row q-gutter-xs">
-                            <q-btn no-caps unelevated rounded size="sm" label="All" class="dp-chip" :class="statusFilter === 'all' ? 'dp-chip--active' : ''" @click="statusFilter = 'all'" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Open" class="dp-chip" :class="statusFilter === 'open' ? 'dp-chip--active' : ''" @click="statusFilter = 'open'" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Closed" class="dp-chip" :class="statusFilter === 'closed' ? 'dp-chip--active' : ''" @click="statusFilter = 'closed'" />
+                            <q-btn no-caps unelevated size="sm" label="All" class="dp-chip" :class="statusFilter === 'all' ? 'dp-chip--active' : ''" @click="statusFilter = 'all'" />
+                            <q-btn no-caps unelevated size="sm" label="Open" class="dp-chip" :class="statusFilter === 'open' ? 'dp-chip--active' : ''" @click="statusFilter = 'open'" />
+                            <q-btn no-caps unelevated size="sm" label="Closed" class="dp-chip" :class="statusFilter === 'closed' ? 'dp-chip--active' : ''" @click="statusFilter = 'closed'" />
                         </div>
                     </div>
                     <q-separator />
@@ -276,9 +276,9 @@
                                 <div v-show="page === 'topic'" class="rc-block cc-fill">
                                     <div class="rc-block-title">the topic</div>
                                     <div class="rc-cap" :class="{ 'rc-cap--bad': formError && !form.title.trim() }">{{ formError && !form.title.trim() ? 'a title is required' : 'title' }}</div>
-                                    <q-input v-model="form.title" outlined placeholder="What should residents talk about?" :error="!!formError && !form.title.trim()" no-error-icon hide-bottom-space />
+                                    <q-input dense v-model="form.title" outlined placeholder="What should residents talk about?" :error="!!formError && !form.title.trim()" no-error-icon hide-bottom-space />
                                     <div class="rc-cap q-mt-md">description (optional)</div>
-                                    <q-input v-model="form.description" type="textarea" outlined hide-bottom-space class="cc-textarea" placeholder="Give the context: what is being decided, and what you would like to hear..." />
+                                    <q-input dense v-model="form.description" type="textarea" outlined hide-bottom-space class="cc-textarea" placeholder="Give the context: what is being decided, and what you would like to hear..." />
                                     <div class="rc-field-foot"><span>The title and description decide which office it is sent to.</span><span>{{ form.description.trim().length }}</span></div>
                                 </div>
                                 <div v-show="page === 'schedule'" class="rc-block">
@@ -286,7 +286,7 @@
                                     <div class="rc-cap">pick the last day it takes comments, or leave it open</div>
                                     <DateInput v-model="form.expiresAt" :options="futureDateOptions" clearable placeholder="No end date" style="max-width: 340px;" />
                                     <div class="row items-center q-mt-sm">
-                                        <q-btn flat no-caps rounded size="sm" color="primary" icon="bi-x-circle" label="no end date" :disable="!form.expiresAt" @click="form.expiresAt = ''" />
+                                        <q-btn flat no-caps size="sm" color="primary" icon="bi-x-circle" label="no end date" :disable="!form.expiresAt" @click="form.expiresAt = ''" />
                                         <span class="text-caption text-grey q-ml-sm">{{ form.expiresAt ? 'Closes after ' + moment(form.expiresAt, 'YYYY-MM-DD').format('MMMM DD, YYYY') : 'It stays open until a supervisor closes it.' }}</span>
                                     </div>
                                 </div>
@@ -300,7 +300,7 @@
                                                 <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                                             </span>
                                             <q-space />
-                                            <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="go(row.page)" />
+                                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
                                         </div>
                                     </div>
                                 </div>
@@ -324,7 +324,7 @@
                                             </div>
                                         </div>
                                         <div v-if="formError" class="rc-problems"><div><q-icon name="bi-exclamation-circle" size="14px" /> {{ formError }}</div></div>
-                                        <q-btn
+                                        <q-btn 
                                             no-caps unelevated color="primary" icon="bi-send" label="create discussion"
                                             class="rc-send rc-reply-send" :disable="page !== 'review'" :loading="saving" @click="createDiscussion"
                                         >
@@ -506,7 +506,7 @@
                                         <div class="rc-reply">
                                             <div class="rc-reply-grow">
                                                 <div class="rc-cap">your comment</div>
-                                                <q-input v-model="commentContent" type="textarea" outlined hide-bottom-space class="rc-reply-text" placeholder="Add to the discussion..." />
+                                                <q-input dense v-model="commentContent" type="textarea" outlined hide-bottom-space class="rc-reply-text" placeholder="Add to the discussion..." />
                                             </div>
                                             <q-btn unelevated no-caps color="primary" icon="bi-send" label="post comment" class="rc-send rc-reply-send" :disable="!commentContent.trim()" :loading="commentLoading" @click="submitComment" />
                                         </div>
@@ -555,7 +555,7 @@
                                     </div>
                                     <div class="row items-center q-gutter-xs q-mb-md">
                                         <q-btn
-                                            v-for="o in officeOptions" :key="o.value" no-caps unelevated rounded size="sm" :label="o.label"
+                                            v-for="o in officeOptions" :key="o.value" no-caps unelevated size="sm" :label="o.label"
                                             class="dp-chip" :class="selectedOfficeIds.includes(o.value) ? 'dp-chip--active' : ''" @click="toggleOffice(o.value)"
                                         >
                                             <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" :color="selectedOfficeIds.includes(o.value) ? 'white' : 'amber-8'" size="0.8em" class="q-ml-xs"><q-tooltip>AI-suggested</q-tooltip></q-icon>
@@ -617,12 +617,12 @@
                                                 <div class="text-body2 q-mb-md">{{ actionsHint }}</div>
                                             </template>
                                         </div>
-                                        <q-btn
+                                        <q-btn 
                                             v-if="manageType === 'assign'" no-caps unelevated color="primary" icon="bi-check2"
                                             :label="selectedOfficeIds.length ? `save assignment (${selectedOfficeIds.length})` : 'unassign'"
                                             class="rc-send rc-reply-send" :loading="reassignLoading" @click="submitReassign"
                                         />
-                                        <q-btn
+                                        <q-btn 
                                             v-else no-caps unelevated :color="statusAction === 'close' ? 'negative' : 'positive'" :icon="statusAction === 'close' ? 'bi-lock' : 'bi-unlock'"
                                             :label="statusAction === 'close' ? 'close discussion' : 'reopen discussion'" class="rc-send rc-reply-send" :loading="statusLoading" @click="toggleStatus(statusAction)"
                                         />
@@ -1408,7 +1408,7 @@ onMounted(() => {
     color: #4C5C79;
     min-height: 26px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 .dp-period-btn--active {
     background: var(--q-primary);
@@ -1484,7 +1484,7 @@ onMounted(() => {
     flex-shrink: 0;
 }
 .dp-search :deep(.q-field__control) {
-    border-radius: 100px;
+    border-radius: 4px;
     background: #F6F9FC;
 }
 .dp-rail-list {

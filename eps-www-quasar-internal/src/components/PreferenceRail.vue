@@ -7,9 +7,9 @@
                         <div class="text-h6 text-capitalize">{{ title }}</div>
                         <div class="text-caption text-grey">{{ shown }} of {{ total }}</div>
                     </div>
-                    <q-btn v-if="showAdd" unelevated rounded no-caps size="sm" color="primary" :label="addLabel" @click="emit('add')" />
+                    <q-btn v-if="showAdd" unelevated no-caps size="sm" color="primary" :label="addLabel" @click="emit('add')" />
                 </div>
-                <q-input
+                <q-input 
                     :model-value="search" outlined dense clearable :placeholder="placeholder"
                     class="rc-search q-mb-sm" @update:model-value="v => emit('update:search', v || '')"
                 >
@@ -20,7 +20,7 @@
                     <div class="row q-gutter-xs">
                         <q-btn
                             v-for="f in filters" :key="f.value"
-                            no-caps unelevated rounded size="sm" :label="f.label"
+                            no-caps unelevated size="sm" :label="f.label"
                             class="rc-chipbtn" :class="{ 'rc-chipbtn--active': filter === f.value }"
                             @click="emit('update:filter', f.value)"
                         />
@@ -32,7 +32,7 @@
                     <div class="row q-gutter-xs">
                         <q-btn
                             v-for="f in filters2" :key="f.value"
-                            no-caps unelevated rounded size="sm" :label="f.label"
+                            no-caps unelevated size="sm" :label="f.label"
                             class="rc-chipbtn" :class="{ 'rc-chipbtn--active': filter2 === f.value }"
                             @click="emit('update:filter2', f.value)"
                         />

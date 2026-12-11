@@ -10,7 +10,7 @@
                 <button type="button" class="hm-link" @click="viewAll">See all</button>
             </div>
             <div class="hm-search">
-                <q-input v-model="search" dense outlined rounded hide-bottom-space placeholder="Search people" bg-color="grey-1">
+                <q-input v-model="search" dense outlined hide-bottom-space placeholder="Search people" bg-color="grey-1">
                     <template #prepend><q-icon name="bi-search" size="14px" /></template>
                 </q-input>
             </div>

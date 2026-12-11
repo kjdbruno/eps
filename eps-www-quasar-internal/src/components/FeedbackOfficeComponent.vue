@@ -300,15 +300,15 @@
                                             <div class="fo-rail-filters">
                                                 <div class="rc-cap">how it was answered</div>
                                                 <div class="row q-gutter-xs q-mb-md">
-                                                    <q-btn v-for="o in ENTRY_FILTERS" :key="o.key" no-caps unelevated rounded size="sm" :label="o.label + ' · ' + entryCount(o.key)" class="fo-chip" :class="entryFilter === o.key ? 'fo-chip--on' : ''" @click="entryFilter = o.key" />
+                                                    <q-btn v-for="o in ENTRY_FILTERS" :key="o.key" no-caps unelevated size="sm" :label="o.label + ' · ' + entryCount(o.key)" class="fo-chip" :class="entryFilter === o.key ? 'fo-chip--on' : ''" @click="entryFilter = o.key" />
                                                 </div>
                                                 <div class="rc-cap">how it was rated</div>
                                                 <div class="row q-gutter-xs">
-                                                    <q-btn v-for="o in BAND_FILTERS" :key="o.key" no-caps unelevated rounded size="sm" :label="o.label + ' · ' + bandCount(o.key)" class="fo-chip" :class="bandFilter === o.key ? 'fo-chip--on' : ''" @click="bandFilter = o.key" />
+                                                    <q-btn v-for="o in BAND_FILTERS" :key="o.key" no-caps unelevated size="sm" :label="o.label + ' · ' + bandCount(o.key)" class="fo-chip" :class="bandFilter === o.key ? 'fo-chip--on' : ''" @click="bandFilter = o.key" />
                                                 </div>
                                                 <div class="row items-center justify-between q-mt-md">
                                                     <div class="rc-cap" style="margin: 0;">{{ filteredRatings.length }} of {{ ratings.length }} reports</div>
-                                                    <q-btn flat no-caps rounded dense size="sm" color="primary" label="clear filters" :disable="entryFilter === 'all' && bandFilter === 'all'" @click="clearFilters" />
+                                                    <q-btn flat no-caps dense size="sm" color="primary" label="clear filters" :disable="entryFilter === 'all' && bandFilter === 'all'" @click="clearFilters" />
                                                 </div>
                                             </div>
                                             <div class="fo-rail-list">

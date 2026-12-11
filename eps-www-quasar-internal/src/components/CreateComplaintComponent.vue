@@ -61,19 +61,19 @@
                                 <div class="cc-grid">
                                     <div>
                                         <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.firstname.type }">{{ FormErrors.firstname.type ? FormErrors.firstname.msg : 'firstname' }}</div>
-                                        <q-input v-model="firstname" outlined placeholder="Firstname" :error="FormErrors.firstname.type" no-error-icon hide-bottom-space />
+                                        <q-input dense v-model="firstname" outlined placeholder="Firstname" :error="FormErrors.firstname.type" no-error-icon hide-bottom-space />
                                     </div>
                                     <div>
                                         <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.lastname.type }">{{ FormErrors.lastname.type ? FormErrors.lastname.msg : 'lastname' }}</div>
-                                        <q-input v-model="lastname" outlined placeholder="Lastname" :error="FormErrors.lastname.type" no-error-icon hide-bottom-space />
+                                        <q-input dense v-model="lastname" outlined placeholder="Lastname" :error="FormErrors.lastname.type" no-error-icon hide-bottom-space />
                                     </div>
                                     <div>
                                         <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.email.type }">{{ FormErrors.email.type ? FormErrors.email.msg : 'email' }}</div>
-                                        <q-input v-model="email" outlined placeholder="name@example.com" :error="FormErrors.email.type" no-error-icon hide-bottom-space />
+                                        <q-input dense v-model="email" outlined placeholder="name@example.com" :error="FormErrors.email.type" no-error-icon hide-bottom-space />
                                     </div>
                                     <div>
                                         <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.contactNo.type }">{{ FormErrors.contactNo.type ? FormErrors.contactNo.msg : 'contact no. (optional)' }}</div>
-                                        <q-input v-model="contactNo" outlined placeholder="09XXXXXXXXX" :error="FormErrors.contactNo.type" no-error-icon hide-bottom-space />
+                                        <q-input dense v-model="contactNo" outlined placeholder="09XXXXXXXXX" :error="FormErrors.contactNo.type" no-error-icon hide-bottom-space />
                                     </div>
                                 </div>
                                 <div class="cc-note">
@@ -87,7 +87,7 @@
                             <div v-show="page === 'feedback'" class="rc-block cc-fill">
                                 <div class="rc-block-title">what happened</div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.complaint.type }">{{ FormErrors.complaint.type ? FormErrors.complaint.msg : 'summary of the feedback' }}</div>
-                                <q-input
+                                <q-input dense
                                     v-model="complaintContent" type="textarea" outlined hide-bottom-space class="cc-textarea"
                                     placeholder="Describe the concern in the citizen's own words: what, where and since when..." :error="FormErrors.complaint.type" no-error-icon
                                 />
@@ -129,7 +129,7 @@
                                             <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                                         </span>
                                         <q-space />
-                                        <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="go(row.page)" />
+                                        <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
                                     </div>
                                 </div>
                             </div>
@@ -156,7 +156,7 @@
                                     <div v-if="problems.length" class="rc-problems">
                                         <div v-for="p in problems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         no-caps unelevated color="primary" :icon="isEdit ? 'bi-check2' : 'bi-send'" :label="isEdit ? 'save changes' : 'file feedback'"
                                         class="rc-send rc-reply-send" :disable="!isEdit && page !== 'review'" :loading="loading" @click="submit"
                                     >

@@ -98,11 +98,11 @@
                         <div class="rc-block-title">{{ t('myFeedback.itsDetails') }}</div>
                         <div class="q-mb-md">
                             <div class="text-caption text-uppercase q-mb-xs text-grey">{{ t('myFeedback.refNo') }}</div>
-                            <q-input outlined v-model="claimReferenceNo" :placeholder="t('myFeedback.refPlaceholder')" />
+                            <q-input rounded dense outlined v-model="claimReferenceNo" :placeholder="t('myFeedback.refPlaceholder')" />
                         </div>
                         <div>
                             <div class="text-caption text-uppercase q-mb-xs text-grey">{{ t('myFeedback.accessCode') }}</div>
-                            <q-input outlined v-model="claimOtp" :placeholder="t('myFeedback.otpPlaceholder')" />
+                            <q-input rounded dense outlined v-model="claimOtp" :placeholder="t('myFeedback.otpPlaceholder')" />
                         </div>
                         <div class="text-negative text-caption q-mt-sm" v-if="claimError">{{ claimError }}</div>
                     </div>
@@ -251,7 +251,7 @@
                                                     fit="cover"
                                                     @click="preview = f.file"
                                                 />
-                                                <q-btn
+                                                <q-btn rounded
                                                     v-else
                                                     outline dense no-caps color="primary" icon="bi-file-earmark-pdf" :label="f.filename"
                                                     :href="f.file" target="_blank"
@@ -288,7 +288,7 @@
                                 <i18n-t keypath="myFeedback.finalized" tag="span"><template #status><b class="text-uppercase">{{ st(selected?.status) }}</b></template></i18n-t>
                             </div>
                             <template v-else>
-                                <q-input
+                                <q-input rounded dense
                                     outlined type="textarea" rows="4" v-model="followUpContent"
                                     :placeholder="t('myFeedback.followupPlaceholder')"
                                     class="q-mb-sm"

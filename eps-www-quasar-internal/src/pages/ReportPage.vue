@@ -287,12 +287,12 @@
                     <div class="rp-note" style="padding: 0; border: 0;">Every internal action in {{ year }}: feedback handling, and the discussion, survey, office, user, holiday, canned message, client account and CSM report administration. Newest first.</div>
                     <div class="row items-center q-col-gutter-sm q-mt-xs">
                         <div class="col">
-                            <q-input outlined dense rounded v-model="activitySearch" placeholder="Search description or staff name..." class="rp-search">
+                            <q-input outlined dense v-model="activitySearch" placeholder="Search description or staff name..." class="rp-search">
                                 <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
                             </q-input>
                         </div>
                         <div class="col-auto">
-                            <q-select outlined dense rounded emit-value map-options class="rp-search" v-model="activityModule" :options="activityModuleOptions" style="min-width: 180px;" />
+                            <q-select outlined dense emit-value map-options class="rp-search" v-model="activityModule" :options="activityModuleOptions" style="min-width: 180px;" />
                         </div>
                     </div>
                     <div class="rp-count">{{ filteredActivityLog.length }} of {{ activityLog.length }}</div>

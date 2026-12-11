@@ -29,7 +29,7 @@
                             <div class="kx-question">Which office did you visit today?</div>
                             <div class="kx-question-sub">Tap the one you just transacted with.</div>
                         </div>
-                        <q-input v-model="officeSearch" outlined clearable class="kx-field kx-search" placeholder="Search for an office" aria-label="Search for an office">
+                        <q-input rounded v-model="officeSearch" outlined clearable class="kx-field kx-search" placeholder="Search for an office" aria-label="Search for an office">
                             <template #prepend><q-icon name="bi-search" /></template>
                         </q-input>
                     </div>
@@ -71,19 +71,19 @@
                     <div class="kx-grid">
                         <div>
                             <div class="kx-label">Age</div>
-                            <q-input v-model="age" outlined class="kx-field" inputmode="numeric" placeholder="e.g. 34" />
+                            <q-input rounded v-model="age" outlined class="kx-field" inputmode="numeric" placeholder="e.g. 34" />
                         </div>
                         <div>
                             <div class="kx-label">Residence / city</div>
-                            <q-input v-model="residence" outlined class="kx-field" placeholder="e.g. San Fernando City" />
+                            <q-input rounded v-model="residence" outlined class="kx-field" placeholder="e.g. San Fernando City" />
                         </div>
                         <div>
                             <div class="kx-label">Email <i>optional</i></div>
-                            <q-input v-model="email" type="email" outlined class="kx-field" placeholder="you@example.com" />
+                            <q-input rounded v-model="email" type="email" outlined class="kx-field" placeholder="you@example.com" />
                         </div>
                         <div>
                             <div class="kx-label">Service availed</div>
-                            <q-input v-model="serviceAvailed" outlined class="kx-field" placeholder="e.g. Business permit" />
+                            <q-input rounded v-model="serviceAvailed" outlined class="kx-field" placeholder="e.g. Business permit" />
                         </div>
                     </div>
                 </div>
@@ -147,7 +147,7 @@
                 <div v-if="step === totalSteps - 1">
                     <div class="kx-question">Anything else you'd like to share?</div>
                     <div class="kx-question-sub">A suggestion, a compliment, or a concern — it is optional.</div>
-                    <q-input v-model="suggestion" type="textarea" rows="6" outlined class="kx-field" placeholder="Type your suggestion here..." />
+                    <q-input rounded v-model="suggestion" type="textarea" rows="6" outlined class="kx-field" placeholder="Type your suggestion here..." />
                 </div>
             </div>
 

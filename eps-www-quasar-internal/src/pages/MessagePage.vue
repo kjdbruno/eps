@@ -35,7 +35,7 @@
                     </div>
 
                     <div class="mp-compose">
-                        <q-input v-model="draft" dense outlined rounded hide-bottom-space class="col" placeholder="Write a message..." bg-color="grey-1" @keyup.enter="send" />
+                        <q-input v-model="draft" dense outlined hide-bottom-space class="col" placeholder="Write a message..." bg-color="grey-1" @keyup.enter="send" />
                         <q-btn unelevated round color="primary" icon="bi-send" :loading="messageStore.sending" :disable="!draft.trim()" @click="send" />
                     </div>
                 </template>

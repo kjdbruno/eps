@@ -135,7 +135,7 @@
                         <template v-else>
                             <q-icon name="bi-geo-alt" size="2em" />
                             <div class="lp-weather-s q-mt-sm">{{ geoError || t('landing.enableLocation') }}</div>
-                            <q-btn flat dense no-caps color="secondary" :label="t('landing.tryAgain')" class="q-mt-sm" @click="loadWeather" />
+                            <q-btn rounded flat dense no-caps color="secondary" :label="t('landing.tryAgain')" class="q-mt-sm" @click="loadWeather" />
                         </template>
                     </div>
 

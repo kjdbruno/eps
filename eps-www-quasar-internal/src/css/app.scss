@@ -211,13 +211,13 @@ body {
 
     // Affirmative action — the app's primary blue, pill-rounded.
     --swal2-confirm-button-background-color: #004EA8;
-    --swal2-confirm-button-border-radius: 100px;
+    --swal2-confirm-button-border-radius: 4px;
 
     // Cancel — neutral grey, same pill shape.
     --swal2-cancel-button-background-color: #6B7280;
-    --swal2-cancel-button-border-radius: 100px;
+    --swal2-cancel-button-border-radius: 4px;
 
-    --swal2-deny-button-border-radius: 100px;
+    --swal2-deny-button-border-radius: 4px;
 
     // Focus ring tinted to the confirm colour instead of SweetAlert's default cornflower blue.
     --swal2-outline: 0 0 0 3px rgba(0, 78, 168, 0.35);
@@ -289,7 +289,7 @@ body {
     border-top: 1px solid #E6ECF5;
     box-shadow: 0 -6px 16px rgba(22, 35, 58, .04);
 }
-.dialog .q-dialog__inner > .q-card > .q-card__actions .q-btn { border-radius: 999px !important; }
+.dialog .q-dialog__inner > .q-card > .q-card__actions .q-btn { border-radius: 4px; }
 
 @media (max-width: 1000px) {
     .dialog .q-dialog__inner > .q-card { width: 96vw; }
@@ -383,7 +383,7 @@ body {
 .rc-chipbtn { background: #F6F9FC; color: #4C5C79; border: 1px solid #DCE4F0; padding: 0 12px; min-height: 24px; text-transform: none !important; font-size: 11px !important; font-weight: 600; letter-spacing: .01em; }
 .rc-chipbtn .q-btn__content { text-transform: none !important; }
 .rc-chipbtn--active { background: var(--q-primary); color: #fff; border-color: var(--q-primary); }
-.rc-search .q-field__control { border-radius: 100px; background: #F6F9FC; }
+.rc-search .q-field__control { border-radius: 4px; background: #F6F9FC; }
 
 // empty states: the icon sits in a tinted circle
 .rc-empty { padding: 56px 20px; text-align: center; color: #8493AC; background: linear-gradient(180deg, #fff 0%, #F9FBFE 100%); border: 1px dashed #D3DCEB; border-radius: 14px; }
@@ -588,7 +588,7 @@ body {
 // quiet outlined inputs, and the buttons in a bar that stays at the bottom.
 // ---------------------------------------------------------------------------
 .rc-cap { margin-bottom: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8493AC; }
-.rc-main .q-field--outlined .q-field__control { border-radius: 8px; background: #fff; }
+.rc-main .q-field--outlined .q-field__control { border-radius: 4px; background: #fff; }
 .rc-main .q-field--outlined .q-field__control:before { border-color: #DCE4F0; }
 .rc-main .q-field--outlined:hover .q-field__control:before { border-color: #B8C4D9; }
 .rc-main .q-field--outlined.q-field--focused .q-field__control:after { border-width: 2px; }
@@ -1273,3 +1273,13 @@ body {
 // the pills of the canned messages: the office-code pill at its smallest, in plain words
 .rc-codepill--text { min-width: 0; padding: 1px 8px; gap: 3px; font-size: 10.5px; font-weight: 600; letter-spacing: 0; line-height: 17px; }
 .cm .rc-codes { gap: 4px; }
+
+// ===== One look for every field and button in the staff app =====
+// Fields: outlined, square corners (4px), 44px tall (taller only when the content is, e.g. several chips or a text area).
+// Buttons: square corners (4px), no capitals, no shadow. Icon-only round buttons stay circles.
+.q-field--outlined .q-field__control { border-radius: 4px; }
+.q-field--dense:not(.q-field--auto-height) .q-field__control,
+.q-field--dense:not(.q-field--auto-height) .q-field__marginal { height: 44px; }
+.q-field--dense.q-field--auto-height .q-field__control { min-height: 44px; }
+.q-btn:not(.q-btn--round) { border-radius: 4px; text-transform: none; }
+.q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }

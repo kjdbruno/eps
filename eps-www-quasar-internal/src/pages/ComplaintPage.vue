@@ -282,7 +282,7 @@
                                 <div class="text-h6 text-capitalize">feedback list</div>
                                 <div class="text-caption text-grey">{{ complaints.length }} shown of {{ meta.TotalItems || 0 }}</div>
                             </div>
-                            <q-btn v-if="isSupervisor" unelevated color="primary" rounded size="sm" label="Add" class="cp-add-btn text-capitalize" @click="createComplaintDialog = true">
+                            <q-btn no-caps v-if="isSupervisor" unelevated color="primary" size="sm" label="Add" class="cp-add-btn text-capitalize" @click="createComplaintDialog = true">
                                 <q-tooltip>File feedback</q-tooltip>
                             </q-btn>
                         </div>
@@ -290,7 +290,7 @@
                             <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
                         </q-input>
                         <div class="cp-filters">
-                            <q-select
+                            <q-select 
                                 v-model="statusPick" :options="STATUS_PICKS" label="Status" outlined dense emit-value map-options options-dense
                                 behavior="menu" class="cp-select" :class="{ 'cp-select--on': statusPick !== 'all' }" popup-content-class="cp-select-menu"
                             >
@@ -302,7 +302,7 @@
                                     </q-item>
                                 </template>
                             </q-select>
-                            <q-select
+                            <q-select 
                                 v-model="sentimentPick" :options="SENTIMENT_PICKS" label="How it reads" outlined dense emit-value map-options options-dense
                                 behavior="menu" class="cp-select" :class="{ 'cp-select--on': sentimentPick !== 'all' }" popup-content-class="cp-select-menu"
                             >
@@ -314,7 +314,7 @@
                                     </q-item>
                                 </template>
                             </q-select>
-                            <q-select
+                            <q-select 
                                 v-if="canViewAll"
                                 ref="officeSelect" :model-value="officePick" :options="officeShown" label="Office" outlined dense multiple use-chips
                                 emit-value map-options options-dense use-input input-debounce="0" behavior="menu"
@@ -416,7 +416,7 @@
                                 <div class="rc-actions-desc">{{ detailActionsHint }}</div>
                             </div>
                             <q-btn
-                                v-if="canReceiveHere" unelevated rounded no-caps color="primary" icon="bi-inbox"
+                                v-if="canReceiveHere" unelevated no-caps color="primary" icon="bi-inbox"
                                 label="Receive" class="btn-1" @click="activeTab = 'responses'"
                             />
                         </div>
@@ -539,7 +539,7 @@
                                         <q-icon :name="co.assignedBy === 'ai' ? 'bi-robot' : 'bi-person-check'" size="13px" />
                                         <span>{{ co.assignmentReason || (co.assignedBy === 'admin' ? 'Assigned manually, no note left.' : 'No reason on record.') }}</span>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         v-if="isSupervisor && co.status === 'completed' && !isTerminal"
                                         unelevated no-caps outline size="xs" label="undone" color="warning" class="q-mt-sm"
                                         :loading="sendBackLoading === co.id" @click="confirmSendBack(co)"
@@ -716,7 +716,7 @@
                                                             fit="cover"
                                                             @click="openGallery(responsePhotoUrls(r), responsePhotoUrls(r).indexOf(f.file))"
                                                         />
-                                                        <q-btn
+                                                        <q-btn 
                                                             v-else
                                                             outline dense no-caps size="sm" color="primary" icon="bi-file-earmark-pdf" :label="f.filename"
                                                             :href="f.file" target="_blank"
@@ -829,7 +829,7 @@
                                                     <div class="rc-assign-sub">Pick every office that should handle this. Hover a code to see the name.</div>
                                                 </div>
                                                 <q-btn
-                                                    unelevated no-caps rounded size="sm" color="primary" icon="bi-stars" label="Suggest"
+                                                    unelevated no-caps size="sm" color="primary" icon="bi-stars" label="Suggest"
                                                     :loading="suggestLoading" @click="loadSuggestions"
                                                 >
                                                     <q-tooltip>Help me decide with AI</q-tooltip>
@@ -1065,7 +1065,7 @@
                                             <div class="rc-cap">message to the citizen</div>
                                             <CannedMessagePills :items="cannedItems" :current="receiveContent" @pick="pickForReceive" />
                                             <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(receiveInput, receiveContent, v, (t) => { receiveContent = t; receiveTouched = false; })" />
-                                            <q-input
+                                            <q-input dense
                                                 ref="receiveInput" v-model="receiveContent" type="textarea" outlined hide-bottom-space class="rc-reply-text"
                                                 :error="receiveTouched && receiveProblems.length > 0" :no-error-icon="true" @blur="receiveTouched = true"
                                                 placeholder="Tell the citizen that their feedback has been received..."
@@ -1075,7 +1075,7 @@
                                                 <span>{{ receiveContent.trim().length }}</span>
                                             </div>
                                         </div>
-                                        <q-btn
+                                        <q-btn 
                                             no-caps unelevated color="primary" icon="bi-inbox" label="receive feedback" class="rc-send rc-reply-send"
                                             :disable="!!receiveProblems.length" :loading="receiveLoading" @click="receiveTouched = true; submitReceive()"
                                         />
@@ -1087,7 +1087,7 @@
                                                 <div class="rc-cap">your response</div>
                                                 <CannedMessagePills :items="cannedItems" :current="responseContent" @pick="pickForResponse" />
                                                 <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(responseInput, responseContent, v, (t) => { responseContent = t; })" />
-                                                <q-input
+                                                <q-input dense
                                                     ref="responseInput" v-model="responseContent" type="textarea" outlined hide-bottom-space class="rc-reply-text q-mt-sm"
                                                     placeholder="Write what you did, or what the citizen needs to know..."
                                                 />
@@ -1095,7 +1095,7 @@
 
                                             <div v-if="!markAsDone">
                                                 <div class="rc-cap">evidence <span class="text-lowercase">(optional)</span></div>
-                                                <q-file
+                                                <q-file outlined 
                                                     ref="evidencePicker" v-model="responseFiles" multiple accept="image/*,application/pdf"
                                                     borderless dense style="display: none;"
                                                 />
@@ -1121,7 +1121,7 @@
                                                 </div>
                                             </div>
 
-                                            <q-btn
+                                            <q-btn 
                                                 no-caps unelevated :color="markAsDone ? 'positive' : 'primary'" icon="bi-send"
                                                 :label="markAsDone ? 'send & mark done' : 'send response'" class="rc-send rc-reply-send"
                                                 :disable="!responseContent" :loading="respondLoading" @click="submitRespond"
@@ -1135,7 +1135,7 @@
                                 <div class="rc-reply">
                                     <div class="rc-reply-grow">
                                         <div class="rc-cap">reason for the extra 3 days</div>
-                                        <q-input
+                                        <q-input dense
                                             v-model="extensionReason" type="textarea" outlined hide-bottom-space class="rc-reply-text"
                                             :error="extensionTouched && extensionReason.trim().length < 5" :no-error-icon="true" @blur="extensionTouched = true"
                                             placeholder="Why is more time needed?"
@@ -1146,7 +1146,7 @@
                                         </div>
                                     </div>
                                     <div v-if="extensionReason.trim().length < 5" class="rc-problems"><div><q-icon name="bi-exclamation-circle" size="14px" /> Write the reason for the extra days.</div></div>
-                                    <q-btn
+                                    <q-btn 
                                         no-caps unelevated color="primary" icon="bi-calendar-plus" class="rc-send rc-reply-send"
                                         label="request 3-day extension"
                                         :disable="extensionReason.trim().length < 5" :loading="extensionLoading"
@@ -1182,7 +1182,7 @@
                                             </div>
                                             <div class="rc-reply-grow">
                                                 <div class="rc-cap">reason <span class="text-lowercase">(for offices with none above)</span></div>
-                                                <q-input
+                                                <q-input dense
                                                     outlined type="textarea" hide-bottom-space class="rc-reply-text"
                                                     v-model="reassignReason" placeholder="Why these offices?"
                                                 />
@@ -1190,7 +1190,7 @@
                                             <div v-if="assignProblems.length" class="rc-problems">
                                                 <div v-for="p in assignProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                             </div>
-                                            <q-btn
+                                            <q-btn 
                                                 no-caps unelevated color="primary" icon="bi-check2" class="rc-send rc-reply-send"
                                                 :label="selectedOfficeIds.length ? `save (${selectedOfficeIds.length})` : 'save'"
                                                 :disable="!!assignProblems.length" :loading="reassignLoading" @click="submitReassign"
@@ -1212,7 +1212,7 @@
                                     </div>
                                     <div class="rc-reply-grow">
                                         <div class="rc-cap">why you are handing it over</div>
-                                        <q-input
+                                        <q-input dense
                                             v-model="handoffReason" type="textarea" outlined hide-bottom-space class="rc-reply-text"
                                             :error="handoffTouched && handoffReason.trim().length < 5" :no-error-icon="true" @blur="handoffTouched = true"
                                             placeholder="For example: this is a matter for their mandate, not ours."
@@ -1225,7 +1225,7 @@
                                     <div v-if="handoffProblems.length" class="rc-problems">
                                         <div v-for="p in handoffProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         no-caps unelevated color="primary" icon="bi-box-arrow-right" label="hand it over" class="rc-send rc-reply-send"
                                         :disable="!!handoffProblems.length" :loading="handoffLoading" @click="handoffTouched = true; submitHandoff()"
                                     />
@@ -1236,7 +1236,7 @@
                                     <div class="rc-reply-grow">
                                         <div class="rc-cap">closing message to the citizen</div>
                                         <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(doneInput, doneRemarks, v, (t) => { doneRemarks = t; })" />
-                                        <q-input
+                                        <q-input dense
                                             ref="doneInput" v-model="doneRemarks" type="textarea" outlined hide-bottom-space class="rc-reply-text"
                                             :error="doneTouched && doneRemarks.trim().length < 5" :no-error-icon="true" @blur="doneTouched = true"
                                             placeholder="What your office did, and how it was resolved..."
@@ -1249,7 +1249,7 @@
                                     <div v-if="doneProblems.length" class="rc-problems">
                                         <div v-for="p in doneProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         no-caps unelevated color="positive" icon="bi-check2-circle" label="mark my part as done" class="rc-send rc-reply-send"
                                         :disable="!!doneProblems.length" :loading="doneLoading" @click="doneTouched = true; submitDone()"
                                     />
@@ -1259,7 +1259,7 @@
                                 <div class="rc-reply">
                                     <div class="rc-reply-grow">
                                         <div class="rc-cap">{{ statusFieldLabel }}</div>
-                                        <q-input
+                                        <q-input dense
                                             outlined type="textarea" hide-bottom-space class="rc-reply-text"
                                             v-model="statusRemarks" :error="remarksTouched && !remarksOk" :no-error-icon="true"
                                             :placeholder="statusFieldHint" @blur="remarksTouched = true"
@@ -1276,7 +1276,7 @@
                                     <div v-if="statusProblems.length" class="rc-problems">
                                         <div v-for="p in statusProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         no-caps unelevated :color="manageType === 'cancel' ? 'negative' : 'primary'" class="rc-send rc-reply-send" :icon="manageMeta?.icon"
                                         :label="manageType === 'complete' ? 'mark as completed' : (manageType === 'cancel' ? 'cancel the feedback' : 'reopen the feedback')"
                                         :disable="!!statusProblems.length || !statusChoice"
@@ -3513,7 +3513,7 @@ const photoMore = computed(() => Math.max(0, photoUrls.value.length - 3));
     color: #4C5C79;
     min-height: 26px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 .cp-period-btn--active {
     background: var(--q-primary);
@@ -3521,7 +3521,7 @@ const photoMore = computed(() => Math.max(0, photoUrls.value.length - 3));
 }
 /* List rail search + quick-filter chips */
 .cp-search :deep(.q-field__control) {
-    border-radius: 100px;
+    border-radius: 4px;
     background: #F6F9FC;
 }
 .cp-filters {
@@ -3533,7 +3533,7 @@ const photoMore = computed(() => Math.max(0, photoUrls.value.length - 3));
     grid-column: 1 / -1;
 }
 .cp-select :deep(.q-field__control) {
-    border-radius: 10px;
+    border-radius: 4px;
     background: #F6F9FC;
 }
 .cp-select :deep(.q-field__control:before) {

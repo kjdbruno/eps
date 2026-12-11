@@ -11,7 +11,7 @@ $pt-deep: #14305F;
 body { background: #F6F9FC; }
 
 // ---------- fields: rounded like the portal, and the label above stays small ----------
-.q-field--outlined .q-field__control { border-radius: 12px; }
+.q-field--outlined .q-field__control { border-radius: 28px; }
 .q-field--outlined .q-field__control:after,
 .q-field--outlined.q-field--highlighted .q-field__control:after { border-width: 1px !important; }
 .q-field--outlined .q-field__control:before { border-color: #DCE4F0; }
@@ -306,7 +306,7 @@ body { background: #F6F9FC; }
 
 // the six boxes of a one-time code
 .lgn-otp { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
-.lgn-otp .q-field--outlined .q-field__control { border-radius: 12px; }
+.lgn-otp .q-field--outlined .q-field__control { border-radius: 28px; }
 
 // forgot password: where you are (email, code, new password)
 .lgn-dots { display: flex; gap: 6px; margin: -6px 0 16px; > span { flex: 1; height: 4px; border-radius: 4px; background: #E4EAF3; &.on { background: var(--q-primary); } } }
@@ -421,3 +421,13 @@ a.sh-act { text-decoration: none; }
 .dialog .q-dialog__inner > .q-card:is(.tone-feedback, .tone-discussion, .tone-survey) > .q-card__section:first-child .text-caption,
 .dialog .q-dialog__inner > .q-card:is(.tone-feedback, .tone-discussion, .tone-survey) > .q-card__section:first-child .q-btn,
 .dialog .q-dialog__inner > .q-card:is(.tone-feedback, .tone-discussion, .tone-survey) > .q-card__section:first-child .q-icon { color: var(--tone-on) !important; }
+
+// ===== One look for every field and button, in all three apps — the sign-in screens are the reference =====
+// Fields: outlined, fully rounded, 44px tall (taller only when the content is, e.g. several chips or a text area).
+// Buttons: fully rounded, no capitals, no shadow. Icon-only round buttons stay circles.
+.q-field--outlined .q-field__control { border-radius: 28px; }
+.q-field--dense:not(.q-field--auto-height) .q-field__control,
+.q-field--dense:not(.q-field--auto-height) .q-field__marginal { height: 44px; }
+.q-field--dense.q-field--auto-height .q-field__control { min-height: 44px; }
+.q-btn:not(.q-btn--round) { border-radius: 999px; text-transform: none; }
+.q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }

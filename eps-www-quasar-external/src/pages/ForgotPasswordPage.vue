@@ -28,7 +28,7 @@
              asking for a new password, so a wrong or expired code is caught immediately. -->
         <div v-else-if="step === 'code'" class="lgn-stack">
             <div class="lgn-otp">
-            <q-input
+            <q-input rounded dense
                 v-for="(digit, index) in resetOtp.code.value"
                 :key="index"
                 :ref="el => { if (el) resetOtp.inputs.value[index] = el }"

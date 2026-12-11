@@ -160,13 +160,13 @@
                         </div>
                         <div>
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.name.type }">{{ errors.name.type ? errors.name.message : 'holiday name' }}</div>
-                            <q-input v-model="form.name" outlined placeholder="Holiday name" :error="errors.name.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.name" outlined placeholder="Holiday name" :error="errors.name.type" no-error-icon hide-bottom-space />
                         </div>
                     </div>
                     <div class="rc-cap q-mt-md" :class="{ 'rc-cap--bad': errors.category.type }">{{ errors.category.type ? errors.category.message : 'what kind of day it is' }}</div>
                     <div class="row items-center q-gutter-xs">
                         <q-btn
-                            v-for="c in CATEGORIES" :key="c.value" no-caps unelevated rounded size="sm" :label="c.label"
+                            v-for="c in CATEGORIES" :key="c.value" no-caps unelevated size="sm" :label="c.label"
                             class="hp-chip" :class="form.category === c.value ? 'hp-chip--active' : ''" @click="form.category = c.value"
                         />
                     </div>
@@ -184,7 +184,7 @@
                                 <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                             </span>
                             <q-space />
-                            <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
+                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
                         </div>
                     </div>
                 </div>

@@ -1,5 +1,5 @@
 <template>
-    <q-input
+    <q-input dense
         :model-value="modelValue" outlined :placeholder="placeholder" mask="####-##-##" :error="error" no-error-icon hide-bottom-space
         :clearable="clearable" :disable="disable" @update:model-value="v => emit('update:modelValue', v || '')"
     >
@@ -8,7 +8,7 @@
             <q-icon name="bi-calendar3" class="cursor-pointer" size="18px">
                 <q-popup-proxy ref="popup" cover transition-show="scale" transition-hide="scale" class="no-shadow radius-sm custom-border">
                     <q-date :model-value="modelValue" mask="YYYY-MM-DD" :options="options" @update:model-value="pick">
-                        <div class="row items-center justify-end"><q-btn v-close-popup label="close" color="primary" flat /></div>
+                        <div class="row items-center justify-end"><q-btn no-caps v-close-popup label="close" color="primary" flat /></div>
                     </q-date>
                 </q-popup-proxy>
             </q-icon>

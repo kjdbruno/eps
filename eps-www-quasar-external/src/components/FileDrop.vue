@@ -1,6 +1,6 @@
 <template>
     <div class="fd">
-        <q-file
+        <q-file outlined rounded
             ref="picker" :model-value="multiple ? files : (files[0] || null)" :multiple="multiple" :accept="accept" :max-files="multiple ? max : undefined"
             borderless dense style="display: none;" @update:model-value="onPicked" @rejected="onRejected"
         />

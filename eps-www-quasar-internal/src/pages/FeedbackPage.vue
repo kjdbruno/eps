@@ -211,7 +211,7 @@
                                 <div class="text-h6 text-capitalize">{{ locked ? 'CSM reports' : 'offices' }}</div>
                                 <div class="text-caption text-grey">{{ locked ? railReports.length + ' of ' + reports.length : filteredOffices.length + ' of ' + offices.length }}</div>
                             </div>
-                            <q-btn v-if="canFile" unelevated rounded size="sm" color="primary" label="Add" class="fp-add-btn text-capitalize" @click="createFeedbackDialog = true">
+                            <q-btn no-caps v-if="canFile" unelevated size="sm" color="primary" label="Add" class="fp-add-btn text-capitalize" @click="createFeedbackDialog = true">
                                 <q-tooltip>File new CSM report</q-tooltip>
                             </q-btn>
                         </div>
@@ -221,13 +221,13 @@
                                 <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
                             </q-input>
                             <div class="row q-gutter-xs q-mt-sm">
-                                <q-btn no-caps unelevated rounded size="sm" label="Under 70%" class="fp-chip" :class="attnFilter === 'low' ? 'fp-chip--active' : ''" @click="toggleAttn('low')" />
-                                <q-btn no-caps unelevated rounded size="sm" label="Not rated" class="fp-chip" :class="attnFilter === 'none' ? 'fp-chip--active' : ''" @click="toggleAttn('none')" />
+                                <q-btn no-caps unelevated size="sm" label="Under 70%" class="fp-chip" :class="attnFilter === 'low' ? 'fp-chip--active' : ''" @click="toggleAttn('low')" />
+                                <q-btn no-caps unelevated size="sm" label="Not rated" class="fp-chip" :class="attnFilter === 'none' ? 'fp-chip--active' : ''" @click="toggleAttn('none')" />
                             </div>
                         </template>
                         <!-- workstation: the reports of their own office -->
                         <div v-else class="row q-gutter-xs">
-                            <q-btn v-for="o in REPORT_FILTERS" :key="o.key" no-caps unelevated rounded size="sm" :label="o.label" class="fp-chip" :class="reportFilter === o.key ? 'fp-chip--active' : ''" @click="reportFilter = o.key" />
+                            <q-btn v-for="o in REPORT_FILTERS" :key="o.key" no-caps unelevated size="sm" :label="o.label" class="fp-chip" :class="reportFilter === o.key ? 'fp-chip--active' : ''" @click="reportFilter = o.key" />
                         </div>
                     </div>
                     <q-separator />
@@ -702,7 +702,7 @@ onMounted(async () => {
     color: #4C5C79;
     min-height: 26px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 .fp-period-btn--active {
     background: var(--q-primary);
@@ -765,7 +765,7 @@ onMounted(async () => {
     flex-shrink: 0;
 }
 .fp-search :deep(.q-field__control) {
-    border-radius: 100px;
+    border-radius: 4px;
     background: #F6F9FC;
 }
 .fp-rail-list {

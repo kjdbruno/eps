@@ -270,25 +270,25 @@
                         <div class="pf-grid pf-grid--2">
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.firstname.type }">{{ errors.firstname.type ? errors.firstname.message : 'first name' }}</div>
-                                <q-input v-model="form.firstname" outlined placeholder="First name" :error="errors.firstname.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.firstname" outlined placeholder="First name" :error="errors.firstname.type" no-error-icon hide-bottom-space />
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.lastname.type }">{{ errors.lastname.type ? errors.lastname.message : 'last name' }}</div>
-                                <q-input v-model="form.lastname" outlined placeholder="Last name" :error="errors.lastname.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.lastname" outlined placeholder="Last name" :error="errors.lastname.type" no-error-icon hide-bottom-space />
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.username.type }">{{ errors.username.type ? errors.username.message : 'username' }}</div>
-                                <q-input v-model="form.username" outlined placeholder="Username" :error="errors.username.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.username" outlined placeholder="Username" :error="errors.username.type" no-error-icon hide-bottom-space />
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.phoneNo.type }">{{ errors.phoneNo.type ? errors.phoneNo.message : 'contact number (PH mobile)' }}</div>
-                                <q-input v-model="form.phoneNo" outlined placeholder="09171234567" inputmode="tel" maxlength="16" :error="errors.phoneNo.type" no-error-icon hide-bottom-space>
+                                <q-input dense v-model="form.phoneNo" outlined placeholder="09171234567" inputmode="tel" maxlength="16" :error="errors.phoneNo.type" no-error-icon hide-bottom-space>
                                     <template #prepend><q-icon name="bi-telephone" size="16px" /></template>
                                 </q-input>
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.password.type }">{{ errors.password.type ? errors.password.message : (isEdit ? 'password (leave blank to keep it)' : 'password') }}</div>
-                                <q-input v-model="form.password" type="password" outlined placeholder="Password" :error="errors.password.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.password" type="password" outlined placeholder="Password" :error="errors.password.type" no-error-icon hide-bottom-space />
                             </div>
                         </div>
                     </div>
@@ -306,7 +306,7 @@
                         <div class="rc-cap" :class="{ 'rc-cap--bad': errors.role.type }">{{ errors.role.type ? errors.role.message : 'role' }}</div>
                         <div class="row items-center q-gutter-xs">
                             <q-btn
-                                v-for="r in roleOptions" :key="r.value" no-caps unelevated rounded size="sm" :label="r.label"
+                                v-for="r in roleOptions" :key="r.value" no-caps unelevated size="sm" :label="r.label"
                                 class="up-chip" :class="form.role === r.value ? 'up-chip--active' : ''" @click="form.role = r.value"
                             />
                         </div>
@@ -317,7 +317,7 @@
                         <div class="rc-cap" :class="{ 'rc-cap--bad': errors.officeId.type }">{{ errors.officeId.type ? errors.officeId.message : 'office' }}</div>
                         <div class="row items-center q-gutter-xs">
                             <q-btn
-                                v-for="o in officeOptions" :key="o.value" no-caps unelevated rounded size="sm" :label="o.label"
+                                v-for="o in officeOptions" :key="o.value" no-caps unelevated size="sm" :label="o.label"
                                 class="up-chip" :class="form.officeId === o.value ? 'up-chip--active' : ''"
                                 @click="form.officeId = form.officeId === o.value ? null : o.value"
                             />
@@ -336,7 +336,7 @@
                                 <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                             </span>
                             <q-space />
-                            <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
+                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
                         </div>
                     </div>
                 </div>

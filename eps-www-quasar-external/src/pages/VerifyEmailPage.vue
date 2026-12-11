@@ -10,7 +10,7 @@
     >
         <div class="lgn-stack">
             <div class="lgn-otp">
-            <q-input
+            <q-input rounded dense
                 v-for="(digit, index) in emailOtp.code.value"
                 :key="index"
                 :ref="el => { if (el) emailOtp.inputs.value[index] = el }"

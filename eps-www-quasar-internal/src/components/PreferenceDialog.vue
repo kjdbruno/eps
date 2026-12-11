@@ -70,7 +70,7 @@
                                     <div v-if="!readonly && problems.length" class="rc-problems">
                                         <div v-for="p in problems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         v-if="!readonly" no-caps unelevated color="primary" :icon="isEdit ? 'bi-check2' : 'bi-plus-circle'" :label="submitLabel"
                                         class="rc-send rc-reply-send" :disable="submitDisabled" :loading="loading" @click="emit('submit')"
                                     >

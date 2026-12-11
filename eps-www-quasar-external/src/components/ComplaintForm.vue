@@ -17,7 +17,7 @@
             <div class="cf-sec-h"><span>1</span>{{ t('form.s1') }}</div>
             <div class="cf-field">
                 <div class="cf-label" :class="{ 'cf-label--err': FormErrors.complaint.type }">{{ t('form.summary') }} <i>{{ t('form.required') }}</i></div>
-                <q-input
+                <q-input rounded dense
                     outlined v-model="complaint" type="textarea" rows="5" counter maxlength="2000"
                     :placeholder="t('form.summaryPlaceholder')"
                     :error="FormErrors.complaint.type" no-error-icon

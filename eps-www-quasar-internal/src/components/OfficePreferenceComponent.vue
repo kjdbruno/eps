@@ -227,15 +227,15 @@
                     <div class="pf-grid pf-grid--3">
                         <div class="pf-span-2">
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.name.type }">{{ errors.name.type ? errors.name.message : 'office name' }}</div>
-                            <q-input v-model="form.name" outlined placeholder="Office name" :error="errors.name.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.name" outlined placeholder="Office name" :error="errors.name.type" no-error-icon hide-bottom-space />
                         </div>
                         <div>
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.alias.type }">{{ errors.alias.type ? errors.alias.message : 'alias (the short code)' }}</div>
-                            <q-input v-model="form.alias" outlined placeholder="e.g. CICTO" :error="errors.alias.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.alias" outlined placeholder="e.g. CICTO" :error="errors.alias.type" no-error-icon hide-bottom-space />
                         </div>
                         <div class="pf-span-3">
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.email.type }">{{ errors.email.type ? errors.email.message : 'office email' }}</div>
-                            <q-input v-model="form.email" type="email" outlined placeholder="office@example.com" :error="errors.email.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.email" type="email" outlined placeholder="office@example.com" :error="errors.email.type" no-error-icon hide-bottom-space />
                         </div>
                     </div>
                 </div>
@@ -250,7 +250,7 @@
                 <div v-else class="rc-block cc-fill">
                     <div class="rc-block-title">mandate<span class="rc-count">optional</span></div>
                     <div class="rc-cap">what this office is responsible for</div>
-                    <q-input v-model="form.mandate" type="textarea" outlined hide-bottom-space class="cc-textarea" placeholder="Describe the services, duties and concerns this office handles..." />
+                    <q-input dense v-model="form.mandate" type="textarea" outlined hide-bottom-space class="cc-textarea" placeholder="Describe the services, duties and concerns this office handles..." />
                     <div class="rc-field-foot"><span>Filed items are matched against this text to send them here. Leave it blank and the office is skipped by the automatic routing.</span><span>{{ (form.mandate || '').trim().length }}</span></div>
                 </div>
             </div>
@@ -264,7 +264,7 @@
                                 <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                             </span>
                             <q-space />
-                            <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
+                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
                         </div>
                     </div>
                 </div>

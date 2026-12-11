@@ -57,7 +57,7 @@
                                     <div v-else class="row q-gutter-xs">
                                         <q-btn
                                             v-for="o in offices" :key="o.id"
-                                            no-caps unelevated rounded size="sm" :label="o.alias || o.name"
+                                            no-caps unelevated size="sm" :label="o.alias || o.name"
                                             class="cf-chip" :class="officeId === o.id ? 'cf-chip--active' : ''"
                                             @click="officeId = o.id"
                                         >
@@ -79,7 +79,7 @@
                                     <div class="row q-gutter-xs">
                                         <q-btn
                                             v-for="opt in CLIENT_TYPES" :key="opt.value"
-                                            no-caps unelevated rounded size="sm" :label="opt.label"
+                                            no-caps unelevated size="sm" :label="opt.label"
                                             class="cf-chip" :class="type === opt.value ? 'cf-chip--active' : ''"
                                             @click="type = opt.value"
                                         />
@@ -91,15 +91,15 @@
                                     <div class="cf-grid cf-grid--3">
                                         <div>
                                             <div class="rc-cap">sex</div>
-                                            <q-select v-model="sex" :options="['Male', 'Female', 'Others']" outlined emit-value map-options hide-dropdown-icon placeholder="Choose sex" />
+                                            <q-select dense v-model="sex" :options="['Male', 'Female', 'Others']" outlined emit-value map-options hide-dropdown-icon placeholder="Choose sex" />
                                         </div>
                                         <div>
                                             <div class="rc-cap">age</div>
-                                            <q-input v-model="age" outlined placeholder="Age" />
+                                            <q-input dense v-model="age" outlined placeholder="Age" />
                                         </div>
                                         <div>
                                             <div class="rc-cap">email</div>
-                                            <q-input v-model="email" type="email" outlined placeholder="name@example.com" />
+                                            <q-input dense v-model="email" type="email" outlined placeholder="name@example.com" />
                                         </div>
                                     </div>
                                 </div>
@@ -109,11 +109,11 @@
                                     <div class="cf-grid">
                                         <div>
                                             <div class="rc-cap">residence / city</div>
-                                            <q-input v-model="residence" outlined placeholder="Residence or city" />
+                                            <q-input dense v-model="residence" outlined placeholder="Residence or city" />
                                         </div>
                                         <div>
                                             <div class="rc-cap">service availed</div>
-                                            <q-input v-model="serviceAvailed" outlined placeholder="Service availed" />
+                                            <q-input dense v-model="serviceAvailed" outlined placeholder="Service availed" />
                                         </div>
                                     </div>
                                 </div>
@@ -127,7 +127,7 @@
                                     <div class="column q-gutter-xs">
                                         <q-btn
                                             v-for="opt in CC1_OPTIONS" :key="opt.value"
-                                            no-caps unelevated rounded align="left" :label="opt.label"
+                                            no-caps unelevated align="left" :label="opt.label"
                                             class="cf-chip cf-chip--wide" :class="cc1 === opt.value ? 'cf-chip--active' : ''"
                                             @click="cc1 = opt.value"
                                         />
@@ -141,7 +141,7 @@
                                     <div class="row q-gutter-xs">
                                         <q-btn
                                             v-for="opt in CC2_OPTIONS" :key="opt.value"
-                                            no-caps unelevated rounded size="sm" :label="opt.label" :disable="cc1 === '4'"
+                                            no-caps unelevated size="sm" :label="opt.label" :disable="cc1 === '4'"
                                             class="cf-chip" :class="cc2 === opt.value ? 'cf-chip--active' : ''"
                                             @click="cc2 = opt.value"
                                         />
@@ -155,7 +155,7 @@
                                     <div class="row q-gutter-xs">
                                         <q-btn
                                             v-for="opt in CC3_OPTIONS" :key="opt.value"
-                                            no-caps unelevated rounded size="sm" :label="opt.label" :disable="cc1 === '4'"
+                                            no-caps unelevated size="sm" :label="opt.label" :disable="cc1 === '4'"
                                             class="cf-chip" :class="cc3 === opt.value ? 'cf-chip--active' : ''"
                                             @click="cc3 = opt.value"
                                         />
@@ -194,7 +194,7 @@
                                                 <span class="rc-fact-value">{{ row.value || 'Not given' }}</span>
                                             </span>
                                             <q-space />
-                                            <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="go(row.page)" />
+                                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
                                         </div>
                                     </div>
                                 </div>
@@ -210,7 +210,7 @@
 
                                 <div class="rc-block">
                                     <div class="rc-cap">anything else to share? (optional)</div>
-                                    <q-input outlined v-model="suggestion" type="textarea" rows="4" placeholder="A suggestion from the client..." />
+                                    <q-input dense outlined v-model="suggestion" type="textarea" rows="4" placeholder="A suggestion from the client..." />
                                 </div>
                             </div>
                         </div>
@@ -239,7 +239,7 @@
                                     <div v-if="problems.length" class="rc-problems">
                                         <div v-for="p in problems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
                                     </div>
-                                    <q-btn
+                                    <q-btn 
                                         no-caps unelevated color="primary" icon="bi-send" label="file CSM report"
                                         class="rc-send rc-reply-send" :disable="page !== 'review'" :loading="feedbackLoading" @click="submit"
                                     >

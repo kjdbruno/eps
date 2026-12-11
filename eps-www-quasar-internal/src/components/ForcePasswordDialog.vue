@@ -22,7 +22,7 @@
                 <div class="fp-cap" :class="{ 'fp-cap--bad': errors.currentPassword }">
                     {{ errors.currentPassword || (isStaff ? 'Current password (your username)' : 'Current password (the one in your email)') }}
                 </div>
-                <q-input
+                <q-input 
                     v-model="form.currentPassword" :type="show.current ? 'text' : 'password'" outlined dense autocomplete="current-password"
                     placeholder="The password you have now" :error="!!errors.currentPassword" no-error-icon hide-bottom-space class="fp-field" @keyup.enter="save"
                 >
@@ -31,7 +31,7 @@
                 </q-input>
 
                 <div class="fp-cap fp-gap" :class="{ 'fp-cap--bad': errors.newPassword }">{{ errors.newPassword || 'New password' }}</div>
-                <q-input
+                <q-input 
                     v-model="form.newPassword" :type="show.next ? 'text' : 'password'" outlined dense autocomplete="new-password"
                     placeholder="At least 8 characters" :error="!!errors.newPassword" no-error-icon hide-bottom-space class="fp-field" @keyup.enter="save"
                 >
@@ -46,7 +46,7 @@
                 </div>
 
                 <div class="fp-cap fp-gap" :class="{ 'fp-cap--bad': errors.confirm }">{{ errors.confirm || 'Type the new password again' }}</div>
-                <q-input
+                <q-input 
                     v-model="form.confirm" :type="show.next ? 'text' : 'password'" outlined dense autocomplete="new-password"
                     placeholder="The same password" :error="!!errors.confirm" no-error-icon hide-bottom-space class="fp-field" @keyup.enter="save"
                 >
@@ -63,8 +63,8 @@
             </q-card-section>
 
             <q-card-actions align="between" class="fp-foot">
-                <q-btn flat no-caps rounded color="grey-8" icon="bi-box-arrow-left" label="Log out" @click="authStore.logout()" />
-                <q-btn unelevated no-caps rounded color="primary" icon="bi-check2" label="Save my password" :loading="loading" :disable="!ready" @click="save">
+                <q-btn flat no-caps color="grey-8" icon="bi-box-arrow-left" label="Log out" @click="authStore.logout()" />
+                <q-btn unelevated no-caps color="primary" icon="bi-check2" label="Save my password" :loading="loading" :disable="!ready" @click="save">
                     <q-tooltip v-if="!ready">Fill in the three boxes and meet the rules above</q-tooltip>
                 </q-btn>
             </q-card-actions>
@@ -92,7 +92,8 @@ const show = reactive({ current: false, next: false });
 
 // the rules, shown as a list that ticks itself off
 const rules = computed(() => [
-    { label: 'At least 8 characters', ok: form.newPassword.length >= 8 },
+    { label: '8 to 72 characters', ok: form.newPassword.length >= 8 && form.newPassword.length <= 72 },
+    { label: 'A letter and a number', ok: /[A-Za-z]/.test(form.newPassword) && /\d/.test(form.newPassword) },
     { label: 'Different from the current password', ok: !!form.newPassword && form.newPassword !== form.currentPassword },
     { label: 'Both new passwords match', ok: !!form.confirm && form.confirm === form.newPassword },
 ]);
@@ -162,7 +163,7 @@ const save = async () => {
 .fp-cap { margin-bottom: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8493AC; }
 .fp-cap--bad { color: #C0392B; }
 .fp-gap { margin-top: 14px; }
-.fp-field :deep(.q-field__control) { border-radius: 10px; background: #fff; }
+.fp-field :deep(.q-field__control) { border-radius: 4px; background: #fff; }
 .fp-field :deep(.q-field__control:before) { border-color: #DCE4F0; }
 .fp-field :deep(.q-icon) { color: #8493AC; }
 

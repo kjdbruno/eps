@@ -53,7 +53,7 @@
             <div class="row items-center q-gutter-sm">
                 <q-btn
                     v-if="isSupervisor"
-                    no-caps unelevated rounded size="sm" color="primary" icon="bi-stars" label="Analyze Data"
+                    no-caps unelevated size="sm" color="primary" icon="bi-stars" label="Analyze Data"
                     class="hp-analyze-btn" @click="analysisModalOpen = true"
                 >
                     <q-tooltip>AI recommendations for the city and each office, for the selected year and period</q-tooltip>
@@ -1080,7 +1080,7 @@ onUnmounted(() => {
     flex-shrink: 0;
 }
 .hp-team-search :deep(.q-field__control) {
-    border-radius: 100px;
+    border-radius: 4px;
     background: #F6F9FC;
 }
 .hp-team-list {
@@ -1231,7 +1231,7 @@ onUnmounted(() => {
     color: #4C5C79;
     min-height: 26px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 .hp-period-btn--active {
     background: var(--q-primary);

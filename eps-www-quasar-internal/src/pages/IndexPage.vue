@@ -45,7 +45,7 @@
                     <div>
                         <div class="lg-label" :class="{ 'lg-label--err': formErrors.username.type }">Username</div>
                         <q-input
-                            v-model="username" outlined rounded dense hide-bottom-space no-error-icon
+                            v-model="username" outlined dense hide-bottom-space no-error-icon
                             placeholder="Enter your username" :error="!!formErrors.username.type"
                             autocomplete="username" autofocus
                         >
@@ -57,7 +57,7 @@
                     <div>
                         <div class="lg-label" :class="{ 'lg-label--err': formErrors.password.type }">Password</div>
                         <q-input
-                            v-model="password" :type="showPassword ? 'text' : 'password'" outlined rounded dense hide-bottom-space no-error-icon
+                            v-model="password" :type="showPassword ? 'text' : 'password'" outlined dense hide-bottom-space no-error-icon
                             placeholder="Enter your password" :error="!!formErrors.password.type"
                             autocomplete="current-password"
                         >
@@ -71,7 +71,7 @@
 
                     <q-checkbox v-model="rememberMe" label="Keep me signed in on this device" dense size="sm" class="lg-remember" unchecked-icon="bi-check-circle" checked-icon="bi-check-circle-fill" />
 
-                    <q-btn type="submit" unelevated rounded no-caps color="primary" label="Sign in" icon-right="bi-arrow-right" class="lg-btn full-width" :loading="loading">
+                    <q-btn type="submit" unelevated no-caps color="primary" label="Sign in" icon-right="bi-arrow-right" class="lg-btn full-width" :loading="loading">
                         <template v-slot:loading><q-spinner-ios size="1em" /></template>
                     </q-btn>
 
@@ -195,12 +195,12 @@ const login = async () => {
 .lg-label--err { color: var(--q-negative); }
 .lg-err { margin: 4px 0 0 14px; font-size: 11.5px; color: var(--q-negative); }
 .lg-remember { color: #4C5C79; font-size: 13px; }
-.lg-btn { height: 46px; font-weight: 700; letter-spacing: .02em; margin-top: 2px; }
+.lg-btn { height: 44px; font-weight: 700; letter-spacing: .02em; margin-top: 2px; }
 .lg-alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #FCE8E6; border: 1px solid #F3C4BE; color: #A52E22; font-size: 12.5px; line-height: 1.45; }
 .lg-alert > .q-icon { flex: none; margin-top: 1px; }
 .lg-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #F2F6FD; border: 1px solid #DCE5F3; color: #4C5C79; font-size: 12px; line-height: 1.5; }
 .lg-note > .q-icon { flex: none; margin-top: 1px; color: var(--q-primary); }
-.lg-form :deep(.q-field--dense .q-field__control) { height: 46px; }
+.lg-form :deep(.q-field--dense .q-field__control) { height: 44px; }
 .lg-form :deep(.q-field--outlined .q-field__control:before) { border-color: #DCE4F0; }
 .lg-form :deep(.q-field__native::placeholder) { color: #8A96AD; opacity: 1; }
 @media (max-width: 599px) { .lg-page { padding: 0; align-items: stretch; } .lg-card { border-radius: 0; border: 0; box-shadow: none; margin: 0; } .lg-form { padding: 24px 20px 32px; } }

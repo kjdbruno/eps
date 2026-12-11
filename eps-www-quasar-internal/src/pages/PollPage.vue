@@ -171,7 +171,7 @@
                                 <div class="text-h6 text-capitalize">surveys</div>
                                 <div class="text-caption text-grey">{{ filteredPolls.length }} of {{ polls.length }}</div>
                             </div>
-                            <q-btn v-if="isSupervisor" unelevated rounded size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
+                            <q-btn no-caps v-if="isSupervisor" unelevated size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
                                 <q-tooltip>Start a new survey</q-tooltip>
                             </q-btn>
                         </div>
@@ -179,12 +179,12 @@
                             <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
                         </q-input>
                         <div v-if="attnFilter" class="q-mb-sm">
-                            <q-btn no-caps unelevated rounded size="sm" icon-right="bi-x" :label="ATTN_LABEL[attnFilter]" class="pp-chip pp-chip--active" @click="attnFilter = null" />
+                            <q-btn no-caps unelevated size="sm" icon-right="bi-x" :label="ATTN_LABEL[attnFilter]" class="pp-chip pp-chip--active" @click="attnFilter = null" />
                         </div>
                         <div class="row q-gutter-xs">
-                            <q-btn no-caps unelevated rounded size="sm" label="All" class="pp-chip" :class="statusFilter === 'all' ? 'pp-chip--active' : ''" @click="statusFilter = 'all'" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Open" class="pp-chip" :class="statusFilter === 'open' ? 'pp-chip--active' : ''" @click="statusFilter = 'open'" />
-                            <q-btn no-caps unelevated rounded size="sm" label="Closed" class="pp-chip" :class="statusFilter === 'closed' ? 'pp-chip--active' : ''" @click="statusFilter = 'closed'" />
+                            <q-btn no-caps unelevated size="sm" label="All" class="pp-chip" :class="statusFilter === 'all' ? 'pp-chip--active' : ''" @click="statusFilter = 'all'" />
+                            <q-btn no-caps unelevated size="sm" label="Open" class="pp-chip" :class="statusFilter === 'open' ? 'pp-chip--active' : ''" @click="statusFilter = 'open'" />
+                            <q-btn no-caps unelevated size="sm" label="Closed" class="pp-chip" :class="statusFilter === 'closed' ? 'pp-chip--active' : ''" @click="statusFilter = 'closed'" />
                         </div>
                     </div>
                     <q-separator />
@@ -276,9 +276,9 @@
                                 <div v-show="page === 'about'" class="rc-block">
                                     <div class="rc-block-title">about the survey</div>
                                     <div class="rc-cap" :class="{ 'rc-cap--bad': showErrors && !form.question.trim() }">{{ showErrors && !form.question.trim() ? 'a title is required' : 'title' }}</div>
-                                    <q-input v-model="form.question" outlined placeholder="What is this survey about?" :error="showErrors && !form.question.trim()" no-error-icon hide-bottom-space />
+                                    <q-input dense v-model="form.question" outlined placeholder="What is this survey about?" :error="showErrors && !form.question.trim()" no-error-icon hide-bottom-space />
                                     <div class="rc-cap q-mt-md">description (optional)</div>
-                                    <q-input v-model="form.description" type="textarea" outlined rows="6" hide-bottom-space placeholder="Say why you are asking, and what the answers will be used for..." />
+                                    <q-input dense v-model="form.description" type="textarea" outlined rows="6" hide-bottom-space placeholder="Say why you are asking, and what the answers will be used for..." />
                                     <div class="rc-field-foot"><span>The title, description and questions decide which office it is sent to.</span><span>{{ form.description.trim().length }}</span></div>
                                 </div>
 
@@ -290,21 +290,21 @@
                                         </div>
                                         <div class="sv-types">
                                             <q-btn
-                                                v-for="t in Q_TYPES" :key="t.value" no-caps unelevated rounded size="sm" :icon="t.icon" :label="t.label"
+                                                v-for="t in Q_TYPES" :key="t.value" no-caps unelevated size="sm" :icon="t.icon" :label="t.label"
                                                 class="pp-chip" :class="q.type === t.value ? 'pp-chip--active' : ''" @click="setType(q, t.value)"
                                             ><q-tooltip>{{ t.hint }}</q-tooltip></q-btn>
                                         </div>
 
                                         <div class="sv-q-body">
                                             <q-input v-if="q.type === 'short'" disable outlined dense placeholder="Short answer: one line of text" />
-                                            <q-input v-else-if="q.type === 'paragraph'" disable outlined type="textarea" rows="3" placeholder="Paragraph: a longer answer" />
+                                            <q-input dense v-else-if="q.type === 'paragraph'" disable outlined type="textarea" rows="3" placeholder="Paragraph: a longer answer" />
                                             <template v-else>
                                                 <div v-for="(o, oi) in q.options" :key="oi" class="sv-opt">
                                                     <q-icon :name="q.type === 'radio' ? 'bi-circle' : 'bi-square'" size="16px" class="sv-opt-ico" />
                                                     <q-input v-model="q.options[oi]" outlined dense class="col" :placeholder="`Choice ${oi + 1}`" hide-bottom-space />
                                                     <q-btn v-if="q.options.length > 2" flat round dense size="sm" icon="bi-x-lg" color="grey-7" @click="q.options.splice(oi, 1)"><q-tooltip>Remove the choice</q-tooltip></q-btn>
                                                 </div>
-                                                <q-btn flat no-caps rounded size="sm" color="primary" icon="bi-plus-circle" label="add a choice" :disable="q.options.length >= 20" @click="q.options.push('')" />
+                                                <q-btn flat no-caps size="sm" color="primary" icon="bi-plus-circle" label="add a choice" :disable="q.options.length >= 20" @click="q.options.push('')" />
                                             </template>
                                         </div>
 
@@ -322,7 +322,7 @@
 
                                     <div class="sv-add">
                                         <span class="sv-add-cap">add a question</span>
-                                        <q-btn v-for="t in Q_TYPES" :key="t.value" no-caps unelevated rounded size="sm" :icon="t.icon" :label="t.label" class="pp-chip" :disable="form.questions.length >= 50" @click="addQuestion(t.value)" />
+                                        <q-btn v-for="t in Q_TYPES" :key="t.value" no-caps unelevated size="sm" :icon="t.icon" :label="t.label" class="pp-chip" :disable="form.questions.length >= 50" @click="addQuestion(t.value)" />
                                     </div>
                                 </div>
                                 <div v-show="page === 'schedule'" class="rc-block">
@@ -330,7 +330,7 @@
                                     <div class="rc-cap">pick the last day it takes responses, or leave it open</div>
                                     <DateInput v-model="form.expiresAt" :options="futureDateOptions" clearable placeholder="No end date" style="max-width: 340px;" />
                                     <div class="row items-center q-mt-sm">
-                                        <q-btn flat no-caps rounded size="sm" color="primary" icon="bi-x-circle" label="no end date" :disable="!form.expiresAt" @click="form.expiresAt = ''" />
+                                        <q-btn flat no-caps size="sm" color="primary" icon="bi-x-circle" label="no end date" :disable="!form.expiresAt" @click="form.expiresAt = ''" />
                                         <span class="text-caption text-grey q-ml-sm">{{ form.expiresAt ? 'Closes after ' + moment(form.expiresAt, 'YYYY-MM-DD').format('MMMM DD, YYYY') : 'It stays open until a supervisor closes it.' }}</span>
                                     </div>
                                 </div>
@@ -345,7 +345,7 @@
                                                     <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                                                 </span>
                                                 <q-space />
-                                                <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="go(row.page)" />
+                                                <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
                                             </div>
                                         </div>
                                     </div>
@@ -380,7 +380,7 @@
                                             </div>
                                         </div>
                                         <div v-if="formError" class="rc-problems"><div><q-icon name="bi-exclamation-circle" size="14px" /> {{ formError }}</div></div>
-                                        <q-btn
+                                        <q-btn 
                                             no-caps unelevated color="primary" icon="bi-send" label="create survey"
                                             class="rc-send rc-reply-send" :disable="page !== 'review'" :loading="saving" @click="createPoll"
                                         >
@@ -546,7 +546,7 @@
                                                 <div class="sv-text-t">{{ a.text }}</div>
                                                 <div class="sv-text-m">{{ a.author }} &middot; {{ moment(a.createdAt).fromNow() }}</div>
                                             </div>
-                                            <q-btn v-if="q.answers.length > 5" flat no-caps rounded size="sm" color="primary" :label="expanded[q.id] ? 'show fewer' : 'show all ' + q.answers.length" @click="expanded[q.id] = !expanded[q.id]" />
+                                            <q-btn v-if="q.answers.length > 5" flat no-caps size="sm" color="primary" :label="expanded[q.id] ? 'show fewer' : 'show all ' + q.answers.length" @click="expanded[q.id] = !expanded[q.id]" />
                                         </div>
                                         <div v-else class="rc-empty rc-empty--sm"><q-icon name="bi-chat-left-text" size="28px" /><div class="rc-empty-t">No answers yet</div></div>
                                     </template>
@@ -616,7 +616,7 @@
                                     </div>
                                     <div class="row items-center q-gutter-xs q-mb-md">
                                         <q-btn
-                                            v-for="o in officeOptions" :key="o.value" no-caps unelevated rounded size="sm" :label="o.label"
+                                            v-for="o in officeOptions" :key="o.value" no-caps unelevated size="sm" :label="o.label"
                                             class="pp-chip" :class="selectedOfficeIds.includes(o.value) ? 'pp-chip--active' : ''" @click="toggleOffice(o.value)"
                                         >
                                             <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" :color="selectedOfficeIds.includes(o.value) ? 'white' : 'amber-8'" size="0.8em" class="q-ml-xs"><q-tooltip>AI-suggested</q-tooltip></q-icon>
@@ -678,12 +678,12 @@
                                                 <div class="text-body2 q-mb-md">{{ actionsHint }}</div>
                                             </template>
                                         </div>
-                                        <q-btn
+                                        <q-btn 
                                             v-if="manageType === 'assign'" no-caps unelevated color="primary" icon="bi-check2"
                                             :label="selectedOfficeIds.length ? `save assignment (${selectedOfficeIds.length})` : 'unassign'"
                                             class="rc-send rc-reply-send" :loading="reassignLoading" @click="submitReassign"
                                         />
-                                        <q-btn
+                                        <q-btn 
                                             v-else no-caps unelevated :color="statusAction === 'close' ? 'negative' : 'positive'" :icon="statusAction === 'close' ? 'bi-lock' : 'bi-unlock'"
                                             :label="statusAction === 'close' ? 'close survey' : 'reopen survey'" class="rc-send rc-reply-send" :loading="statusLoading" @click="toggleStatus(statusAction)"
                                         />
@@ -1521,7 +1521,7 @@ onMounted(() => {
     color: #4C5C79;
     min-height: 26px;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 .pp-period-btn--active {
     background: var(--q-primary);
@@ -1597,7 +1597,7 @@ onMounted(() => {
     flex-shrink: 0;
 }
 .pp-search :deep(.q-field__control) {
-    border-radius: 100px;
+    border-radius: 4px;
     background: #F6F9FC;
 }
 .pp-rail-list {

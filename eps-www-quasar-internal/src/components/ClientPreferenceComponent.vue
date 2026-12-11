@@ -38,7 +38,7 @@
                             <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: Math.min(100, summary.dailyCap ? Math.round(summary.sentToday / summary.dailyCap * 100) : 0) + '%', background: '#E0A100' }"></div></div>
                         </div>
                         <div v-if="run.stoppedBecause" class="cc-note"><q-icon name="bi-exclamation-triangle" size="16px" /><span>{{ run.stoppedBecause }}</span></div>
-                        <q-btn unelevated no-caps rounded color="primary" icon="bi-send" label="Send account details" class="q-mt-md" :disable="!summary.new && !summary.failed" @click="openSend" />
+                        <q-btn unelevated no-caps color="primary" icon="bi-send" label="Send account details" class="q-mt-md" :disable="!summary.new && !summary.failed" @click="openSend" />
                     </template>
                     <div class="ov-card-foot">Each client gets a new temporary password (lowercase letters and digits) in an email. At the first login they choose their own.</div>
                 </div>
@@ -93,7 +93,7 @@
                 <div class="rc-cap">the next clients that have not been sent their details</div>
                 <div class="row items-center q-gutter-sm">
                     <q-input v-model.number="batchSize" type="number" outlined dense style="width: 130px;" min="1" :max="maxBatch" hide-bottom-space />
-                    <q-btn v-for="n in QUICK" :key="n" no-caps unelevated rounded size="sm" :label="n === 'all' ? 'all of them' : n" class="rc-chipbtn" :class="{ 'rc-chipbtn--active': quickIs(n) }" @click="pickQuick(n)" />
+                    <q-btn v-for="n in QUICK" :key="n" no-caps unelevated size="sm" :label="n === 'all' ? 'all of them' : n" class="rc-chipbtn" :class="{ 'rc-chipbtn--active': quickIs(n) }" @click="pickQuick(n)" />
                 </div>
                 <div class="rc-field-foot"><span>Oldest accounts first. The ones whose last email failed are included.</span><span>up to {{ maxBatch }}</span></div>
                 <div class="cc-note"><q-icon name="bi-info-circle" size="16px" /><span>Each one is emailed their address and a new temporary password, and is asked to choose their own at the first login. They are marked verified: receiving the email is the proof. They go out one at a time, and you can leave the page.</span></div>
@@ -104,7 +104,7 @@
                 <div class="rc-cap" :class="{ 'rc-cap--bad': testError }">{{ testError || 'send a test email to an address of yours' }}</div>
                 <div class="row no-wrap q-gutter-sm">
                     <q-input v-model="testEmail" type="email" outlined dense placeholder="you@example.com" class="col" :error="!!testError" no-error-icon hide-bottom-space @keyup.enter="sendTest" />
-                    <q-btn unelevated no-caps rounded color="primary" icon="bi-envelope-check" label="Send test" :loading="testing" @click="sendTest" />
+                    <q-btn unelevated no-caps color="primary" icon="bi-envelope-check" label="Send test" :loading="testing" @click="sendTest" />
                 </div>
                 <div class="rc-field-foot"><span>The test has a made-up password and touches no account.</span></div>
             </div>

@@ -113,14 +113,14 @@
                     <div class="rc-block">
                         <div class="rc-block-title">what it is for</div>
                         <div class="rc-cap" :class="{ 'rc-cap--bad': errors.title.type }">{{ errors.title.type ? errors.title.message : 'title (the pill offices pick)' }}</div>
-                        <q-input v-model="form.title" outlined placeholder="e.g. Site inspection" :error="errors.title.type" no-error-icon hide-bottom-space maxlength="60" />
+                        <q-input dense v-model="form.title" outlined placeholder="e.g. Site inspection" :error="errors.title.type" no-error-icon hide-bottom-space maxlength="60" />
                         <div class="rc-field-foot"><span>A few words that say when to use it.</span><span>{{ form.title.trim().length }} / 60</span></div>
                     </div>
 
                     <div class="rc-block cc-fill">
                         <div class="rc-block-title">the message</div>
                         <div class="rc-cap" :class="{ 'rc-cap--bad': errors.message.type }">{{ errors.message.type ? errors.message.message : 'what the citizen reads' }}</div>
-                        <q-input
+                        <q-input dense
                             ref="messageInput" v-model="form.message" type="textarea" outlined hide-bottom-space class="cc-textarea" :error="errors.message.type" no-error-icon
                             placeholder="Write the reply as it should reach the citizen..."
                         />
@@ -150,7 +150,7 @@
                             <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
                         </span>
                         <q-space />
-                        <q-btn flat no-caps rounded size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
+                        <q-btn flat no-caps size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
                     </div>
                 </div>
             </div>
