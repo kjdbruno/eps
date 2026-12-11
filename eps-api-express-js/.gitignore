@@ -43,3 +43,6 @@ coverage/
 
 # Sequelize
 *.sqlite
+
+# Evidence photos and documents (private files, never commit)
+storage/

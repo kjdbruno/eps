@@ -101,6 +101,8 @@ if (only.includes('api') && flag('bundle')) {
     const to = path.join(out, 'api');
     const sharpVersion = JSON.parse(fs.readFileSync(path.join(apiDir, 'node_modules', 'sharp', 'package.json'), 'utf8')).version;
     run('npx', ['ncc', 'build', 'server.js', '-o', path.relative(apiDir, to), '-m', '-e', 'sharp'], apiDir);
+    // evidence photos are private data of the machine that makes the build: they must never travel in a release, whatever the bundler picked up
+    fs.rmSync(path.join(to, 'storage'), { recursive: true, force: true });
     fs.mkdirSync(path.join(to, 'public', 'uploads'), { recursive: true });
     fs.mkdirSync(path.join(to, 'logs'), { recursive: true });
     const avatar = path.join(apiDir, 'public', 'uploads', 'avatar.png');
@@ -112,7 +114,7 @@ if (only.includes('api') && flag('bundle')) {
     }, null, 2)}\n`);
     // what runs the build on the server: the static file server, the pm2 file, and the auto-start task for after a reboot
     for (const [from, name] of [[path.join(root, 'runtime', 'serve.js'), 'serve.js'], [path.join(root, 'runtime', 'ecosystem.config.js'), 'ecosystem.config.js'],
-        [path.join(root, 'pm2-boot.ps1'), 'pm2-boot.ps1'], [path.join(root, 'install-autostart.ps1'), 'install-autostart.ps1']]) fs.copyFileSync(from, path.join(out, name));
+        [path.join(root, 'runtime', 'harden-env.ps1'), 'harden-env.ps1'], [path.join(root, 'pm2-boot.ps1'), 'pm2-boot.ps1'], [path.join(root, 'install-autostart.ps1'), 'install-autostart.ps1']]) fs.copyFileSync(from, path.join(out, name));
     if (flag('install')) {
         step('Installing sharp next to the bundle');
         run('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], to);
@@ -120,7 +122,7 @@ if (only.includes('api') && flag('bundle')) {
 } else if (only.includes('api')) {
     step('Collecting the API');
     const to = path.join(out, 'api');
-    const skipTop = new Set(['node_modules', 'dist', 'logs', '.env', 'webpack.config.js']);
+    const skipTop = new Set(['node_modules', 'dist', 'logs', 'storage', '.env', 'webpack.config.js']);
     copyDir(apiDir, to, (src, entry) => {
         const rel = path.relative(apiDir, src).replace(/\\/g, '/');
         if (!rel.includes('/') && skipTop.has(entry.name)) return true;

@@ -32,8 +32,7 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
       type: DataTypes.STRING,
       allowNull: false
     },
-    // A base64 data URI (data:<mime>;base64,...) — images are resized/recompressed first, PDFs
-    // are passed through as-is. Same blob-in-DB convention as ComplaintFile.file.
+    // The key of the file in the private storage folder (a photo, resized, or a PDF as it was sent): same as ComplaintFile.file.
     file: {
       type: DataTypes.TEXT('long'),
       allowNull: false

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const multer = require('multer');
+const uploadFilter = require('../utils/uploadFilter');
 
 const storage = multer.memoryStorage();
 // Evidence photos are processed by sharp (see saveComplaintFiles in the controller), which only
@@ -9,16 +10,15 @@ const storage = multer.memoryStorage();
 // arbitrarily large or arbitrary-type files into memory (memoryStorage) unauthenticated.
 const upload = multer({
     storage,
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-        if (file.mimetype.startsWith('image/')) return cb(null, true);
-        cb(new Error('Only image files are allowed.'));
-    }
+    limits: uploadFilter.limits(),
+    fileFilter: uploadFilter.picturesOnly
 });
 
 const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
 const { validateForm } = require('../middlewares/ComplaintValidator');
-const { otpLimiter } = require('../middlewares/rateLimiter');
+const { otpLimiter, aiLimiter } = require('../middlewares/rateLimiter');
+const checkUploads = require('../middlewares/checkUploads');
+const microCache = require('../middlewares/microCache');
 
 module.exports = (ComplaintController) => {
 
@@ -31,35 +31,37 @@ module.exports = (ComplaintController) => {
     // Filing needs a verified account (POST /account below). The guest email-code filing (/otp/send, /otp/validate)
     // is closed: the kiosk and the mobile app no longer file for guests either.
     const accountRequired = (req, res) => res.status(403).json({ message: 'Sign in with a verified account to file feedback.' });
-    router.post('/otp/send', validateApiKey, accountRequired);
+    // 30 s of reuse per account for the dashboard figures (many queries each; a crowd opening the home page repeats them)
+const dashboardCache = require('../middlewares/userCache')(30);
+router.post('/otp/send', validateApiKey, accountRequired);
     router.post('/otp/validate', validateApiKey, accountRequired);
     router.get('/track/:referenceNo', validateApiKey, otpLimiter, ComplaintController.trackComplaint);
 
-    router.post('/account', verifyToken, upload.array('files', 5), ComplaintController.createAccountComplaint);
+    router.post('/account', verifyToken, upload.array('files', 5), checkUploads(), ComplaintController.createAccountComplaint);
     router.post('/claim', verifyToken, otpLimiter, ComplaintController.claimComplaint);
     // Super/admin filing a complaint on a citizen's behalf (walk-in/phone) — distinct from
     // createComplaint below, which assigns offices to a complaint that already exists.
-    router.post('/staff', verifyToken, requireRole('super', 'admin'), upload.array('files', 5), ComplaintController.createStaffComplaint);
+    router.post('/staff', verifyToken, requireRole('super', 'admin'), upload.array('files', 5), checkUploads(), ComplaintController.createStaffComplaint);
     // Editing a staff-filed complaint's content/citizen info/evidence — see editStaffComplaint's
     // own via==='staff' + not-finalized guard for why this can't touch a citizen-filed one.
-    router.patch('/:id/edit', verifyToken, requireRole('super', 'admin'), upload.array('files', 5), ComplaintController.editStaffComplaint);
+    router.patch('/:id/edit', verifyToken, requireRole('super', 'admin'), upload.array('files', 5), checkUploads(), ComplaintController.editStaffComplaint);
     router.post('/', verifyToken, requireRole('super', 'admin'), ComplaintController.createComplaint);
 
     router.get('/', verifyToken, ComplaintController.getAllComplaints);
     // Must come before /:id — otherwise Express would treat "analytics" as an :id. Open to every
     // staff role — getAnalytics itself scopes the data (whole system for super/admin, one
     // office for workstation).
-    router.get('/analytics', verifyToken, ComplaintController.getAnalytics);
-    router.post('/sentiments/read', verifyToken, requireRole('super', 'admin'), ComplaintController.readSentiments);
+    router.get('/analytics', verifyToken, dashboardCache, ComplaintController.getAnalytics);
+    router.post('/sentiments/read', verifyToken, requireRole('super', 'admin'), aiLimiter, ComplaintController.readSentiments);
     router.get('/sentiments/read', verifyToken, requireRole('super', 'admin'), ComplaintController.getSentimentRun);
     // Also before /:id, same reasoning — feeds the overview's "feedback locations" map. Open to
     // every staff role, scoped the same way getAnalytics is (own office only for workstation).
-    router.get('/locations', verifyToken, ComplaintController.getComplaintLocations);
+    router.get('/locations', verifyToken, dashboardCache, ComplaintController.getComplaintLocations);
     // The random current feedback shown to visitors who are not signed in (API key only). Before /:id.
-    router.get('/public/feed', validateApiKey, ComplaintController.publicFeed);
+    router.get('/public/feed', validateApiKey, microCache(15), ComplaintController.publicFeed);
     router.get('/:id', verifyToken, ComplaintController.getComplaintDetail);
     // Assignment is a super/admin-only module.
-    router.get('/:id/suggest-office', verifyToken, requireRole('super', 'admin'), ComplaintController.suggestOffice);
+    router.get('/:id/suggest-office', verifyToken, requireRole('super', 'admin'), aiLimiter, ComplaintController.suggestOffice);
     router.patch('/:id/office', verifyToken, requireRole('super', 'admin'), ComplaintController.reassignOffice);
     // The one-time 3-day extension: the office handling the feedback (or a super/admin) asks for it.
     router.post('/:id/extension', verifyToken, requireRole('workstation', 'super', 'admin'), ComplaintController.requestExtension);
@@ -70,7 +72,7 @@ module.exports = (ComplaintController) => {
     router.patch('/:id/status', verifyToken, requireRole('super', 'admin'), ComplaintController.updateStatus);
     // Advisory-only read, same audience as the status action it feeds (see
     // utils/completionSuggestion.js) — never changes anything itself.
-    router.get('/:id/completion-suggestion', verifyToken, requireRole('super', 'admin'), ComplaintController.getCompletionSuggestion);
+    router.get('/:id/completion-suggestion', verifyToken, requireRole('super', 'admin'), aiLimiter, ComplaintController.getCompletionSuggestion);
     // Super/admin — same audience as updateStatus/completion-suggestion above; reversing an
     // already-completed, citizen-notified finalization stays supervisor-only, just not narrower
     // than finalizing one in the first place.

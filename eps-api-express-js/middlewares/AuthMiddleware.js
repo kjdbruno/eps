@@ -1,5 +1,30 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { User } = require('../models');
+const authCache = require('../utils/authCache');
+
+// Tokens are signed and checked with HS256 only: a token that names another algorithm (or "none") is refused, whatever the library default.
+const JWT_VERIFY = { algorithms: ['HS256'] };
+
+// The account behind a token: id, role, whether it is active, when it was signed out, whether it must still choose a password.
+// Kept for a few seconds (utils/authCache.js; the User model clears it on any change), so a busy server does not read it for every request.
+const getAccount = async (id) => {
+    const known = authCache.get(id);
+    if (known) return known;
+    const user = await User.findByPk(id, { attributes: ['id', 'role', 'isActive', 'forceLogoutAt', 'mustChangePassword'], raw: true });
+    if (user) authCache.set(id, user);
+    return user;
+};
+exports.getAccount = getAccount;
+exports.JWT_VERIFY = JWT_VERIFY;
+
+// the account may still use this token: it exists, is active and was not signed out after the token was issued
+const sessionStillValid = (user, decoded) => {
+    if (!user || !user.isActive) return false;
+    if (user.forceLogoutAt && decoded.iat * 1000 < new Date(user.forceLogoutAt).getTime()) return false;
+    return true;
+};
+exports.sessionStillValid = sessionStillValid;
 
 // An account that has not yet chosen its own password (a seeded one: see User.mustChangePassword) may only choose it, sign
 // out, or check its session: every other request is refused with 428 until it does.
@@ -16,7 +41,7 @@ exports.verifyToken = (req, res, next) => {
         return res.status(403).json({ error: 'Token not properly formatted' });
     }
 
-    jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
+    jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY, async (err, decoded) => {
         if (err) {
             // Specific error messages for better debugging
             if (err.name === 'TokenExpiredError') {
@@ -33,7 +58,7 @@ exports.verifyToken = (req, res, next) => {
         // account, or a role change (e.g. workstation promoted to admin, or demoted), takes effect
         // on the very next request instead of waiting for the old token to expire.
         try {
-            const user = await User.findByPk(decoded.id, { attributes: ['id', 'role', 'isActive', 'forceLogoutAt', 'mustChangePassword'] });
+            const user = await getAccount(decoded.id);
             if (!user || !user.isActive) {
                 return res.status(401).json({ error: 'Account disabled', message: 'This account is no longer active. Please log in again.' });
             }
@@ -71,10 +96,16 @@ exports.softAuth = (req, res, next) => {
     const token = authHeader ? authHeader.split(' ')[1] : null;
     if (!token) return next();
 
-    jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY, async (err, decoded) => {
         if (!err && decoded) {
-            req.userId = decoded.id;
-            req.role = decoded.role;
+            // a disabled or signed-out account is a guest here too, not still itself
+            try {
+                const user = await getAccount(decoded.id);
+                if (sessionStillValid(user, decoded)) {
+                    req.userId = user.id;
+                    req.role = user.role;
+                }
+            } catch (e) { /* treated as a guest */ }
         }
         next();
     });
@@ -94,8 +125,10 @@ exports.validateApiKey = (req, res, next) => {
     if (!apiKey) {
         return res.status(403).json({ error: 'API key is missing' });
     }
-    const key = apiKey.replace(/^"(.*)"$/, '$1');
-    if (key !== process.env.API_KEY) {
+    const key = String(apiKey).replace(/^"(.*)"$/, '$1');
+    // compared in constant time, so the time it takes says nothing about how much of a guess was right
+    const a = Buffer.from(key), b = Buffer.from(String(process.env.API_KEY || ''));
+    if (!b.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
         return res.status(401).json({ error: 'Invalid API key' });
     }
     next();

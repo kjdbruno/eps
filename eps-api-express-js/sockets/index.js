@@ -1,6 +1,7 @@
 const { Sequelize } = require('sequelize');
 const jwt = require('jsonwebtoken'); // Need jwt for socket auth
 const { User, Staff, UserLog, Office, Notification } = require("../models");
+const { getAccount, sessionStillValid, JWT_VERIFY } = require('../middlewares/AuthMiddleware');
 const { addUserSocket, removeSocket, getUserSocketIds } = require('../utils/connectedUsers');
 
 const onlineUsers = {};
@@ -19,24 +20,31 @@ const socketExpirationTimers = new Map();
 // session" slipping back in rather than staying logged out. Shared here so both handlers enforce
 // the exact same rule verifyToken does.
 const isAccountStillValid = async (decoded) => {
-    const user = await User.findByPk(decoded.id, { attributes: ['id', 'isActive', 'forceLogoutAt'] });
-    if (!user || !user.isActive) return false;
-    if (user.forceLogoutAt && decoded.iat * 1000 < new Date(user.forceLogoutAt).getTime()) return false;
-    return true;
+    try {
+        return sessionStillValid(await getAccount(decoded.id), decoded);
+    } catch (e) {
+        return false;
+    }
 };
+
+// Only these roles are staff: they are the ones that see who is online (the 'loadLogs' list). A citizen's socket joins no room.
+const STAFF_ROLES = ['super', 'admin', 'workstation', 'monitoring'];
+
+// Printing every connection and timer to the console costs time on a busy server and fills the logs; SOCKET_DEBUG=true turns it back on.
+const debug = process.env.SOCKET_DEBUG === 'true' ? console.log.bind(console) : () => {};
 
 module.exports = function (io) {
 
     io.on('connection', (socket) => {
 
-        console.log(`Socket ${socket} connected`);
+        debug(`Socket ${socket.id} connected`);
 
         // Function to clear existing timer for a socket
         const clearSocketTimer = (socketId) => {
             if (socketExpirationTimers.has(socketId)) {
                 clearTimeout(socketExpirationTimers.get(socketId));
                 socketExpirationTimers.delete(socketId);
-                console.log(`Cleared expiration timer for socket ${socketId}`);
+                debug(`Cleared expiration timer for socket ${socketId}`);
             }
         };
 
@@ -44,14 +52,14 @@ module.exports = function (io) {
         socket.on('authenticate', (data) => {
             clearSocketTimer(socket.id); // Clear any previous timer if re-authenticating
 
-            const token = data.token;
-            if (!token) {
+            const token = data && data.token;
+            if (!token || typeof token !== 'string') {
                 socket.emit('auth_error', { message: 'No token provided' });
                 socket.emit('force_logout', { reason: 'no_token_provided' }); // Force logout if no token
                 return;
             }
 
-            jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
+            jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY, async (err, decoded) => {
                 if (err) {
                     console.error('Socket authentication failed for', socket.id, ':', err.message);
                     socket.emit('auth_error', { message: 'Invalid or expired token', error: err.name });
@@ -60,7 +68,7 @@ module.exports = function (io) {
                 }
 
                 if (!(await isAccountStillValid(decoded))) {
-                    console.log(`Socket ${socket.id} presented a revoked session for user ${decoded.id} — rejecting.`);
+                    debug(`Socket ${socket.id} presented a revoked session for user ${decoded.id} — rejecting.`);
                     socket.emit('auth_error', { message: 'Session no longer valid' });
                     socket.emit('force_logout', { reason: 'session_revoked' });
                     return;
@@ -68,10 +76,13 @@ module.exports = function (io) {
 
                 const userId = decoded.id;
                 socket.userId = userId; // Attach userId to the socket
+                socket.role = decoded.role;
+                // the staff list of who is online goes only to signed-in staff, never to a stranger who merely connected
+                if (STAFF_ROLES.includes(decoded.role)) socket.join('staff');
 
                 // Add socket to connected users
                 addUserSocket(userId, socket.id);
-                console.log(`Socket ${socket.id} authenticated as user ${userId}. Total sockets for user ${userId}: ${getUserSocketIds(userId).length}`);
+                debug(`Socket ${socket.id} authenticated as user ${userId}. Total sockets for user ${userId}: ${getUserSocketIds(userId).length}`);
 
                 // UserLog.isOnline/socketId used to only ever get CLEARED (see 'disconnect' below)
                 // — nothing ever set them true on a successful connect, so emitLoggedUsers()'s
@@ -117,16 +128,23 @@ module.exports = function (io) {
                 // Set a timer for token expiration
                 const expiresInSeconds = decoded.exp - (Date.now() / 1000); // Calculate remaining time in seconds
                 if (expiresInSeconds > 0) {
-                    const timer = setTimeout(() => {
-                        console.log(`Socket ${socket.id} (user ${userId}) token expired. Forcing logout.`);
-                        socket.emit('force_logout', { reason: 'token_expired' });
-                        // Optionally, you might want to disconnect the socket from the server side too:
-                        // socket.disconnect(true);
-                    }, expiresInSeconds * 1000); // Convert to milliseconds
-                    socketExpirationTimers.set(socket.id, timer);
-                    console.log(`Set expiration timer for socket ${socket.id} to ${expiresInSeconds} seconds.`);
+                    // setTimeout cannot wait longer than 2^31-1 ms (about 24.8 days): a longer delay (a 30-day "remember me" token) is
+                    // silently turned into 1 ms, which signed the person out the moment their socket connected. So wait in
+                    // steps of at most that long and check again until the token really has run out.
+                    const MAX_WAIT_MS = 2147483647;
+                    const arm = () => {
+                        const remainingMs = (decoded.exp * 1000) - Date.now();
+                        const timer = setTimeout(() => {
+                            if ((decoded.exp * 1000) - Date.now() > 1000) return arm();
+                            debug(`Socket ${socket.id} (user ${userId}) token expired. Forcing logout.`);
+                            socket.emit('force_logout', { reason: 'token_expired' });
+                        }, Math.max(1, Math.min(remainingMs, MAX_WAIT_MS)));
+                        socketExpirationTimers.set(socket.id, timer);
+                    };
+                    arm();
+                    debug(`Set expiration timer for socket ${socket.id} to ${expiresInSeconds} seconds.`);
                 } else {
-                    console.log(`Token for socket ${socket.id} (user ${userId}) already expired on authentication.`);
+                    debug(`Token for socket ${socket.id} (user ${userId}) already expired on authentication.`);
                     socket.emit('force_logout', { reason: 'token_already_expired' });
                 }
             });
@@ -134,14 +152,14 @@ module.exports = function (io) {
 
         //on register socket
         socket.on('register', async (data ) => {
-            const token = data.token;
-            if (!token) {
+            const token = data && data.token;
+            if (!token || typeof token !== 'string') {
                 socket.emit('auth_error', { message: 'No token provided' });
                 socket.emit('force_logout', { reason: 'no_token_provided' }); // Force logout if no token
                 return;
             }
 
-            jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
+            jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY, async (err, decoded) => {
                 if (err) {
                     console.error('Socket authentication failed for', socket.id, ':', err.message);
                     socket.emit('auth_error', { message: 'Invalid or expired token', error: err.name });
@@ -150,14 +168,17 @@ module.exports = function (io) {
                 }
 
                 if (!(await isAccountStillValid(decoded))) {
-                    console.log(`Socket ${socket.id} presented a revoked session for user ${decoded.id} — rejecting.`);
+                    debug(`Socket ${socket.id} presented a revoked session for user ${decoded.id} — rejecting.`);
                     socket.emit('auth_error', { message: 'Session no longer valid' });
                     socket.emit('force_logout', { reason: 'session_revoked' });
                     return;
                 }
 
                 const userId = decoded.id;
-                console.log(`Socket ${socket.id} registered for user ${userId}`);
+                debug(`Socket ${socket.id} registered for user ${userId}`);
+                socket.userId = userId;
+                socket.role = decoded.role;
+                if (STAFF_ROLES.includes(decoded.role)) socket.join('staff');
 
                 //Emit logged users
                 emitLoggedUsers();
@@ -170,15 +191,19 @@ module.exports = function (io) {
         //disconnect socket
         socket.on('disconnect', async () => {
 
-            console.log(`Socket disconnected: ${socket.id}`);
+            debug(`Socket disconnected: ${socket.id}`);
 
             removeSocket(socket.id); // stop targeting this socket for future notification pushes
             clearSocketTimer(socket.id);
 
-            const log = await UserLog.findOne({ where: { socketId: socket.id } });
-            if (log) {
-                await log.update({ isOnline: false, socketId: null });
-                emitLoggedUsers();
+            try {
+                const log = await UserLog.findOne({ where: { socketId: socket.id } });
+                if (log) {
+                    await log.update({ isOnline: false, socketId: null });
+                    emitLoggedUsers();
+                }
+            } catch (error) {
+                console.error(`Failed to mark socket ${socket.id} offline:`, error);
             }
 
             for (const [uid, sid] of Object.entries(onlineUsers)) {
@@ -187,43 +212,48 @@ module.exports = function (io) {
 
         });
 
-        socket.on('readNotification', async ({ id }) => {
-            await Notification.update(
-                { 
-                    isRead: true 
-                },
-                { 
-                    where: { 
-                        receiverId: id 
-                    } 
-                }
-            );
-            emitNotifications(id);
+        // Only the signed-in account's OWN notifications: the id used to come from the message itself, so any connected
+        // socket could mark somebody else's notifications as read.
+        socket.on('readNotification', async () => {
+            if (!socket.userId) return;
+            try {
+                await Notification.update({ isRead: true }, { where: { receiverId: socket.userId } });
+                emitNotifications(socket.userId);
+            } catch (error) {
+                console.error(`Failed to mark notifications read for user ${socket.userId}:`, error);
+            }
         });
 
     });
 
-    async function emitLoggedUsers() {
-        const users = await UserLog.findAll({
-            where: { 
-                isOnline: true 
-            },
-            include: {
-                model: User,
-                as: 'user',
-                attributes: { exclude: ['password'] },
-                include: {
-                    model: Staff,
-                    as: 'staff',
+    // Everybody who opens or closes a screen would make the server read the whole online list and send it to every staff screen:
+    // with a morning rush of sign-ins that is hundreds of identical queries. The list is built at most once every 2 seconds,
+    // and only goes to the signed-in staff room (never to an unauthenticated socket).
+    let loggedUsersTimer = null;
+    function emitLoggedUsers() {
+        if (loggedUsersTimer) return;
+        loggedUsersTimer = setTimeout(async () => {
+            loggedUsersTimer = null;
+            try {
+                const users = await UserLog.findAll({
+                    where: { isOnline: true },
                     include: {
-                        model: Office,
-                        as: 'office'
+                        model: User,
+                        as: 'user',
+                        attributes: { exclude: ['password', 'forceLogoutAt', 'mustChangePassword'] },
+                        include: {
+                            model: Staff,
+                            as: 'staff',
+                            include: { model: Office, as: 'office' }
+                        }
                     }
-                }
+                });
+                io.to('staff').emit('loadLogs', users);
+            } catch (error) {
+                console.error('Failed to send the online list:', error);
             }
-        });
-        io.emit('loadLogs', users);
-    };
+        }, 2000);
+    }
 
     // Pushes ONLY to receiverId's own connected socket(s) — NOT a global io.emit(), which used to
     // hand every other connected staff member this same receiver's notification count/list on
@@ -243,7 +273,8 @@ module.exports = function (io) {
             },
             order: [
                 ['createdAt', 'DESC'] // 'DESC' for latest first (descending order)
-            ]
+            ],
+            limit: 100 // the bell shows the newest ones; the count above is the real total
         });
 
         getUserSocketIds(receiverId).forEach(socketId => {

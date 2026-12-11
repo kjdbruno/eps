@@ -26,6 +26,9 @@ const errorHandler = (err, req, res, next) => {
     if (err && err.type === 'entity.too.large') return res.status(413).json({ message: 'That is too large to send.' });
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ message: 'That request could not be read.' });
     if (err && (err.code === 'LIMIT_FILE_SIZE')) return res.status(413).json({ message: 'That file is too large.' });
+    // a refused upload (wrong type, too many files): the visitor is told why, in a sentence we wrote
+    if (err && err.name === 'MulterError') return res.status(400).json({ message: 'Those files could not be accepted (up to 5 files, 5 MB each).' });
+    if (err && err.expose && err.status && err.status < 500) return res.status(err.status).json({ message: err.message });
     console.error(`Unhandled error on ${req.method} ${req.originalUrl}:`, err);
     return res.status(err && err.status && err.status < 500 ? err.status : 500).json({ message: isProd ? GENERIC : (err && err.message) || GENERIC });
 };

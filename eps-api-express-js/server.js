@@ -8,10 +8,17 @@ const cors = require('cors');
 const helmet = require('helmet');
 const http = require('http');
 const socketIo = require('socket.io');
-const { Sequelize } = require('sequelize');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const app = express();
 const server = http.createServer(app);
+
+// A connection that sends its request slowly, or never finishes it, would hold a slot for ever (the "slowloris" way of tying a server up).
+// Node's defaults are generous; these close such connections. keepAliveTimeout stays above a reverse proxy's own (nginx: 60 s).
+server.headersTimeout = 20 * 1000;
+server.requestTimeout = 120 * 1000; // the longest legitimate request is a photo upload or a report PDF
+server.keepAliveTimeout = 65 * 1000;
+app.disable('x-powered-by');
 
 // Behind a reverse proxy (nginx, IIS...) every request would look as if it came from the proxy, so the rate limits (sign-in, codes)
 // would count all visitors together. TRUST_PROXY is how many proxies sit in front of this server (1 is usual); with it set, the
@@ -46,6 +53,8 @@ if (!corsOrigins) {
 const io = socketIo(server, {
   pingInterval: 25000,
   pingTimeout: 5000,
+  serveClient: false, // the apps bundle their own client: do not also serve the library
+  maxHttpBufferSize: 1e5, // a message here is a token or a few ids: 100 KB is plenty, and a bigger one is refused
     cors: corsOrigins
       ? { origin: corsOrigins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'], credentials: true }
       : { origin: '*', methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }
@@ -70,31 +79,40 @@ app.use(cors(corsOrigins
 ));
 // answers are sent compressed (the lists and reports are large JSON)
 app.use(compression());
+// What the API answers is about people (feedback, accounts, names): a browser or a proxy in between must never keep a copy of it.
+// The public pictures under /uploads are the exception and set their own cache (below).
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+// Flood guard for the whole API, per visitor address: far above what a person (or a whole office behind one address) does, so only
+// a script ever meets it. The sign-in, code and registration routes have their own, much stricter, limits.
+app.use('/api', rateLimit({
+  windowMs: 60 * 1000,
+  limit: parseInt(process.env.RATE_LIMIT_PER_MINUTE || '1500', 10),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Please slow down and try again in a moment.' },
+}));
 // a 5xx never tells a visitor what the database said (production only, see middlewares/serverErrors.js)
 app.use(maskServerErrors);
-// Photos and files are uploaded as multipart (limited per file in the routes), so a JSON body has no reason to be big: 50 MB let
-// anybody tie the server up with one request. The report PDF export is the largest one that is sent as JSON.
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
+// Photos and files are uploaded as multipart (limited per file in the routes), so a JSON body has no reason to be big. Only the
+// report PDF export sends a real document as JSON (every row of the report on screen): it alone may be larger, and it is declared
+// before the general reader so that the general one only ever sees what is left.
+app.use('/api/report/export-pdf', express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
-// Initialize Sequelize
-const sequelize = new Sequelize(process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASS, {
-  host: process.env.DB_HOST,
-  dialect: process.env.DB_DIALECT,
-  dialectModule: require('mysql2'), // named here so a bundler (ncc) sees the driver; Sequelize would only load it by name at run time
-  logging: false
-});
-
+// The one database connection pool is the one the models use (models/index.js, sized by config/config.js): this used to open a second
+// pool of its own just to say "connected".
+const { sequelize } = require('./models');
 sequelize.authenticate()
   .then(() => {
     console.log('✅ Database connected successfully');
+    // evidence that is still stored inside the database is moved into the private storage folder (in the background)
+    require('./utils/legacyFileMigration').run().catch((error) => console.error('[files] migration stopped:', error));
   })
-  .catch(err => {
-    console.error('❌ Database connection error:', err);
-  })
-  .finally(() => {
-    console.log('🔄 Sequelize authentication attempt completed');
-  });
+  .catch(err => console.error('❌ Database connection error:', err));
 
 // Routes
 const AuthRoutes = require('./routes/AuthRoutes');
@@ -118,6 +136,9 @@ app.use('/api/notification', require('./routes/NotificationRoutes'))
 app.use('/api/device-token', require('./routes/DeviceTokenRoutes'))
 
 // avatars: cached for a week by the browser, never a directory listing or a hidden file
+// evidence files: opened only through a signed, expiring link made for somebody who may see the feedback (utils/fileStore.js)
+app.use('/api/file', require('./routes/FileRoutes'));
+
 app.use('/uploads', express.static(path.join(__dirname, 'public/uploads'), { maxAge: '7d', index: false, dotfiles: 'deny' }));
 
 const ComplaintRoutes = require('./routes/ComplaintRoutes');
@@ -213,6 +234,25 @@ app.use(errorHandler);
 // app.get("/*", (req, res) => {
 //   res.sendFile(path.join(feedbackPath, "index.html"));
 // });
+
+// One request that fails in a way nobody caught must not take every other user's session down with it: it is logged, and the
+// server keeps serving. (pm2 still restarts the process if it ever does exit.)
+process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason));
+process.on('uncaughtException', (error) => console.error('Uncaught exception:', error));
+
+// A restart (pm2 reload, a deploy) lets the requests being answered finish, closes the database pool, then exits.
+let stopping = false;
+const shutdown = (signal) => {
+  if (stopping) return;
+  stopping = true;
+  console.log(`${signal} received: closing down.`);
+  const force = setTimeout(() => process.exit(0), 10000);
+  force.unref();
+  io.close();
+  server.close(() => sequelize.close().finally(() => process.exit(0)));
+};
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 // Start server
 server.listen(process.env.PORT, () => {

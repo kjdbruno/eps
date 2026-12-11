@@ -29,10 +29,13 @@ exports.getOfficeProfile = async (req, res) => {
 
 exports.getOffice = async (req, res) => {
     try {
+        // public (the kiosk's office list): only what a visitor needs to pick an office, not the office's email or its mandate text
         const offices = await Office.findAll({
             where: {
                 isActive: true
-            }
+            },
+            attributes: ['id', 'name', 'alias'],
+            order: [['name', 'ASC']]
         });
         res.json(offices);
     } catch (error) {

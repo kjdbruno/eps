@@ -1,4 +1,5 @@
 const { body, validationResult } = require("express-validator");
+const { strongPassword } = require("../utils/passwordPolicy");
 
 // This admin panel only ever creates/edits STAFF accounts (workstation/admin/super/monitoring) —
 // citizen accounts are created through the public complaint/feedback flows instead, never here.
@@ -36,7 +37,7 @@ exports.validateForm = (isCreate = true) => [
     body("password")
         .trim()
         .if((value) => !!value)
-        .isLength({ min: 8 }).withMessage("Password must be at least 8 characters"),
+        .custom(strongPassword),
     // A Philippine mobile number: 09XXXXXXXXX, or +639XXXXXXXXX / 639XXXXXXXXX (kept as 09XXXXXXXXX, see normalizePhone). Needed
     // to create an account; an older account without one can still be edited, but one that is typed has to be valid.
     body("phoneNo")

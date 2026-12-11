@@ -1,9 +1,9 @@
-const { Op } = require('sequelize');
+const { Op, QueryTypes } = require('sequelize');
 const moment = require('moment');
 const fs = require('fs');
 const path = require('path');
 const pug = require('pug');
-const puppeteer = require('puppeteer');
+const { renderPdf } = require('../utils/pdfRenderer');
 const { ComplaintOffice, Office, Complaint, ComplaintDetail, Citizen, Staff, User, Response, ResponseRating, ComplaintHistory, KioskRating, ActivityLog, Discussion, DiscussionComment, Poll, PollVote } = require('../models');
 const { resolvePeriodRange } = require('../utils/periodRange');
 const { askLLM, hasLLM } = require('../utils/llm');
@@ -24,9 +24,53 @@ const SQD_LABELS = [
     'Got what was needed'
 ];
 
+// Dates go to a raw SQL query as UTC text. (Sequelize formats a Date given to a raw query in the SERVER's local time, while the database
+// stores UTC: a year's bounds would then be shifted by the server's offset, 8 hours here, and rows near New Year counted in the wrong year.)
+const utc = (date) => (date ? date.toISOString().slice(0, 23).replace('T', ' ') : null);
+
 const yearRange = (year) => year
     ? { since: moment(`${year}-01-01`).startOf('year').toDate(), until: moment(`${year}-12-31`).endOf('year').toDate() }
     : null;
+
+// One row per office with everything both response reports need, counted by the DATABASE (GROUP BY) instead of reading every
+// assignment into memory and looping over it: at 100,000+ assignments the old way took seconds and a lot of memory.
+//   year       only assignments made in that (server-local) year; officeId: only that office
+// Hours are measured assignment -> received / completed (see getResponseTimeReport); "overdue" is a completion after the complaint's own
+// resolution deadline; "approval lag" is how long after the office finished the supervisor closed the whole complaint (never negative).
+const assignmentStats = async ({ year = null, officeId = null } = {}) => {
+    const range = yearRange(year);
+    const done = "(co.status = 'completed' AND co.completedAt IS NOT NULL)";
+    const rows = await ComplaintOffice.sequelize.query(`
+        SELECT co.officeId AS officeId,
+               COUNT(*) AS totalAssigned,
+               SUM(co.assignedBy = 'ai') AS aiAssignedCount,
+               SUM(co.assignedBy = 'admin') AS adminAssignedCount,
+               SUM(co.receivedAt IS NOT NULL) AS totalReceived,
+               AVG(CASE WHEN co.receivedAt IS NOT NULL THEN TIMESTAMPDIFF(SECOND, co.createdAt, co.receivedAt) END) / 3600 AS avgAckHours,
+               SUM(${done}) AS totalCompleted,
+               AVG(CASE WHEN ${done} THEN TIMESTAMPDIFF(SECOND, co.createdAt, co.completedAt) END) / 3600 AS avgResHours,
+               SUM(${done} AND c.resolutionDeadline IS NOT NULL AND co.completedAt > c.resolutionDeadline) AS overdueCount,
+               AVG(CASE WHEN ${done} AND c.status = 'completed' AND c.completedAt IS NOT NULL AND c.completedAt >= co.completedAt
+                        THEN TIMESTAMPDIFF(SECOND, co.completedAt, c.completedAt) END) / 3600 AS avgLagHours
+        FROM complaintoffices co
+        LEFT JOIN complaints c ON c.id = co.complaintId
+        WHERE co.isActive = 1
+          ${officeId ? 'AND co.officeId = :officeId' : ''}
+          ${range ? 'AND co.createdAt >= :since AND co.createdAt <= :until' : ''}
+        GROUP BY co.officeId`, {
+        replacements: { officeId, since: range && utc(range.since), until: range && utc(range.until) },
+        type: QueryTypes.SELECT,
+    });
+    const byOffice = new Map();
+    rows.forEach((r) => byOffice.set(r.officeId, {
+        totalAssigned: Number(r.totalAssigned), aiAssignedCount: Number(r.aiAssignedCount), adminAssignedCount: Number(r.adminAssignedCount),
+        totalReceived: Number(r.totalReceived), totalCompleted: Number(r.totalCompleted), overdueCount: Number(r.overdueCount),
+        avgAckHours: r.avgAckHours === null ? null : Number(r.avgAckHours),
+        avgResHours: r.avgResHours === null ? null : Number(r.avgResHours),
+        avgLagHours: r.avgLagHours === null ? null : Number(r.avgLagHours),
+    }));
+    return byOffice;
+};
 
 // Response time is measured per office, not per complaint, because a single complaint can be
 // routed to several offices at different moments — each office's own clock starts when THAT
@@ -49,81 +93,26 @@ exports.getResponseTimeReport = async (req, res) => {
     const year = req.query.year ? parseInt(req.query.year) : null;
 
     try {
-        const where = { isActive: true };
-        if (officeId) where.officeId = officeId;
+        const [stats, offices] = await Promise.all([
+            assignmentStats({ year, officeId }),
+            Office.findAll({ attributes: ['id', 'name', 'alias'], where: officeId ? { id: officeId } : {}, raw: true }),
+        ]);
 
-        const assignments = await ComplaintOffice.findAll({
-            where,
-            include: [
-                { model: Office, as: 'office', attributes: ['id', 'name', 'alias'] },
-                { model: Complaint, as: 'complaint', attributes: ['id', 'resolutionDeadline'] }
-            ]
-        });
-
-        const filtered = year
-            ? assignments.filter(a => moment(a.createdAt).year() === year)
-            : assignments;
-
-        const byOffice = {};
-
-        for (const assignment of filtered) {
-            const office = assignment.office;
-            if (!office) continue;
-
-            if (!byOffice[office.id]) {
-                byOffice[office.id] = {
-                    officeId: office.id,
-                    officeName: office.name,
-                    officeAlias: office.alias,
-                    totalAssigned: 0,
-                    totalReceived: 0,
-                    totalCompleted: 0,
-                    overdueCount: 0,
-                    acknowledgmentHoursSum: 0,
-                    acknowledgmentSamples: 0,
-                    resolutionHoursSum: 0,
-                    resolutionSamples: 0,
-                };
-            }
-
-            const bucket = byOffice[office.id];
-            bucket.totalAssigned += 1;
-
-            const assignedAt = moment(assignment.createdAt);
-
-            if (assignment.receivedAt) {
-                bucket.totalReceived += 1;
-                bucket.acknowledgmentHoursSum += moment(assignment.receivedAt).diff(assignedAt, 'hours', true);
-                bucket.acknowledgmentSamples += 1;
-            }
-
-            if (assignment.status === 'completed' && assignment.completedAt) {
-                bucket.totalCompleted += 1;
-                const resolutionHours = moment(assignment.completedAt).diff(assignedAt, 'hours', true);
-                bucket.resolutionHoursSum += resolutionHours;
-                bucket.resolutionSamples += 1;
-
-                // Judged against the complaint's own ARTA/EODB deadline — the one standard every
-                // office is held to, not a figure each office would otherwise set for itself.
-                const deadline = assignment.complaint?.resolutionDeadline;
-                if (deadline && moment(assignment.completedAt).isAfter(moment(deadline))) {
-                    bucket.overdueCount += 1;
-                }
-            }
-        }
-
-        const data = Object.values(byOffice).map(bucket => ({
-            officeId: bucket.officeId,
-            officeName: bucket.officeName,
-            officeAlias: bucket.officeAlias,
-            totalAssigned: bucket.totalAssigned,
-            totalReceived: bucket.totalReceived,
-            totalCompleted: bucket.totalCompleted,
-            avgAcknowledgmentHours: bucket.acknowledgmentSamples ? +(bucket.acknowledgmentHoursSum / bucket.acknowledgmentSamples).toFixed(2) : null,
-            avgResolutionHours: bucket.resolutionSamples ? +(bucket.resolutionHoursSum / bucket.resolutionSamples).toFixed(2) : null,
-            overdueCount: bucket.overdueCount,
-            overdueRate: bucket.totalCompleted ? +((bucket.overdueCount / bucket.totalCompleted) * 100).toFixed(2) : null
-        })).sort((a, b) => (a.officeName || '').localeCompare(b.officeName || ''));
+        const data = offices.filter(o => stats.has(o.id)).map((o) => {
+            const b = stats.get(o.id);
+            return {
+                officeId: o.id,
+                officeName: o.name,
+                officeAlias: o.alias,
+                totalAssigned: b.totalAssigned,
+                totalReceived: b.totalReceived,
+                totalCompleted: b.totalCompleted,
+                avgAcknowledgmentHours: b.avgAckHours === null ? null : +b.avgAckHours.toFixed(2),
+                avgResolutionHours: b.avgResHours === null ? null : +b.avgResHours.toFixed(2),
+                overdueCount: b.overdueCount,
+                overdueRate: b.totalCompleted ? +((b.overdueCount / b.totalCompleted) * 100).toFixed(2) : null
+            };
+        }).sort((a, b) => (a.officeName || '').localeCompare(b.officeName || ''));
 
         return res.json({ data });
     } catch (error) {
@@ -150,19 +139,31 @@ const buildResponseOfficeMap = async () => {
 
 // Per-office complaint satisfaction (1-5 stars, from ResponseRating) for a given year window.
 const getComplaintSatisfactionByOffice = async (year) => {
-    const officeByResponseId = await buildResponseOfficeMap();
+    // the rating -> response -> the responding staff member's own office, summed by the database (was: every response and rating read into memory)
     const range = yearRange(year);
-    const where = range ? { createdAt: { [Op.gte]: range.since, [Op.lte]: range.until } } : {};
-    const ratings = await ResponseRating.findAll({ where, attributes: ['responseId', 'rate'], raw: true });
-
+    const rows = await Response.sequelize.query(`
+        SELECT s.officeId AS officeId, SUM(rr.rate) AS total, COUNT(*) AS n
+        FROM responseratings rr
+        JOIN responses r ON r.id = rr.responseId
+        JOIN staffs s ON s.userId = r.userId
+        ${range ? 'WHERE rr.createdAt >= :since AND rr.createdAt <= :until' : ''}
+        GROUP BY s.officeId`, { replacements: { since: range && utc(range.since), until: range && utc(range.until) }, type: QueryTypes.SELECT });
     const byOffice = {};
-    ratings.forEach(r => {
-        const officeId = officeByResponseId.get(r.responseId);
-        if (!officeId) return;
-        if (!byOffice[officeId]) byOffice[officeId] = { sum: 0, count: 0 };
-        byOffice[officeId].sum += r.rate;
-        byOffice[officeId].count += 1;
-    });
+    rows.forEach(r => { byOffice[r.officeId] = { sum: Number(r.total), count: Number(r.n) }; });
+    return byOffice;
+};
+
+// The same per-office satisfaction, as one AVG per office computed by the database instead of every kiosk rating being read here.
+const getFeedbackSatisfactionByOffice = async (year) => {
+    const range = yearRange(year);
+    const sum = SQD_KEYS.map(k => `COALESCE(${k}, 0)`).join(' + ');
+    const rows = await KioskRating.sequelize.query(`
+        SELECT officeId, AVG((${sum}) / ${SQD_KEYS.length} / 5 * 100) AS pct, COUNT(*) AS n
+        FROM kioskratings
+        WHERE isActive = 1 ${range ? 'AND date >= :since AND date <= :until' : ''}
+        GROUP BY officeId`, { replacements: { since: range && utc(range.since), until: range && utc(range.until) }, type: QueryTypes.SELECT });
+    const byOffice = {};
+    rows.forEach(r => { byOffice[r.officeId] = { avg: Number(r.pct), count: Number(r.n) }; });
     return byOffice;
 };
 
@@ -189,77 +190,18 @@ exports.getOfficePerformanceReport = async (req, res) => {
     try {
         const offices = await Office.findAll({ attributes: ['id', 'name', 'alias'], order: [['name', 'ASC']] });
 
-        const assignments = await ComplaintOffice.findAll({
-            where: { isActive: true },
-            include: [{ model: Complaint, as: 'complaint', attributes: ['id', 'resolutionDeadline', 'status', 'completedAt'] }]
-        });
-        const filtered = year ? assignments.filter(a => moment(a.createdAt).year() === year) : assignments;
-
-        const perf = {};
-        offices.forEach(o => {
-            perf[o.id] = {
-                totalAssigned: 0, totalReceived: 0, totalCompleted: 0, overdueCount: 0,
-                ackHoursSum: 0, ackSamples: 0, resHoursSum: 0, resSamples: 0,
-                lagHoursSum: 0, lagSamples: 0,
-                aiAssignedCount: 0, adminAssignedCount: 0,
-            };
-        });
-
-        filtered.forEach(a => {
-            const bucket = perf[a.officeId];
-            if (!bucket) return;
-            bucket.totalAssigned += 1;
-            if (a.assignedBy === 'ai') bucket.aiAssignedCount += 1;
-            else if (a.assignedBy === 'admin') bucket.adminAssignedCount += 1;
-
-            const assignedAt = moment(a.createdAt);
-            if (a.receivedAt) {
-                bucket.totalReceived += 1;
-                bucket.ackHoursSum += moment(a.receivedAt).diff(assignedAt, 'hours', true);
-                bucket.ackSamples += 1;
-            }
-            if (a.status === 'completed' && a.completedAt) {
-                bucket.totalCompleted += 1;
-                bucket.resHoursSum += moment(a.completedAt).diff(assignedAt, 'hours', true);
-                bucket.resSamples += 1;
-                const deadline = a.complaint?.resolutionDeadline;
-                if (deadline && moment(a.completedAt).isAfter(moment(deadline))) bucket.overdueCount += 1;
-
-                // How long AFTER this office finished its own part did a supervisor actually
-                // approve the whole complaint (Complaint.completedAt) — the same "approval lag"
-                // ComplaintController.getAnalytics tracks system-wide, here broken out per office.
-                // On a multi-office complaint this also reflects how long OTHER offices took, for
-                // whichever office finished first — an honest side effect of measuring "how long
-                // did our completed work sit before the case was actually closed", not a flaw.
-                // >=0 guards legacy rows from before updateStatus stopped overwriting completedAt.
-                if (a.complaint?.status === 'completed' && a.complaint?.completedAt) {
-                    const lagHours = moment(a.complaint.completedAt).diff(moment(a.completedAt), 'hours', true);
-                    if (lagHours >= 0) {
-                        bucket.lagHoursSum += lagHours;
-                        bucket.lagSamples += 1;
-                    }
-                }
-            }
-        });
-
-        const complaintSat = await getComplaintSatisfactionByOffice(year);
-        const feedbackRows = await getFeedbackRowsByOffice(year);
-        const feedbackSat = {};
-        feedbackRows.forEach(r => {
-            if (!feedbackSat[r.officeId]) feedbackSat[r.officeId] = { sum: 0, count: 0 };
-            feedbackSat[r.officeId].sum += sqdPercent(r);
-            feedbackSat[r.officeId].count += 1;
-        });
+        const stats = await assignmentStats({ year });
+        const empty = { totalAssigned: 0, aiAssignedCount: 0, adminAssignedCount: 0, totalReceived: 0, totalCompleted: 0, overdueCount: 0, avgAckHours: null, avgResHours: null, avgLagHours: null };
+        const [complaintSat, feedbackSat] = await Promise.all([getComplaintSatisfactionByOffice(year), getFeedbackSatisfactionByOffice(year)]);
 
         // ComplaintHistory carries no officeId (a reassignment is a complaint-level event, not
         // tied to one office), so this stays a single system-wide figure rather than per-office.
-        const reassignedRows = await ComplaintHistory.findAll({ where: { action: 'reassigned' }, attributes: ['complaintId'], raw: true });
-        const systemReassignedCount = new Set(reassignedRows.map(r => r.complaintId)).size;
+        const systemReassignedCount = await ComplaintHistory.count({ where: { action: 'reassigned' }, distinct: true, col: 'complaintId' });
         const totalComplaints = await Complaint.count();
         const systemReassignmentRate = totalComplaints ? +(systemReassignedCount / totalComplaints * 100).toFixed(1) : 0;
 
         const data = offices.map(o => {
-            const b = perf[o.id];
+            const b = stats.get(o.id) || empty;
             const cs = complaintSat[o.id];
             const fs = feedbackSat[o.id];
             const aiTotal = b.aiAssignedCount + b.adminAssignedCount;
@@ -270,9 +212,9 @@ exports.getOfficePerformanceReport = async (req, res) => {
                 totalAssigned: b.totalAssigned,
                 totalReceived: b.totalReceived,
                 totalCompleted: b.totalCompleted,
-                avgAcknowledgmentHours: b.ackSamples ? +(b.ackHoursSum / b.ackSamples).toFixed(2) : null,
-                avgResolutionHours: b.resSamples ? +(b.resHoursSum / b.resSamples).toFixed(2) : null,
-                avgApprovalLagHours: b.lagSamples ? +(b.lagHoursSum / b.lagSamples).toFixed(2) : null,
+                avgAcknowledgmentHours: b.avgAckHours === null ? null : +b.avgAckHours.toFixed(2),
+                avgResolutionHours: b.avgResHours === null ? null : +b.avgResHours.toFixed(2),
+                avgApprovalLagHours: b.avgLagHours === null ? null : +b.avgLagHours.toFixed(2),
                 overdueCount: b.overdueCount,
                 overdueRate: b.totalCompleted ? +(b.overdueCount / b.totalCompleted * 100).toFixed(1) : null,
                 aiAssignedCount: b.aiAssignedCount,
@@ -280,7 +222,7 @@ exports.getOfficePerformanceReport = async (req, res) => {
                 aiAssignedRate: aiTotal ? +(b.aiAssignedCount / aiTotal * 100).toFixed(1) : null,
                 avgComplaintSatisfaction: cs && cs.count ? +(cs.sum / cs.count).toFixed(2) : null,
                 complaintRatingCount: cs ? cs.count : 0,
-                avgFeedbackSatisfaction: fs && fs.count ? +(fs.sum / fs.count).toFixed(1) : null,
+                avgFeedbackSatisfaction: fs && fs.count ? +fs.avg.toFixed(1) : null,
                 feedbackCount: fs ? fs.count : 0,
             };
         }).sort((a, b) => (a.officeName || '').localeCompare(b.officeName || ''));
@@ -814,7 +756,6 @@ exports.exportPdf = async (req, res) => {
         return res.status(400).json({ message: 'title and sections are required.' });
     }
 
-    let browser;
     try {
         const templatePath = path.join(__dirname, '../templates/reports/GovernanceReport.pug');
         const seal = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '../templates/reports/seal.png')).toString('base64');
@@ -828,26 +769,10 @@ exports.exportPdf = async (req, res) => {
             generatedAt: moment().format('MMM DD, YYYY hh:mm A'),
         });
 
-        browser = await puppeteer.launch({
-            headless: 'new',
-            executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-gpu',
-                '--single-process'
-            ]
-        });
-
-        const page = await browser.newPage();
-        await page.setContent(html, { waitUntil: 'networkidle0' });
-        await page.emulateMediaType('print');
-
         // A3 landscape — the widest report table here (CSM: office + respondents + overall +
         // all 9 SQD dimensions) needs more room than Letter/Legal comfortably gives at readable
         // font sizes.
-        const pdfBuffer = await page.pdf({
+        const pdfBuffer = await renderPdf(html, {
             format: 'A3',
             landscape: true,
             margin: { top: '30px', bottom: '30px', left: '30px', right: '30px' },
@@ -860,12 +785,10 @@ exports.exportPdf = async (req, res) => {
             'Content-Type': 'application/pdf',
             'Content-Disposition': `inline; filename="${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf"`
         });
-        res.send(Buffer.from(pdfBuffer));
+        res.send(pdfBuffer);
     } catch (error) {
         console.error('Error exporting report PDF:', error);
         res.status(500).json({ message: 'Server error.', error: error.message });
-    } finally {
-        if (browser) await browser.close();
     }
 };
 

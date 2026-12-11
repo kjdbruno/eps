@@ -10,6 +10,8 @@ const { logHistory, resolveActorLabel, resolveCitizenActorLabel } = require('../
 const { computeReceiveDeadline, getReceiveComplianceStatus, computeResolutionDeadline, computeExtendedDeadline, getResolutionComplianceStatus, EXTENSION_DAYS } = require('../utils/businessHours');
 const { askLLM, hasLLM } = require('../utils/llm');
 const { tagComplaint, backfillSentiments } = require('../utils/sentiment');
+const { readPaging } = require('../utils/paging');
+const fileStore = require('../utils/fileStore');
 let sentimentRun = { running: false };
 const { getCompletionSuggestion } = require('../utils/completionSuggestion');
 const { pushNotifications, broadcastComplaintsChanged: broadcastChanged } = require('../utils/notifySocket');
@@ -20,36 +22,17 @@ let io; // Declare io variable
 
 const isTruthy = (value) => value === true || value === 'true';
 
-// Evidence photos are compressed with sharp and stored inline as base64 data URIs (in the DB,
-// via the ComplaintFile.file TEXT column) rather than written to disk — keeps the complaint's
-// evidence self-contained with the record and trivially embeddable as an <img src="..."> on the
-// frontend, with no separate file-serving/cleanup story to maintain.
+// Evidence photos are checked, resized and saved as files in the private storage folder (utils/fileStore.js); the row keeps only the
+// file's key. The screens get a signed, expiring link to each one when they open the feedback (presentComplaint).
 const saveComplaintFiles = async (files, complaintId) => {
     if (!files || !files.length) return;
 
     for (const file of files) {
-        const filename = file.originalname;
-        const isPng = path.extname(filename).toLowerCase() === '.png';
-
-        // Resize + recompress
-        let sharpPipeline = sharp(file.buffer).resize({ width: 800, withoutEnlargement: true });
-
-        if (isPng) {
-            sharpPipeline = sharpPipeline.png({ quality: 80 });
-        } else {
-            sharpPipeline = sharpPipeline
-                .flatten({ background: { r: 255, g: 255, b: 255 } })
-                .jpeg({ quality: 80 });
-        }
-
-        const buffer = await sharpPipeline.toBuffer();
-        const base64 = buffer.toString('base64');
-        const mimeType = isPng ? 'image/png' : 'image/jpeg';
-
+        const key = await fileStore.saveImage('complaints', file.buffer);
         await ComplaintFile.create({
             complaintId,
-            filename,
-            file: `data:${mimeType};base64,${base64}`
+            filename: String(file.originalname || 'photo').slice(0, 200),
+            file: key
         });
     }
 };
@@ -108,8 +91,8 @@ const broadcastComplaintsChanged = (reason) => broadcastChanged(io, reason);
 
 // Pulls a complaint's saved evidence photos back out as vision-ready { mediaType, data } pairs
 // (capped — classification is a cheap routing step, not a full evidence review, and the photos
-// are already resized/compressed by saveComplaintFiles). ComplaintFile.file is always an image
-// data URI (never a PDF — that's response evidence only, see ResponseController.js).
+// are already resized/compressed by saveComplaintFiles). A complaint's own files are always photos
+// (never a PDF — that's response evidence only, see ResponseController.js).
 const MAX_CLASSIFICATION_IMAGES = 3;
 const loadComplaintImages = async (complaintId) => {
     const files = await ComplaintFile.findAll({
@@ -117,12 +100,7 @@ const loadComplaintImages = async (complaintId) => {
         order: [['createdAt', 'ASC']],
         limit: MAX_CLASSIFICATION_IMAGES
     });
-    return files
-        .map(f => {
-            const match = /^data:([^;]+);base64,(.+)$/.exec(f.file || '');
-            return match ? { mediaType: match[1], data: match[2] } : null;
-        })
-        .filter(Boolean);
+    return (await Promise.all(files.map(f => fileStore.readForVision(f.file)))).filter(Boolean);
 };
 
 // Reads a complaint's free-text content (plus any evidence photos) and matches it against every
@@ -338,6 +316,21 @@ const annotateResolutionCompliance = (complaintJSON) => {
     return complaintJSON;
 };
 
+// A subquery that gives the ids of the complaints that sit with the given offices (all offices when none are given), or only
+// those whose office still has not acknowledged them past the deadline. The ids are whole numbers made here and the date goes
+// through the driver's own escaping, so nothing a visitor typed is part of the SQL.
+const complaintsOfOffices = (officeIds, overdueOnly) => {
+    const parts = ['SELECT DISTINCT complaintId FROM complaintoffices WHERE 1 = 1'];
+    if (officeIds && officeIds.length) {
+        const safe = officeIds.map(n => parseInt(n, 10)).filter(Number.isInteger);
+        parts.push(`AND officeId IN (${safe.length ? safe.join(',') : 0})`);
+    }
+    if (overdueOnly) {
+        parts.push(`AND isActive = 1 AND receivedAt IS NULL AND receiveDeadline < ${ComplaintOffice.sequelize.escape(new Date())}`);
+    }
+    return Sequelize.literal(`(${parts.join(' ')})`);
+};
+
 module.exports = (_io) => {
     io = _io;
 
@@ -538,7 +531,9 @@ module.exports = (_io) => {
                     ? removeFileIds.map(n => parseInt(n, 10)).filter(Number.isFinite)
                     : (removeFileIds ? [parseInt(removeFileIds, 10)].filter(Number.isFinite) : []);
                 if (removeIds.length) {
+                    const going = await ComplaintFile.findAll({ where: { id: removeIds, complaintId: complaint.id }, attributes: ['id', 'file'], raw: true });
                     await ComplaintFile.destroy({ where: { id: removeIds, complaintId: complaint.id } });
+                    await fileStore.remove(going.map(f => f.file)); // the files go with their rows
                 }
                 await saveComplaintFiles(files, complaint.id);
 
@@ -1251,9 +1246,7 @@ module.exports = (_io) => {
             const userId = req.userId;
             const userRole = req.role;
 
-            const page = parseInt(req.query.page) || 1;
-            const limit = parseInt(req.query.limit) || 10;
-            const offset = (page - 1) * limit;
+            const { page, limit, offset } = readPaging(req);
             const status = req.query.status ? req.query.status.trim() : '';
             // Multi-select — a comma-separated list of office ids from the rail's pill filter
             // (e.g. "3,5,8"); empty/absent means no office filter at all.
@@ -1333,13 +1326,8 @@ module.exports = (_io) => {
                     }
 
                     if (overdueOnly) {
-                        const overdueRows = await ComplaintOffice.findAll({
-                            where: { isActive: true, receivedAt: null, receiveDeadline: { [Op.lt]: new Date() } },
-                            attributes: ['complaintId'],
-                            raw: true
-                        });
-                        const overdueIds = [...new Set(overdueRows.map(r => r.complaintId))];
-                        complaintWhere.id = { [Op.in]: overdueIds.length ? overdueIds : [0] };
+                        // a subquery, so the database does the narrowing instead of sending every id here and back
+                        complaintWhere.id = { [Op.in]: complaintsOfOffices(null, true) };
                     }
 
                     if (resolutionOverdueOnly) {
@@ -1348,27 +1336,48 @@ module.exports = (_io) => {
                         complaintWhere.status = { [Op.notIn]: ['cancelled'] };
                     }
 
-                    const { count, rows } = await Complaint.findAndCountAll({
-                        where: complaintWhere,
+                    const detailInclude = {
+                        model: ComplaintDetail,
+                        as: 'complaintDetail',
                         include: [
                             {
-                                model: ComplaintDetail,
-                                as: 'complaintDetail',
-                                include: [
-                                    {
-                                        model: User,
-                                        as: 'user',
-                                        attributes: { exclude: ['password'] }
-                                    }
-                                ]
-                            },
-                            complaintOfficeInclude
-                        ],
-                        distinct: true,
-                        limit,
-                        offset,
-                        order: [['createdAt', 'DESC']]
-                    });
+                                model: User,
+                                as: 'user',
+                                attributes: { exclude: ['password'] }
+                            }
+                        ]
+                    };
+                    const newestFirst = [['createdAt', 'DESC'], ['id', 'DESC']];
+
+                    let count, rows;
+                    if (officeIds.length) {
+                        // narrowed to some offices: the join decides which feedback qualifies
+                        ({ count, rows } = await Complaint.findAndCountAll({
+                            where: complaintWhere,
+                            include: [detailInclude, complaintOfficeInclude],
+                            distinct: true,
+                            limit,
+                            offset,
+                            order: newestFirst
+                        }));
+                    } else {
+                        // The usual list. findAndCountAll with joins has to count DISTINCT feedback across three joined tables and sort
+                        // that join before it can cut one page: over 100,000 feedback items that took over a second. Instead: the
+                        // count and the ids of the one page come from the feedback table alone (indexed, no joins), then only those
+                        // few rows are loaded with their people and offices.
+                        const [total, pageIds] = await Promise.all([
+                            Complaint.count({ where: complaintWhere }),
+                            Complaint.findAll({ where: complaintWhere, attributes: ['id'], order: newestFirst, limit, offset, raw: true })
+                        ]);
+                        count = total;
+                        rows = pageIds.length
+                            ? await Complaint.findAll({
+                                where: { id: pageIds.map(r => r.id) },
+                                include: [detailInclude, complaintOfficeInclude],
+                                order: newestFirst
+                            })
+                            : [];
+                    }
 
                     return res.json({
                         data: rows.map(row => annotateResolutionCompliance(annotateOfficeCompliance(redactIfAnonymous(hydrateGuestComplainant(row.toJSON()))))),
@@ -1381,34 +1390,11 @@ module.exports = (_io) => {
                 }
 
                 // Others see complaints assigned to their office
-                const complaintOfficeWhere = {
-                    officeId: user.officeId
-                };
-
-                if (officeIds.length) {
-                    complaintOfficeWhere.officeId = { [Op.in]: officeIds };
-                }
-
-                const complaintIds = await ComplaintOffice.findAll({
-                    where: complaintOfficeWhere,
-                    attributes: ['complaintId'],
-                    raw: true
-                });
-
-                let ids = complaintIds.map(c => c.complaintId);
-
-                // Same two quick filters the admin branch offers, just scoped to this office (or
-                // offices, if the multi-select filter above already narrowed complaintOfficeWhere)
-                // — the KPI tiles above the list stay meaningful for a workstation view too.
-                if (overdueOnly) {
-                    const overdueRows = await ComplaintOffice.findAll({
-                        where: { ...complaintOfficeWhere, isActive: true, receivedAt: null, receiveDeadline: { [Op.lt]: new Date() } },
-                        attributes: ['complaintId'],
-                        raw: true
-                    });
-                    const overdueIds = new Set(overdueRows.map(r => r.complaintId));
-                    ids = ids.filter(id => overdueIds.has(id));
-                }
+                // The complaints of this office (or of the offices picked in the filter), found by the database itself as a subquery.
+                // It used to read every one of their ids into memory and send them all back as one huge IN (...) list, which
+                // grows with every complaint the office ever received.
+                const scopeOfficeIds = officeIds.length ? officeIds : [user.officeId];
+                const idsInScope = complaintsOfOffices(scopeOfficeIds, overdueOnly);
 
                 if (resolutionOverdueOnly) {
                     complaintWhere.resolutionDeadline = { [Op.lt]: new Date() };
@@ -1420,7 +1406,7 @@ module.exports = (_io) => {
                     where: {
                         ...complaintWhere,
                         id: {
-                            [Op.in]: ids.length ? ids : [0]
+                            [Op.in]: idsInScope
                         }
                     },
                     include: [
@@ -2164,6 +2150,9 @@ module.exports = (_io) => {
                     }
                 }
 
+                // the stored file keys become signed links for whoever is looking (see utils/fileStore.js)
+                fileStore.presentComplaint(data, req, userId);
+
                 res.json({
                     data
                 });
@@ -2256,7 +2245,9 @@ module.exports = (_io) => {
                     return res.status(404).json({ message: 'No feedback found for that reference number and access code.' });
                 }
 
-                return res.json({ data: stripSentiment(annotateResolutionCompliance(annotateOfficeCompliance(hydrateGuestComplainant(complaint.toJSON())))) });
+                const tracked = stripSentiment(annotateResolutionCompliance(annotateOfficeCompliance(hydrateGuestComplainant(complaint.toJSON()))));
+                // whoever has the reference number and access code may see its photos: their links are not tied to an account
+                return res.json({ data: fileStore.presentComplaint(tracked, req, 0) });
             } catch (error) {
                 console.error('Error tracking complaint:', error);
                 return res.status(500).json({ message: 'Server error.', error });

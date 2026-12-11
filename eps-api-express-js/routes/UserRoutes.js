@@ -1,5 +1,7 @@
 const express = require('express');
 const multer = require('multer');
+const checkUploads = require('../middlewares/checkUploads');
+const uploadFilter = require('../utils/uploadFilter');
 
 const { verifyToken, requireRole } = require('../middlewares/AuthMiddleware');
 const { validateForm } = require('../middlewares/UserValidator');
@@ -8,11 +10,8 @@ const { validateForm } = require('../middlewares/UserValidator');
 // same convention as ComplaintController/ResponseController's evidence uploads.
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-        if (file.mimetype.startsWith('image/')) return cb(null, true);
-        cb(new Error('Only image files are allowed.'));
-    }
+    limits: uploadFilter.limits(5 * 1024 * 1024, 1),
+    fileFilter: uploadFilter.picturesOnly
 });
 
 module.exports = (UserController) => {
@@ -31,7 +30,7 @@ module.exports = (UserController) => {
     // Separate upload-then-reference step — the dialog uploads the picked image here first and gets
     // back a path, then sends that path along with the rest of the (plain JSON) create/update body.
     // Keeps create/update as regular JSON endpoints rather than reworking them for multipart.
-    router.post('/avatar', verifyToken, requireRole('super'), upload.single('avatar'), UserController.uploadAvatar);
+    router.post('/avatar', verifyToken, requireRole('super'), upload.single('avatar'), checkUploads(), UserController.uploadAvatar);
 
     return router;
 };

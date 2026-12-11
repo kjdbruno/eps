@@ -1,4 +1,5 @@
 const { body, validationResult } = require("express-validator");
+const { strongPassword } = require("../utils/passwordPolicy");
 
 const finalize = (req, res, next) => {
     const errors = validationResult(req);
@@ -27,7 +28,7 @@ exports.validateRegister = [
     body("password")
         .trim()
         .notEmpty().withMessage("Password is required")
-        .isLength({ min: 8 }).withMessage("Password must be at least 8 characters"),
+        .custom(strongPassword),
     finalize,
 ];
 
@@ -86,6 +87,6 @@ exports.validateResetPassword = [
     body("newPassword")
         .trim()
         .notEmpty().withMessage("New password is required")
-        .isLength({ min: 8 }).withMessage("Password must be at least 8 characters"),
+        .custom(strongPassword),
     finalize,
 ];

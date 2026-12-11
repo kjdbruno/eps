@@ -1,6 +1,7 @@
 // models/user.js
 'use strict';
 const { Model } = require('sequelize');
+const authCache = require('../utils/authCache');
 
 module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTION EXPORT
   class User extends Model {
@@ -130,6 +131,11 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
     hooks: {
       // a super account never has to choose a new password: whoever creates it, or promotes an account to it, the flag is cleared
       beforeSave: (user) => { if (user.role === 'super') user.mustChangePassword = false; },
+      // the short memory of "who is this account" (utils/authCache.js) must never outlive a change to the account
+      afterSave: (user) => authCache.clear(user.id),
+      afterDestroy: (user) => authCache.clear(user.id),
+      afterBulkUpdate: () => authCache.clear(),
+      afterBulkDestroy: () => authCache.clear(),
     },
   });
   return User;

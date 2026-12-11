@@ -52,3 +52,17 @@ exports.kioskLimiter = rateLimit({
     legacyHeaders: false,
     message: { message: 'Too many submissions from this kiosk right now. Please try again shortly.' }
 });
+
+// The few endpoints that are expensive for the server: a PDF is drawn by a browser, an AI answer is a paid call that takes seconds.
+// Counted per signed-in account (so an office behind one address does not share a limit), after verifyToken. A person using the
+// screens normally never gets near it; a script that calls them in a loop does.
+const perAccount = (limit, message) => rateLimit({
+    windowMs: 60 * 1000,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => `user:${req.userId || rateLimit.ipKeyGenerator(req.ip)}`,
+    message: { message },
+});
+exports.pdfLimiter = perAccount(10, 'Too many reports are being made. Please wait a minute and try again.');
+exports.aiLimiter = perAccount(20, 'Too many requests for an AI answer. Please wait a minute and try again.');

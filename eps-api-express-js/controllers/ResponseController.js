@@ -1,6 +1,6 @@
 const { Op } = require("sequelize");
 const path = require('path');
-const sharp = require('sharp');
+const fileStore = require('../utils/fileStore');
 const { Complaint, ComplaintDetail, ComplaintOffice, Response, ResponseFile, ResponseRating, Rating, User, Staff, Office, Notification } = require('../models');
 const { logHistory, resolveActorLabel, resolveCitizenActorLabel } = require('../utils/complaintHistory');
 const { getReceiveComplianceStatus } = require('../utils/businessHours');
@@ -52,38 +52,18 @@ const officeLabel = async (officeId) => {
     return office ? (office.alias || office.name) : 'a city office';
 };
 
-// Evidence attached to a follow-up response — same blob-in-DB convention as
-// ComplaintController's saveComplaintFiles: images are resized/recompressed, PDFs pass through
-// as-is. Both end up as a base64 data URI in ResponseFile.file, no on-disk storage.
+// Evidence attached to a follow-up response — saved like ComplaintController's: a photo is checked, resized and kept as a file, a PDF is
+// kept as it is (only when it really is a PDF); the row keeps only the file's key (utils/fileStore.js).
 const saveResponseFiles = async (files, responseId) => {
     if (!files || !files.length) return;
 
     for (const file of files) {
-        const filename = file.originalname;
         const isPdf = file.mimetype === 'application/pdf';
-
-        let base64;
-        let mimeType;
-
-        if (isPdf) {
-            base64 = file.buffer.toString('base64');
-            mimeType = 'application/pdf';
-        } else {
-            const isPng = path.extname(filename).toLowerCase() === '.png';
-            let sharpPipeline = sharp(file.buffer).resize({ width: 800, withoutEnlargement: true });
-            sharpPipeline = isPng
-                ? sharpPipeline.png({ quality: 80 })
-                : sharpPipeline.flatten({ background: { r: 255, g: 255, b: 255 } }).jpeg({ quality: 80 });
-
-            const buffer = await sharpPipeline.toBuffer();
-            base64 = buffer.toString('base64');
-            mimeType = isPng ? 'image/png' : 'image/jpeg';
-        }
-
+        const key = isPdf ? await fileStore.savePdf('responses', file.buffer) : await fileStore.saveImage('responses', file.buffer);
         await ResponseFile.create({
             responseId,
-            filename,
-            file: `data:${mimeType};base64,${base64}`
+            filename: String(file.originalname || (isPdf ? 'document.pdf' : 'photo')).slice(0, 200),
+            file: key
         });
     }
 };
@@ -589,7 +569,7 @@ module.exports = (_io) => {
                     order: [['createdAt', 'DESC']]
                 });
 
-                res.status(200).json({ responses });
+                res.status(200).json({ responses: fileStore.presentResponses(responses.map(r => r.toJSON()), req, userId) });
 
             } catch (error) {
                 console.error('Error getting responses:', error);

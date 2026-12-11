@@ -1,7 +1,9 @@
 const { Op, Sequelize  } = require("sequelize");
 const fs = require('fs');
 const path = require('path');
-const puppeteer = require('puppeteer');
+const { readPaging } = require('../utils/paging');
+const { inYear } = require('../utils/yearFilter');
+const { renderPdf } = require('../utils/pdfRenderer');
 const Handlebars = require('handlebars'); // Import Handlebars
 const pug = require('pug');
 const moment = require('moment');
@@ -326,6 +328,9 @@ exports.createFeedbackKiosk = async (req, res) => {
         sqd8,
         suggestion,
     } = req.body;
+    if (!date || Number.isNaN(new Date(date).getTime())) {
+        return res.status(400).json({ message: '"date" is required.' });
+    }
     try {
         // save kiosk rating
         const kiosk = await KioskRating.create({
@@ -381,9 +386,7 @@ exports.createFeedbackKiosk = async (req, res) => {
 
 exports.getAllRatings = async (req, res) => {
 
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const offset = (page - 1) * limit;
+    const { page, limit, offset } = readPaging(req);
 
     // req.params.year used to be concatenated straight into a raw Sequelize.literal() SQL
     // string below — a SQL injection hole (CWE-89). Sequelize.where(...) is the parameterized
@@ -393,7 +396,7 @@ exports.getAllRatings = async (req, res) => {
     if (!year) {
         return res.status(400).json({ message: 'A valid year is required.' });
     }
-    const yearFilter = Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), year);
+    const yearFilter = inYear(year);
 
     // A workstation user may only open the modal for their own office — mirrors the same check
     // ComplaintController.getComplaintDetail applies.
@@ -519,7 +522,7 @@ exports.getAllRatings = async (req, res) => {
                 isActive: true,
                 officeId: req.params.id,
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -555,10 +558,7 @@ exports.getAllRatings = async (req, res) => {
                 isActive: true,
                 officeId: req.params.id,
                 [Op.and]: [
-                    Sequelize.where(
-                        Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')),
-                        req.params.year
-                    )
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -603,7 +603,7 @@ exports.getAllRatings = async (req, res) => {
                 officeId: req.params.id,
                 
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: ['age']
@@ -636,7 +636,7 @@ exports.getAllRatings = async (req, res) => {
                 isActive: true,
                 officeId: req.params.id,
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -673,7 +673,7 @@ exports.getAllRatings = async (req, res) => {
                 isActive: true,
                 officeId: req.params.id,
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -711,7 +711,7 @@ exports.getAllRatings = async (req, res) => {
                 isActive: true,
                 officeId: req.params.id,
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -748,7 +748,7 @@ exports.getAllRatings = async (req, res) => {
                 isActive: true,
                 officeId: req.params.id,
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -779,7 +779,7 @@ exports.getAllRatings = async (req, res) => {
                 officeId: req.params.id,
                 // Filter ratings for the specific year
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -843,7 +843,7 @@ exports.getAllRatings = async (req, res) => {
                 officeId: req.params.id,
                 // Filter by the specific year of the rating
                 [Op.and]: [
-                    Sequelize.where(Sequelize.fn('EXTRACT', Sequelize.literal('YEAR FROM date')), req.params.year)
+                    inYear(req.params.year)
                 ]
             },
             attributes: [
@@ -898,7 +898,6 @@ exports.getAllRatings = async (req, res) => {
 };
 
 exports.generatePDFRating = async (req, res) => {
-    let browser;
     try {
         const ratings = await KioskRating.findAll({
             where: {
@@ -976,51 +975,19 @@ exports.generatePDFRating = async (req, res) => {
             email
         });
         
-        const browser = await puppeteer.launch({
-            headless: 'new',
-            executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-gpu',
-                '--single-process'
-            ]
-        });
-    
-        const page = await browser.newPage();
-    
-        await page.setContent(html, { waitUntil: 'networkidle0' });
-
-        await page.emulateMediaType('print');
-``
-        const width = '6.5in'
-        const height = '8.5in'
-    
-        const pdfBuffer = await page.pdf({
-            width: width, 
-            height: height, 
-            landscape: false, 
-            margin: {
-                top: '25px',
-                bottom: '25px',
-                left: '25px',
-                right: '25px'
-            }, 
+        const buffer = await renderPdf(html, {
+            width: '6.5in',
+            height: '8.5in',
+            landscape: false,
+            margin: { top: '25px', bottom: '25px', left: '25px', right: '25px' },
             preferCSSPageSize: true,
             printBackground: true
         });
-        
-        const buffer = Buffer.from(pdfBuffer);
-        console.log(buffer)
         res.send(buffer)
 
     } catch (error) {
+        console.error('Error generating the rating PDF:', error);
         res.status(500).json({ error: error.message });
-    } finally {
-        if (browser) {
-            await browser.close();
-        }
     }
 };
 

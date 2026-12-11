@@ -33,7 +33,9 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
       allowNull: false
     },
     file: {
-      // A compressed, base64-encoded data URI (e.g. "data:image/jpeg;base64,...") — not a disk path.
+      // The key of the photo's file in the private storage folder (e.g. "complaints/2026/12/<random>.jpg", see utils/fileStore.js);
+      // the API turns it into a signed link when it shows the feedback. Rows saved the old way hold a "data:image/jpeg;base64,..."
+      // text instead, and are moved to files when the server starts (utils/legacyFileMigration.js).
       type: DataTypes.TEXT('long'),
       allowNull: false
     },

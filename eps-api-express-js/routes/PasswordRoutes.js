@@ -5,6 +5,7 @@ const router = express.Router();
 
 const { User } = require('../models');
 const { verifyToken } = require('../middlewares/AuthMiddleware');
+const { strongPassword } = require('../utils/passwordPolicy');
 const rateLimit = require('express-rate-limit');
 
 // An account choosing its own password: any signed-in role. It is also the one request an account with
@@ -25,7 +26,7 @@ const limiter = rateLimit({
 const validate = [
     body('currentPassword').notEmpty().withMessage('Your current password is required.'),
     body('newPassword').notEmpty().withMessage('A new password is required.')
-        .isLength({ min: 8 }).withMessage('The new password must be at least 8 characters.'),
+        .custom(strongPassword),
     (req, res, next) => {
         const errors = validationResult(req);
         if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array(), message: errors.array()[0].msg });

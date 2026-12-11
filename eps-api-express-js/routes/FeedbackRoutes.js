@@ -5,6 +5,7 @@ const { getAllFeedbacks, getFeedbackAnalytics, createFeedbackKiosk, getAllRating
 const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
 const { validateForm } = require('../middlewares/OfficeValidator');
 const { KioskRating, Staff } = require('../models');
+const { pdfLimiter } = require('../middlewares/rateLimiter');
 
 // One CSM report as a PDF holds what the client wrote (their email, comments): a supervisor or monitor may print any, an office only
 // its own, and a citizen's account none.
@@ -29,8 +30,8 @@ router.get('/analytics', verifyToken, getFeedbackAnalytics);
 // Manual (staff-keyed) CSM report entry — this used to be verifyToken-only, which let ANY
 // authenticated account, including a citizen's own, inject fabricated feedback for any office.
 // Filing a CSM report is a supervisor task: workstation and monitoring accounts only read them.
-router.post('/kiosk', verifyToken, requireRole('super', 'admin'), createFeedbackKiosk);
+router.post('/kiosk', verifyToken, requireRole('super', 'admin'), require('../middlewares/requireIds')('officeId'), createFeedbackKiosk);
 router.get('/:id/:year', verifyToken, getAllRatings);
-router.get('/pdf/rating/:id', verifyToken, canPrintReport, generatePDFRating);
+router.get('/pdf/rating/:id', verifyToken, canPrintReport, pdfLimiter, generatePDFRating);
 
 module.exports = router;
