@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../widgets/auth_sheet.dart';
-import 'file_complaint_screen.dart';
 
 /// The guest index page: one dark, full-screen page — a stack of "cards" showing what the app
-/// does, a big promise, and two buttons underneath (Sign in, File feedback). Nothing else.
+/// does, a big promise, and a Sign in button underneath. Nothing else.
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
 
@@ -86,7 +85,7 @@ class LandingScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 26),
 
-                        // ---- the two buttons ----
+                        // ---- the button ----
                         OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
@@ -97,17 +96,6 @@ class LandingScreen extends StatelessWidget {
                           ),
                           onPressed: () => showAuthSheet(context),
                           child: const Text('Sign in'),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppTheme.secondary,
-                            foregroundColor: const Color(0xFF1D1D1D),
-                            minimumSize: const Size.fromHeight(56),
-                            elevation: 0,
-                          ),
-                          onPressed: () => showFileFeedbackSheet(context),
-                          child: const Text('File feedback'),
                         ),
                       ],
                     ),
