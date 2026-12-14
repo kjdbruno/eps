@@ -10,7 +10,7 @@
                     </div>
 
                     <div>
-                        <div class="lg-eyebrow">csflu &middot; city government</div>
+                        <div class="lg-eyebrow">City of San Fernando, La Union</div>
                         <h2 class="lg-headline">Hear every voice, and answer it.</h2>
                         <p class="lg-lead">Review citizen feedback, respond for your office and follow what the city is saying — all in one place.</p>
                     </div>
