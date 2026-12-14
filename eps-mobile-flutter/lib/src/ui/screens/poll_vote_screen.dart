@@ -474,7 +474,7 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: o.id == leadId
-                      ? const Color(0xFF7F6200)
+                      ? AppTheme.primary
                       : AppTheme.primary,
                 ),
               ),
@@ -487,7 +487,9 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
               value: (o.percent / 100).clamp(0, 1),
               minHeight: 10,
               backgroundColor: const Color(0xFFEEF2F8),
-              color: o.id == leadId ? AppTheme.surveyColor : AppTheme.primary,
+              color: o.id == leadId
+                  ? AppTheme.primary
+                  : AppTheme.primary.withValues(alpha: 0.45),
             ),
           ),
           const SizedBox(height: 6),

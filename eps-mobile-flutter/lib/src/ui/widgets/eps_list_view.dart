@@ -119,10 +119,9 @@ class ListPage extends StatelessWidget {
   /// The header-band version: the section's gradient with soft circles, a gold label, the title,
   /// the subtitle and the actions; the list sits on the light page below it.
   Widget _hero(BuildContext context, bool signedIn) {
-    // the section colours are light and take dark text; only a dark band takes white
-    final light = heroColors![1].computeLuminance() > 0.28;
-    final ink = light ? const Color(0xFF1D1D1D) : Colors.white;
-    final tagColor = light ? ink.withValues(alpha: 0.72) : AppTheme.secondary;
+    // the band is the primary dark blue: white text on it
+    const ink = Colors.white;
+    final tagColor = ink.withValues(alpha: 0.8);
     return Scaffold(
       backgroundColor: kListBackground,
       body: Column(
@@ -157,7 +156,7 @@ class ListPage extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color:
-                          Colors.white.withValues(alpha: light ? 0.28 : 0.08),
+                          Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
                 ),
@@ -169,8 +168,7 @@ class ListPage extends StatelessWidget {
                     height: 190,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (light ? Colors.white : AppTheme.secondary)
-                          .withValues(alpha: light ? 0.22 : 0.12),
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
                 ),
@@ -184,7 +182,7 @@ class ListPage extends StatelessWidget {
                         Row(
                           children: [
                             if (!signedIn) ...[
-                              HomeCircle(light: light),
+                              const HomeCircle(),
                               const SizedBox(width: 10),
                             ],
                             if (heroTag != null)
@@ -264,10 +262,9 @@ class CircleAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = filled ? AppTheme.secondary : Colors.white;
-    final fg = filled ? const Color(0xFF1D1D1D) : AppTheme.primary;
-    final edge =
-        BorderSide(color: filled ? AppTheme.secondary : AppTheme.field);
+    const bg = Colors.white;
+    const fg = AppTheme.primary;
+    const edge = BorderSide(color: AppTheme.field);
     return Material(
       color: bg,
       shape:

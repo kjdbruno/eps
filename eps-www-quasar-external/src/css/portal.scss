@@ -329,22 +329,11 @@ body { background: #F6F9FC; }
 .pv-choice { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid #DCE4F0; border-radius: 12px; background: #F6F9FC; color: #4C5C79; font-size: 13.5px; }
 
 
-// ---------- sections: feedback is light blue, discussions orange, surveys yellow ----------
-// A page or card puts one of these on its root; everything inside (the band, the cards, the filter
-// chips, the detail window) takes its colours from the variables. The three section colours are the
-// brand's: feedback #68AFF1, discussion #DB812C, survey #EEC336. All three are light, so the text on
-// them is dark (--tone-on), and --tone-ink is the deeper shade used for text on a white or soft ground.
-.tone-feedback {
-    --tone: #68AFF1; --tone-2: #9CCBF6; --tone-deep: #3F8FD8; --tone-soft: #E9F3FD; --tone-ink: #1B5E9F;
-    --tone-on: #10304F; --tone-eyebrow: #10304F; --tone-bar: #68AFF1;
-}
-.tone-discussion {
-    --tone: #DB812C; --tone-2: #EBA565; --tone-deep: #A85A12; --tone-soft: #FCEFE0; --tone-ink: #A2540F;
-    --tone-on: #2B1500; --tone-eyebrow: #2B1500; --tone-bar: #DB812C;
-}
-.tone-survey {
-    --tone: #EEC336; --tone-2: #F6DB78; --tone-deep: #B8920F; --tone-soft: #FDF6DA; --tone-ink: #7F6200;
-    --tone-on: #2A2100; --tone-eyebrow: #2A2100; --tone-bar: #EEC336;
+// Every section (feedback, discussion, survey) wears the same primary dark blue: white text on it,
+// and the same blue for text and marks on a white or soft ground.
+.tone-feedback, .tone-discussion, .tone-survey {
+    --tone: #204888; --tone-2: #204888; --tone-deep: #204888; --tone-soft: #E8EFFB; --tone-ink: #204888;
+    --tone-on: #FFFFFF; --tone-eyebrow: rgba(255, 255, 255, .8); --tone-bar: #204888;
 }
 
 // the band at the top of the page
@@ -374,11 +363,8 @@ a.sh-act { text-decoration: none; }
 .sh-act { display: inline-flex; align-items: center; gap: 10px; padding: 11px 20px 11px 14px; border: 0; border-radius: 99px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; background: rgba(255, 255, 255, .22); color: var(--tone-on); transition: transform .15s, background .15s; }
 .sh-act:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .32); }
 .sh-act .q-icon { font-size: 18px; }
-.sh-act--main { background: #FFC900; color: #1D1D1D; }
-.sh-act--main:hover { background: #FFD43A; }
-// the section colours are light, so the main button is dark with the section colour on it
-:is(.tone-feedback, .tone-discussion, .tone-survey) .sh-act--main { background: #1D1D1D; color: var(--tone); }
-:is(.tone-feedback, .tone-discussion, .tone-survey) .sh-act--main:hover { background: #333; }
+.sh-act--main { background: #fff; color: var(--q-primary); }
+.sh-act--main:hover { background: #E8EFFB; }
 .sh-stats { display: grid; grid-template-columns: repeat(3, minmax(84px, 1fr)); gap: 10px; }
 .sh-stat { padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .2); text-align: center; }
 .sh-stat b { display: block; font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; }

@@ -45,7 +45,7 @@ class EpsHero extends StatelessWidget {
           Positioned(
             left: -50,
             bottom: -90,
-            child: _Dot(180, AppTheme.secondary.withValues(alpha: 0.12)),
+            child: _Dot(180, Colors.white.withValues(alpha: 0.07)),
           ),
           Padding(
             padding: padding,
@@ -56,7 +56,7 @@ class EpsHero extends StatelessWidget {
                   Text(
                     eyebrow!.toUpperCase(),
                     style: const TextStyle(
-                      color: AppTheme.secondary,
+                      color: Colors.white70,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.6,
                       fontSize: 11,

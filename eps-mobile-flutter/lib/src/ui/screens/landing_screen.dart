@@ -181,9 +181,8 @@ class _CardStack extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    AppTheme.feedbackColor,
-                    AppTheme.feedbackDeep,
-                    Color(0xFF2A74BE),
+                    AppTheme.primary,
+                    AppTheme.primary,
                   ],
                 ),
                 borderRadius: BorderRadius.circular(24),
@@ -217,7 +216,7 @@ class _CardStack extends StatelessWidget {
                           const Text(
                             'FEEDBACK',
                             style: TextStyle(
-                              color: AppTheme.secondary,
+                              color: Colors.white,
                               fontSize: 11,
                               letterSpacing: 1.4,
                               fontWeight: FontWeight.w800,
@@ -268,7 +267,7 @@ class _CardStack extends StatelessWidget {
                                 height: 5,
                                 decoration: BoxDecoration(
                                   color: i < 3
-                                      ? AppTheme.secondary
+                                      ? Colors.white
                                       : Colors.white.withValues(alpha: 0.25),
                                   borderRadius: BorderRadius.circular(5),
                                 ),

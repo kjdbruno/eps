@@ -730,10 +730,10 @@ onMounted(() => {
 /* the heading band: the title on the left, the two things you can do as big, tappable cards on the right */
 .mf-hero { position: relative; overflow: hidden; display: grid; gap: 20px; grid-template-columns: 1fr; align-items: center; padding: 26px 28px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #14305F 0%, #204888 100%); }
 .mf-hero::after { content: ''; position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: rgba(255, 255, 255, .07); pointer-events: none; }
-.mf-hero::before { content: ''; position: absolute; left: 30%; bottom: -120px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 201, 0, .1); pointer-events: none; }
+.mf-hero::before { content: ''; position: absolute; left: 30%; bottom: -120px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .06); pointer-events: none; }
 .mf-hero > * { position: relative; z-index: 1; }
 @media (min-width: 900px) { .mf-hero { grid-template-columns: 1fr auto; } }
-.mf-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #FFC900; }
+.mf-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .8); }
 .mf-title { font-size: clamp(28px, 4vw, 38px); font-weight: 800; line-height: 1.1; margin-top: 4px; }
 .mf-sub { font-size: 14.5px; opacity: .88; margin-top: 6px; }
 .mf-actions { display: grid; gap: 10px; grid-template-columns: 1fr; }
@@ -745,8 +745,8 @@ onMounted(() => {
 .mf-act-t b { display: block; font-size: 15px; }
 .mf-act-t small { display: block; margin-top: 1px; font-size: 12px; opacity: .8; }
 .mf-act-go { flex: none; opacity: .8; }
-.mf-act--main { background: #FFC900; border-color: #FFC900; color: #1D1D1D; box-shadow: 0 10px 24px rgba(0, 0, 0, .2); }
-.mf-act--main:hover { background: #FFD43B; }
-.mf-act--main .mf-act-ico { background: rgba(0, 0, 0, .1); }
+.mf-act--main { background: #fff; border-color: #fff; color: #204888; box-shadow: 0 10px 24px rgba(0, 0, 0, .2); }
+.mf-act--main:hover { background: #E8EFFB; }
+.mf-act--main .mf-act-ico { background: rgba(32, 72, 136, .12); }
 .mf-act--main small { opacity: .7; }
 </style>

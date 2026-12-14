@@ -12,26 +12,12 @@ import 'eps_loader.dart';
 class DetailColors {
   const DetailColors._();
 
-  /// Light blue (#68AFF1) — feedback.
-  static const feedback = [
-    Color(0xFF9CCBF6),
-    AppTheme.feedbackColor,
-    AppTheme.feedbackDeep,
-  ];
+  static const _primary = [AppTheme.primary, AppTheme.primary, AppTheme.primary];
+  static const feedback = _primary;
+  static const discussion = _primary;
 
-  /// Orange (#DB812C) — discussions.
-  static const discussion = [
-    Color(0xFFEBA565),
-    AppTheme.discussionColor,
-    AppTheme.discussionDeep,
-  ];
-
-  /// Yellow (#EEC336) — surveys (the server still calls them polls).
-  static const poll = [
-    Color(0xFFF6DB78),
-    AppTheme.surveyColor,
-    AppTheme.surveyDeep,
-  ];
+  /// Surveys (the server still calls them polls).
+  static const poll = _primary;
 }
 
 /// A detail page laid out like a travel app's destination page: a coloured scene on top with a
@@ -70,9 +56,7 @@ class DetailScaffold extends StatelessWidget {
 
   /// The slide-up version of the page.
   Widget _sheet(BuildContext context) {
-    // the section colours are light: dark text on them, white only on a dark band
-    final gold = colors[1].computeLuminance() > 0.28;
-    final ink = gold ? const Color(0xFF1D1D1D) : Colors.white;
+    const ink = Colors.white;
     final list = ListView(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -118,7 +102,7 @@ class DetailScaffold extends StatelessWidget {
                         child: Text(
                           (tag ?? '').toUpperCase(),
                           style: TextStyle(
-                            color: gold ? ink : AppTheme.secondary,
+                            color: ink.withValues(alpha: 0.8),
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.5,

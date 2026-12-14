@@ -42,7 +42,7 @@ class ComplaintBody extends StatelessWidget {
                     const Text(
                       'FEEDBACK',
                       style: TextStyle(
-                        color: AppTheme.secondary,
+                        color: Colors.white70,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.4,

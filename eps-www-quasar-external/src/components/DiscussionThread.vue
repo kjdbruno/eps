@@ -199,7 +199,7 @@ watch(discussionId, (newId) => {
 .dt-hero::after { content: ''; position: absolute; right: -50px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255, 255, 255, .07); }
 .dt-hero > * { position: relative; z-index: 1; }
 .dt-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dt-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #FFC900; }
+.dt-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .8); }
 .dt-title { font-size: 22px; font-weight: 800; line-height: 1.25; margin: 8px 0 12px; }
 .dt-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; opacity: .92; }
 .dt-meta > span { display: inline-flex; align-items: center; gap: 6px; }

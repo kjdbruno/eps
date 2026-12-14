@@ -5,14 +5,14 @@ import 'package:google_fonts/google_fonts.dart';
 /// hairline cards, rounded fields, pill buttons and a deep-blue hero. Poppins
 /// throughout, via google_fonts (fetched/cached at runtime — no font files vendored).
 class AppTheme {
-  // The section colours: feedback is light blue, discussions orange, surveys yellow (the same three as the citizen web
-  // app). All three are light, so the text on them is dark; the "deep" ones are for icons and text on a pale ground.
-  static const feedbackColor = Color(0xFF68AFF1);
-  static const feedbackDeep = Color(0xFF3F8FD8);
-  static const discussionColor = Color(0xFFDB812C);
-  static const discussionDeep = Color(0xFFA85A12);
-  static const surveyColor = Color(0xFFEEC336);
-  static const surveyDeep = Color(0xFFB8920F);
+  // Feedback, discussions and surveys all wear the primary dark blue (as on the citizen web app). The names stay
+  // apart so that a section can be told from another in the code.
+  static const feedbackColor = primary;
+  static const feedbackDeep = primary;
+  static const discussionColor = primary;
+  static const discussionDeep = primary;
+  static const surveyColor = primary;
+  static const surveyDeep = primary;
 
   /// The text on a section colour: dark on the light ones, white on the dark ones.
   static Color onTone(Color tone) =>

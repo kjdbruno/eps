@@ -102,7 +102,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                             child: Text(
                               'PROFILE',
                               style: TextStyle(
-                                color: AppTheme.secondary,
+                                color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.6,
@@ -115,7 +115,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppTheme.secondary,
+                                color: Colors.white,
                                 width: 3,
                               ),
                             ),
@@ -149,13 +149,13 @@ class _ProfileSheetState extends State<ProfileSheet> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppTheme.secondary.withValues(alpha: 0.2),
+                              color: Colors.white.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: const Text(
                               'CITIZEN',
                               style: TextStyle(
-                                color: AppTheme.secondary,
+                                color: Colors.white,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.2,

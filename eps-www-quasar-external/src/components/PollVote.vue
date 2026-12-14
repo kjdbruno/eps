@@ -324,7 +324,7 @@ watch(pollId, (newId) => {
 .pv-res-p { font-size: 20px; font-weight: 800; color: var(--tone-ink); font-variant-numeric: tabular-nums; }
 .pv-res--lead .pv-res-p { color: var(--tone); }
 .pv-track { height: 10px; border-radius: 10px; background: #EEF2F8; overflow: hidden; margin: 8px 0 6px; }
-.pv-track span { display: block; height: 100%; border-radius: 10px; background: linear-gradient(90deg, #F5D36B, var(--tone-bar)); transition: width .5s ease; }
+.pv-track span { display: block; height: 100%; border-radius: 10px; background: rgba(32, 72, 136, .45); transition: width .5s ease; }
 .pv-res--lead .pv-track span { background: linear-gradient(90deg, var(--tone), var(--tone-2)); }
 .pv-res-v { font-size: 12px; color: #8493AC; }
 .pv-mytext { margin: 4px 0 0 40px; padding: 10px 14px; border-radius: 12px; background: #F6F9FC; font-size: 14px; color: #1E2A44; white-space: pre-wrap; word-break: break-word; }

@@ -79,37 +79,16 @@ class _Look {
   final Color glow;
   final Color arrow;
 
-  /// Light blue (#68AFF1) — feedback.
-  static const feedback = _Look(
-    colors: [
-      Color(0xFF9CCBF6),
-      AppTheme.feedbackColor,
-      AppTheme.feedbackDeep,
-    ],
-    ink: Color(0xFF10304F),
-    glow: Color(0x40FFFFFF),
+  static const _primary = _Look(
+    colors: [AppTheme.primary, AppTheme.primary, AppTheme.primary],
+    ink: Colors.white,
+    glow: Color(0x14FFFFFF),
     arrow: Colors.white,
   );
 
-  /// Orange (#DB812C) — discussions.
-  static const discussion = _Look(
-    colors: [
-      Color(0xFFEBA565),
-      AppTheme.discussionColor,
-      AppTheme.discussionDeep,
-    ],
-    ink: Color(0xFF2B1500),
-    glow: Color(0x40FFFFFF),
-    arrow: Colors.white,
-  );
-
-  /// Yellow (#EEC336) — surveys.
-  static const survey = _Look(
-    colors: [Color(0xFFF6DB78), AppTheme.surveyColor, AppTheme.surveyDeep],
-    ink: Color(0xFF2A2100),
-    glow: Color(0x40FFFFFF),
-    arrow: Colors.white,
-  );
+  static const feedback = _primary;
+  static const discussion = _primary;
+  static const survey = _primary;
 }
 
 class _HomeScreenState extends State<HomeScreen> {

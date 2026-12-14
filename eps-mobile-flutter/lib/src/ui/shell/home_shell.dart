@@ -38,6 +38,13 @@ class HomeShell extends StatelessWidget {
     ),
   ];
 
+  /// The bar floats 15 px above the bottom of the screen, over an iPhone's home indicator or Android's gesture
+  /// handle. Android's three-button bar is taller and takes taps, so there the 15 px start above it.
+  static double _bottomGap(BuildContext context) {
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    return inset >= 40 ? inset + 15 : 15;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -45,8 +52,9 @@ class HomeShell extends StatelessWidget {
       body: shell,
       bottomNavigationBar: SafeArea(
         top: false,
+        bottom: false,
         child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          margin: EdgeInsets.fromLTRB(16, 0, 16, _bottomGap(context)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
             gradient: AppTheme.heroGradient,

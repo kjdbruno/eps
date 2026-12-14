@@ -197,14 +197,14 @@ const base = computed(() => (props.authed ? '/home' : ''));
 const feedbackTo = computed(() => (props.authed ? '/home/complaint?action=file' : '/file-complaint'));
 
 const services = computed(() => [
-    { key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', cta: t('landing.ctaFile'), to: feedbackTo.value, tint: '#E9F3FD', ink: '#1B5E9F', text: t('landing.svcFeedbackText') },
-    { key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', cta: t('landing.ctaDiscussion'), to: `${base.value}/discussion`, tint: '#FCEFE0', ink: '#A2540F', text: t('landing.svcDiscussionText') },
-    { key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', cta: t('landing.ctaPoll'), to: `${base.value}/poll`, tint: '#FDF6DA', ink: '#7F6200', text: t('landing.svcPollText') },
+    { key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', cta: t('landing.ctaFile'), to: feedbackTo.value, tint: '#E8EFFB', ink: '#204888', text: t('landing.svcFeedbackText') },
+    { key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', cta: t('landing.ctaDiscussion'), to: `${base.value}/discussion`, tint: '#E8EFFB', ink: '#204888', text: t('landing.svcDiscussionText') },
+    { key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', cta: t('landing.ctaPoll'), to: `${base.value}/poll`, tint: '#E8EFFB', ink: '#204888', text: t('landing.svcPollText') },
 ]);
 
 const features = computed(() => [
     {
-        key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', bg: 'linear-gradient(135deg, #68AFF1, #9CCBF6)', ink: '#1B5E9F',
+        key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', bg: '#204888', ink: '#204888',
         headline: t('landing.fbHeadline'),
         text: t('landing.fbText'),
         points: [
@@ -216,7 +216,7 @@ const features = computed(() => [
         cta: t('landing.ctaFile'), to: feedbackTo.value,
     },
     {
-        key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', bg: 'linear-gradient(135deg, #DB812C, #EBA565)', ink: '#A2540F',
+        key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', bg: '#204888', ink: '#204888',
         headline: t('landing.dHeadline'),
         text: t('landing.dText'),
         points: [
@@ -227,7 +227,7 @@ const features = computed(() => [
         cta: t('landing.ctaDiscussion'), to: `${base.value}/discussion`,
     },
     {
-        key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', bg: 'linear-gradient(135deg, #EEC336, #F6DB78)', ink: '#7F6200',
+        key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', bg: '#204888', ink: '#204888',
         headline: t('landing.pHeadline'),
         text: t('landing.pText'),
         points: [
