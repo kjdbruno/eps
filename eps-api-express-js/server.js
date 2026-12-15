@@ -19,6 +19,8 @@ server.headersTimeout = 20 * 1000;
 server.requestTimeout = 120 * 1000; // the longest legitimate request is a photo upload or a report PDF
 server.keepAliveTimeout = 65 * 1000;
 app.disable('x-powered-by');
+// first, so that it also covers the refusals of everything below (the flood guard included)
+app.use(require('./middlewares/keepErrors'));
 
 // Behind a reverse proxy (nginx, IIS...) every request would look as if it came from the proxy, so the rate limits (sign-in, codes)
 // would count all visitors together. TRUST_PROXY is how many proxies sit in front of this server (1 is usual); with it set, the

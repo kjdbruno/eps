@@ -24,8 +24,8 @@ class ApiException implements Exception {
   String? get emailFromBody => data?['email'] as String?;
 
   /// 428 from any authenticated endpoint: the account has to choose its own password first.
-  bool get mustChangePassword =>
-      statusCode == 428 && data?['mustChangePassword'] == true;
+  /// (The API uses 428 for nothing else, so the status alone is enough when the reply's body was lost on the way.)
+  bool get mustChangePassword => statusCode == 428;
 
   factory ApiException.fromDio(DioException e) {
     final res = e.response;
@@ -60,12 +60,38 @@ class ApiException implements Exception {
       );
     }
 
+    // A reply that is not the API's own: the city's gateway puts its HTML page in place of every error, so the status
+    // code is all there is to go on.
     return ApiException(
-      _fallbackForStatus(res?.statusCode) ??
+      _forStatusOnly(res?.statusCode, e.requestOptions.path) ??
           e.message ??
           'Something went wrong.',
       statusCode: res?.statusCode,
     );
+  }
+
+  static String? _forStatusOnly(int? code, String path) {
+    if (code == null) return null;
+    final signingIn = path.endsWith('/login');
+    if (code >= 500) return 'Server error. Please try again later.';
+    return switch (code) {
+      400 ||
+      422 =>
+        'That was not accepted. Check what you entered and try again.',
+      401 => signingIn
+          ? 'Wrong email or password.'
+          : 'Your session has expired. Please sign in again.',
+      403 => signingIn
+          ? 'Sign-in was refused. If you just registered, verify your email first.'
+          : 'You are not allowed to do that.',
+      404 => 'Not found.',
+      409 =>
+        'That could not be done. It may already be done, or the email is already registered.',
+      413 => 'The file is too large.',
+      428 => 'Choose a new password first.',
+      429 => 'Too many attempts. Please wait a few minutes and try again.',
+      _ => 'Something went wrong.',
+    };
   }
 
   static String? _fallbackForStatus(int? code) {

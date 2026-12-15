@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../config/app_config.dart';
@@ -10,7 +11,16 @@ import '../models/app_notification.dart';
 ///  - server pushes `loadNotifications(count, list)` to the user's own sockets
 ///  - server pushes `force_logout` when the JWT dies — we surface that as a callback
 class SocketService {
+  SocketService({this.checkEvery = const Duration(seconds: 30)});
+
   io.Socket? _socket;
+
+  /// The city's gateway does not pass WebSockets, and on a phone this library has no other way to connect. While the
+  /// connection is down, [onCheck] is asked every [checkEvery] for what the server would have pushed.
+  final Duration checkEvery;
+  Future<void> Function()? onCheck;
+  Timer? _timer;
+  Timer? _firstCheck;
 
   void Function(int count, List<AppNotification> items)? onNotifications;
   void Function(String reason)? onForceLogout;
@@ -77,6 +87,22 @@ class SocketService {
 
     socket.connect();
     _socket = socket;
+    _firstCheck = Timer(const Duration(seconds: 5), checkWhenNotLive);
+    _timer = Timer.periodic(checkEvery, (_) => checkWhenNotLive());
+  }
+
+  /// One turn of the fallback: nothing while the live connection works or the app is in the background.
+  @visibleForTesting
+  Future<void> checkWhenNotLive() async {
+    if (isConnected) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    try {
+      await onCheck?.call();
+      _changes.add('*'); // the open screens load again, quietly
+    } catch (_) {
+      // no network just now: the next turn tries again
+    }
   }
 
   void markNotificationsRead(int userId) {
@@ -84,6 +110,8 @@ class SocketService {
   }
 
   void disconnect() {
+    _firstCheck?.cancel();
+    _timer?.cancel();
     _socket?.dispose();
     _socket = null;
   }

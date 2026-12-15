@@ -15,7 +15,7 @@ class ApiClient {
         baseUrl: AppConfig.apiBaseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 60),
-        headers: {'api': Env.apiKey},
+        headers: {'api': Env.apiKey, 'X-Eps-Keep-Errors': '1'},
       ),
     );
 
@@ -28,17 +28,37 @@ class ApiClient {
           }
           handler.next(options);
         },
+        // The city's gateway swaps every error for its own web page. So that this app still learns what was wrong, the API
+        // sends it a refusal as a "200" with the real status beside it; here it becomes the error it is.
+        onResponse: (response, handler) {
+          final real =
+              int.tryParse(response.headers.value('x-eps-status') ?? '');
+          if (real == null) return handler.next(response);
+          response.statusCode = real;
+          handler.reject(
+            DioException.badResponse(
+              statusCode: real,
+              requestOptions: response.requestOptions,
+              response: response,
+            ),
+            true, // on to onError below, like any other error
+          );
+        },
         onError: (e, handler) {
           final status = e.response?.statusCode;
           final body = e.response?.data;
-          final isAuthError = (status == 401 || status == 403) &&
-              body is Map &&
-              _looksLikeAuthFailure(body);
+          // Behind the city's gateway the body of an error is replaced by a web page. Then a 401 on a request that
+          // carried a token (and was not a sign-in) still means the session is over: the API uses 401 for nothing else.
+          final isAuthError = body is Map
+              ? (status == 401 || status == 403) && _looksLikeAuthFailure(body)
+              : status == 401 &&
+                  e.requestOptions.headers['Authorization'] != null &&
+                  !e.requestOptions.path.endsWith('/login');
           if (isAuthError) {
             onUnauthorized?.call();
           }
           // 428: a seeded account that still has its temporary password (see ChangePasswordScreen)
-          if (status == 428 && body is Map && body['mustChangePassword'] == true) {
+          if (status == 428) {
             onPasswordChangeRequired?.call();
           }
           handler.next(e);

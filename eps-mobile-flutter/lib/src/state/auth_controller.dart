@@ -10,6 +10,7 @@ import '../models/app_notification.dart';
 import '../models/user.dart';
 import '../realtime/socket_service.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 import '../services/push_service.dart';
 
 /// App-wide auth + session state. Maps to `stores/auth-store.js`:
@@ -34,6 +35,7 @@ class AuthController extends ChangeNotifier {
     _api.onPasswordChangeRequired = _onPasswordChangeRequired;
     _socket.onForceLogout = _handleForceLogout;
     _socket.onNotifications = _setNotifications;
+    _socket.onCheck = _checkNotifications;
   }
 
   void _handleForceLogout(String reason) => _onUnauthorized();
@@ -132,7 +134,10 @@ class AuthController extends ChangeNotifier {
 
   /// First login of an account with a temporary password: choose its own. On success the router
   /// lets the account on to the app.
-  Future<void> changePassword(String currentPassword, String newPassword) async {
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     await _auth.changePassword(currentPassword, newPassword);
     await _setMustChangePassword(false);
   }
@@ -239,6 +244,15 @@ class AuthController extends ChangeNotifier {
   void _onUnauthorized() {
     if (!isAuthenticated) return;
     _clearSession();
+  }
+
+  /// What the live connection would have pushed, asked for instead (see [SocketService.onCheck]).
+  Future<void> _checkNotifications() async {
+    final token = _token;
+    if (token == null) return;
+    final unread = await NotificationService(_api).unread();
+    if (token != _token) return; // signed out meanwhile
+    _setNotifications(unread.count, unread.items);
   }
 
   void _setNotifications(int count, List<AppNotification> items) {
