@@ -38,6 +38,7 @@ export default {
         title: 'eParticipation System',
         text: 'A digital platform for filing feedback, joining public discussions, and answering surveys that help shape decisions for the City.',
         quickLinks: 'Quick links',
+        privacy: 'Privacy policy',
         contact: 'Contact & support',
         cityHall: 'City Hall',
         rights: 'City Government — eParticipation System. All rights reserved.',

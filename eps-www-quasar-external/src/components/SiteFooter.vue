@@ -10,6 +10,8 @@
                 <router-link to="/file-complaint">{{ $t('nav.fileFeedback') }}</router-link>
                 <router-link to="/discussion">{{ $t('nav.discussion') }}</router-link>
                 <router-link to="/poll">{{ $t('nav.survey') }}</router-link>
+                <!-- a plain page in public/, so it opens straight from a link (the App Store listing points here) -->
+                <a href="/privacy.html">{{ $t('footer.privacy') }}</a>
             </div>
             <div>
                 <div class="pt-footer-h">{{ $t('footer.contact') }}</div>

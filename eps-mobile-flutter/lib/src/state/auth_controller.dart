@@ -160,6 +160,13 @@ class AuthController extends ChangeNotifier {
     await _clearSession();
   }
 
+  /// "Delete my account": the server closes it (its device tokens go with it), then this device
+  /// forgets the session the same way a logout does.
+  Future<void> closeAccount(String password) async {
+    await _auth.closeAccount(password);
+    await _clearSession();
+  }
+
   /// Persist the checkbox state so it survives to the next login screen.
   Future<void> setRememberMe(bool value) async {
     if (value == _rememberMe) return;

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../api/api_exception.dart';
 import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/app_snack.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/eps_ui.dart';
 import 'file_complaint_screen.dart';
@@ -298,6 +300,16 @@ class _ProfileSheetState extends State<ProfileSheet> {
                         icon: const Icon(Icons.logout_rounded, size: 20),
                         label: const Text('Log out'),
                       ),
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFC41E3A),
+                          ),
+                          onPressed: () => _confirmCloseAccount(context),
+                          child: const Text('Delete my account'),
+                        ),
+                      ),
                       const SizedBox(height: 14),
                       const Center(
                         child: Text(
@@ -533,6 +545,117 @@ class _Row extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Delete my account" (required by the App Store for any app that lets people sign up). City policy
+/// keeps every piece of feedback, so the server closes the account and clears its personal details
+/// rather than erasing what was filed. The password is asked again so a phone left signed in can't
+/// be used to close someone else's account.
+Future<void> _confirmCloseAccount(BuildContext context) async {
+  final auth = context.read<AuthController>();
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  final closed = await showDialog<bool>(
+    context: context,
+    builder: (_) => _CloseAccountDialog(auth: auth),
+  );
+  if (closed != true) return;
+  if (navigator.canPop()) navigator.pop();
+  snackOn(messenger, 'Your account has been deleted.');
+}
+
+class _CloseAccountDialog extends StatefulWidget {
+  const _CloseAccountDialog({required this.auth});
+
+  final AuthController auth;
+
+  @override
+  State<_CloseAccountDialog> createState() => _CloseAccountDialogState();
+}
+
+class _CloseAccountDialogState extends State<_CloseAccountDialog> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'Enter your password.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.auth.closeAccount(_password.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'Something went wrong. Please try again.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'You will be signed out and will not be able to sign in again. '
+            'Your name, email and contact number are removed from the account.\n\n'
+            'Feedback you already filed stays with the City so the offices can finish '
+            'acting on it, without your name on it.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            enabled: !_busy,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: 'Your password',
+              errorText: _error,
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: const Color(0xFFC41E3A),
+          ),
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'Deleting…' : 'Delete account'),
+        ),
+      ],
     );
   }
 }

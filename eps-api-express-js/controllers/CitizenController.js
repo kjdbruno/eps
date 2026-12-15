@@ -5,7 +5,7 @@ const path = require('path');
 const transporter = require('../utils/mailer');
 const mailFrom = require('../utils/mailFrom');
 const otpGenerator = require('../utils/otp');
-const { User, Citizen } = require('../models');
+const { User, Citizen, DeviceToken, sequelize } = require('../models');
 
 const sendVerificationEmail = async (email, code) => {
     const templatePath = path.join(__dirname, '../templates/otp.html');
@@ -163,6 +163,57 @@ module.exports = {
             return res.json({ user: withProfile(citizen), token });
         } catch (error) {
             console.error('Error logging in citizen:', error);
+            return res.status(500).json({ message: 'Server error.', error: error.message });
+        }
+    },
+
+    // "Delete my account" in the mobile app (App Store Guideline 5.1.1(v)). City policy keeps every
+    // piece of feedback, so nothing the citizen filed, wrote or voted is removed: the account is
+    // shut (it can never sign in again, and every open session ends on its next request) and the
+    // personal details on it are cleared. Staff then see the feedback as filed by a closed account.
+    // The email is replaced with a unique placeholder so the person can register again later with
+    // the same address. Their password is asked again so a phone left signed in can't be used to
+    // close someone's account.
+    closeAccount: async (req, res) => {
+        const { password } = req.body;
+
+        try {
+            const user = await User.findByPk(req.userId, { include: { model: Citizen, as: 'citizen' } });
+            if (!user || user.role !== 'citizen' || !user.citizen) {
+                return res.status(403).json({ message: 'Only a citizen account can be closed here.' });
+            }
+
+            const isMatch = await bcrypt.compare(password || '', user.password || DUMMY_HASH);
+            if (!isMatch) {
+                return res.status(401).json({
+                    errors: [{ type: 'field', value: '', msg: 'Incorrect password.', path: 'password', location: 'body' }],
+                });
+            }
+
+            await sequelize.transaction(async (transaction) => {
+                await user.citizen.update({
+                    email: `closed-${user.id}@closed.invalid`,
+                    phoneNo: '',
+                    verificationCode: null,
+                    resetPasswordCode: null,
+                    resetPasswordExpiresAt: null,
+                }, { transaction });
+                await user.update({
+                    firstname: 'Closed',
+                    lastname: 'account',
+                    username: null,
+                    phoneNo: null,
+                    avatar: null,
+                    password: null,
+                    isActive: false,
+                    forceLogoutAt: new Date(),
+                }, { transaction });
+                await DeviceToken.destroy({ where: { userId: user.id }, transaction });
+            });
+
+            return res.status(200).json({ message: 'Your account has been closed.' });
+        } catch (error) {
+            console.error('Error closing citizen account:', error);
             return res.status(500).json({ message: 'Server error.', error: error.message });
         }
     },

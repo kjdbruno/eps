@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
 
-const { register, verify, resend, login, forgotPassword, verifyResetCode, resetPassword } = require('../controllers/CitizenController');
-const { verifyToken, validateApiKey } = require('../middlewares/AuthMiddleware');
+const { register, verify, resend, login, forgotPassword, verifyResetCode, resetPassword, closeAccount } = require('../controllers/CitizenController');
+const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
 const { validateRegister, validateVerify, validateEmailOnly, validateLogin, validateVerifyResetCode, validateResetPassword } = require('../middlewares/CitizenValidator');
 const { loginLimiter, otpLimiter, registerLimiter } = require('../middlewares/rateLimiter');
 
@@ -18,6 +18,9 @@ router.post('/login', validateApiKey, loginLimiter, validateLogin, login);
 router.post('/forgot-password', validateApiKey, otpLimiter, validateEmailOnly, forgotPassword);
 router.post('/verify-reset-code', validateApiKey, otpLimiter, validateVerifyResetCode, verifyResetCode);
 router.post('/reset-password', validateApiKey, otpLimiter, validateResetPassword, resetPassword);
+
+// "Delete my account" in the mobile app: shuts the account and clears its personal details; feedback stays (see closeAccount).
+router.post('/close-account', validateApiKey, verifyToken, requireRole('citizen'), loginLimiter, closeAccount);
 
 module.exports = (ComplaintController) => {
     router.get('/complaints', verifyToken, ComplaintController.getMyComplaints);

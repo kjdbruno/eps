@@ -121,6 +121,16 @@ class AuthService {
     );
   }
 
+  /// `POST /citizen/close-account` — "Delete my account". The server shuts the account and clears
+  /// its personal details; the feedback it filed stays with the City. Throws [ApiException] when
+  /// the password is wrong.
+  Future<void> closeAccount(String password) async {
+    await _api.post<dynamic>(
+      '/citizen/close-account',
+      body: {'password': password},
+    );
+  }
+
   /// Best-effort server logout — the client clears its own state regardless.
   Future<void> logout() async {
     try {

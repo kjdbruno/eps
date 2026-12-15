@@ -37,6 +37,7 @@ export default {
         title: 'eParticipation System',
         text: 'Isang digital na plataporma para sa pagsusumite ng feedback, pagsali sa mga pampublikong talakayan, at pagsagot sa mga survey na tumutulong humubog ng mga desisyon para sa Lungsod.',
         quickLinks: 'Mabilisang link',
+        privacy: 'Patakaran sa privacy',
         contact: 'Pakikipag-ugnayan at suporta',
         cityHall: 'City Hall',
         rights: 'Pamahalaang Lungsod — eParticipation System. Nakalaan ang lahat ng karapatan.',
