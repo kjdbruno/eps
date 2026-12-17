@@ -5,7 +5,7 @@
 // One name per FEEDBACK, not per person: a citizen who files anonymously twice gets two animals, so the desk cannot tell that
 // both came from the same person (that is what anonymous is for).
 //
-// The staff app shows the animal's photo from its own folder: eps-www-quasar-internal/public/animals/<slug>.jpg
+// The staff app shows the animal as a flat icon (a drawing, not a photo) from its own folder: eps-www-quasar-internal/public/animals/<slug>.svg
 const { Op } = require('sequelize');
 const { Complaint } = require('../models');
 
@@ -16,7 +16,7 @@ const ANIMALS = [
     'Lemur', 'Sloth', 'Raccoon', 'Beaver', 'Toucan', 'Pelican', 'Seahorse', 'Chameleon', 'Tarsier', 'Carabao', 'Hornbill', 'Crocodile',
 ];
 
-// "Red Panda 2" -> "red-panda": the file name of the photo
+// "Red Panda 2" -> "red-panda": the file name of the icon
 const slug = (alias) => String(alias || '').replace(/\s+\d+$/, '').trim().toLowerCase().replace(/[^a-z]+/g, '-');
 
 // the names still free, in the lowest round that has any
@@ -65,7 +65,7 @@ const backfill = async () => {
 const redact = (complaintJSON) => {
     if (!complaintJSON || !complaintJSON.isAnonymous) return complaintJSON;
     const alias = complaintJSON.anonymousAlias || null;
-    const photo = alias ? `/animals/${slug(alias)}.jpg` : null;
+    const photo = alias ? `/animals/${slug(alias)}.svg` : null;
     const hide = (user) => {
         user.firstname = 'Anonymous';
         user.lastname = alias || 'Citizen';
