@@ -48,6 +48,7 @@ dependencies:
   # App-wide typeface (see lib/src/theme/app_theme.dart).
   google_fonts: ^6.2.1
   bootstrap_icons: ^1.13.2
+  google_sign_in: ^7.2.0
 
 # path_provider_android 2.3.x switched to `jni`, which drags in the Android NDK
 # (a ~1 GB toolchain download) just so the cache dir can be read. Nothing here

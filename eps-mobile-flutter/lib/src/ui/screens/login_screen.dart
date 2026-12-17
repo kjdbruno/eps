@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
+import '../widgets/google_button.dart';
 import '../widgets/pill_field.dart';
 
 /// The sign-in step of the guest sheet.
@@ -134,8 +135,11 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 4),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
+              // takes only the room it needs, so "Forgot password?" gets the rest
+              Flexible(
+                flex: 0,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(8),
                   onTap: () {
@@ -156,11 +160,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               _remember ? AppTheme.secondary : Colors.white70,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          l.t('remember'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
+                        Flexible(
+                          child: Text(
+                            l.t('remember'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
@@ -168,12 +176,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: () => widget.onGo(
-                  AuthStep.forgot,
-                  email: _email.text.trim(),
+              Flexible(
+                child: TextButton(
+                  onPressed: () => widget.onGo(
+                    AuthStep.forgot,
+                    email: _email.text.trim(),
+                  ),
+                  child: Text(
+                    l.t('forgot'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                child: Text(l.t('forgot')),
               ),
             ],
           ),
@@ -188,6 +202,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? const DotsSpinner(color: Color(0xFF1D1D1D))
                 : Text(l.t('sign_in')),
           ),
+          const SizedBox(height: 16),
+          const OrDivider(),
+          const SizedBox(height: 16),
+          GoogleButton(onGo: widget.onGo, onDone: widget.onDone),
           const SizedBox(height: 10),
           Center(
             child: TextButton(

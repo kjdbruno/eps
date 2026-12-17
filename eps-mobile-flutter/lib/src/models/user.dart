@@ -25,6 +25,8 @@ class AppUser {
     this.phoneNo,
     this.avatar,
     this.mustChangePassword = false,
+    this.googleLinked = false,
+    this.hasPassword = true,
   });
 
   final int id;
@@ -39,6 +41,11 @@ class AppUser {
   /// seeded): the API refuses everything but `/change-password` until they choose their own.
   final bool mustChangePassword;
 
+  /// Signed up or linked with Google, and whether it also has a password (a Google-only account
+  /// has none, so closing it is confirmed with Google instead).
+  final bool googleLinked;
+  final bool hasPassword;
+
   AppUser withPasswordChanged(bool mustChange) => AppUser(
         id: id,
         firstname: firstname,
@@ -48,6 +55,8 @@ class AppUser {
         phoneNo: phoneNo,
         avatar: avatar,
         mustChangePassword: mustChange,
+        googleLinked: googleLinked,
+        hasPassword: hasPassword,
       );
 
   String get fullName => '$firstname $lastname'.trim();
@@ -68,6 +77,9 @@ class AppUser {
         phoneNo: asStringOrNull(json['phoneNo']),
         avatar: asStringOrNull(json['avatar']),
         mustChangePassword: asBool(json['mustChangePassword']),
+        googleLinked: asBool(json['googleLinked']),
+        hasPassword:
+            json['hasPassword'] == null ? true : asBool(json['hasPassword']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -79,5 +91,7 @@ class AppUser {
         'phoneNo': phoneNo,
         'avatar': avatar,
         'mustChangePassword': mustChangePassword,
+        'googleLinked': googleLinked,
+        'hasPassword': hasPassword,
       };
 }

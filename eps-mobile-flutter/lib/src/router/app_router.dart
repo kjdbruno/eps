@@ -29,14 +29,21 @@ class AppRouter {
     redirect: _redirect,
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/', builder: (_, __) => const OnboardingScreen()),
+      // The welcome flow; `/?to=signin` opens it on its last page, the sign-in page (what Skip and every
+      // "Sign in" button of the guest screens go to).
+      GoRoute(
+        path: '/',
+        builder: (_, s) => OnboardingScreen(
+          initialPage: s.uri.queryParameters['to'] == 'signin' ? 3 : 0,
+        ),
+      ),
       // The first login of an account that still has the temporary password it was emailed
       GoRoute(
         path: '/change-password',
         builder: (_, __) => const ChangePasswordScreen(),
       ),
-      // Sign in, create account, forgot password and the verification codes are slide-up sheets
-      // (see ui/widgets/auth_sheet.dart), not routes.
+      // Sign in is the last page of the welcome flow (`/?to=signin`). Create account, forgot password
+      // and the verification codes are slide-up sheets over it (see ui/widgets/auth_sheet.dart).
       GoRoute(
         path: '/file-complaint',
         builder: (_, __) => const FileComplaintScreen(),

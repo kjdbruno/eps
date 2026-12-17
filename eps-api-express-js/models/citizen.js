@@ -71,6 +71,11 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: true
     },
+    // the Google account this citizen signs in with ("Continue with Google"): the id token's `sub`, unique
+    googleSub: {
+      type: DataTypes.STRING(64),
+      allowNull: true
+    },
   }, {
     sequelize,
     modelName: 'Citizen',

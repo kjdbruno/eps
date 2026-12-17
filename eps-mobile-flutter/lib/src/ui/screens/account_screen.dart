@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/api_exception.dart';
+import '../../services/google_identity.dart';
 import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
@@ -586,8 +587,14 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
     super.dispose();
   }
 
+  /// A Google-only account has no password: it confirms with Google instead.
+  bool get _withGoogle {
+    final u = widget.auth.user;
+    return u != null && u.googleLinked && !u.hasPassword;
+  }
+
   Future<void> _submit() async {
-    if (_password.text.isEmpty) {
+    if (!_withGoogle && _password.text.isEmpty) {
       setState(() => _error = 'Enter your password.');
       return;
     }
@@ -596,8 +603,22 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
       _error = null;
     });
     try {
-      await widget.auth.closeAccount(_password.text);
-      if (mounted) Navigator.of(context).pop(true);
+      final done = _withGoogle
+          ? await widget.auth.closeAccount(withGoogle: true)
+          : await widget.auth.closeAccount(password: _password.text);
+      if (!mounted) return;
+      if (done) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _busy = false); // backed out of the Google chooser
+      }
+    } on GoogleUnavailable catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -630,17 +651,30 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
             'acting on it, without your name on it.',
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            enabled: !_busy,
-            autofillHints: const [AutofillHints.password],
-            decoration: InputDecoration(
-              labelText: 'Your password',
-              errorText: _error,
+          if (_withGoogle) ...[
+            const Text(
+              'You signed up with Google, so you will confirm with the same Google account.',
             ),
-            onSubmitted: (_) => _submit(),
-          ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: Color(0xFFC41E3A)),
+                ),
+              ),
+          ] else
+            TextField(
+              controller: _password,
+              obscureText: true,
+              enabled: !_busy,
+              autofillHints: const [AutofillHints.password],
+              decoration: InputDecoration(
+                labelText: 'Your password',
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
         ],
       ),
       actions: [
@@ -653,7 +687,11 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
             foregroundColor: const Color(0xFFC41E3A),
           ),
           onPressed: _busy ? null : _submit,
-          child: Text(_busy ? 'Deleting…' : 'Delete account'),
+          child: Text(
+            _busy
+                ? 'Deleting…'
+                : (_withGoogle ? 'Confirm with Google' : 'Delete account'),
+          ),
         ),
       ],
     );

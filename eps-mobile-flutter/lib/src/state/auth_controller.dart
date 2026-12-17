@@ -10,6 +10,7 @@ import '../models/app_notification.dart';
 import '../models/user.dart';
 import '../realtime/socket_service.dart';
 import '../services/auth_service.dart';
+import '../services/google_identity.dart';
 import '../services/notification_service.dart';
 import '../services/push_service.dart';
 
@@ -111,6 +112,42 @@ class AuthController extends ChangeNotifier {
     await _persistSession(result.user, result.token, remember, email);
   }
 
+  /// "Continue with Google": the account chooser, then the server. Null when the citizen backed out.
+  /// An existing account is signed in here; a new person comes back as a profile to complete.
+  /// Throws [GoogleUnavailable] / [ApiException] with a message fit to show.
+  Future<GoogleOutcome?> continueWithGoogle() async {
+    final idToken = await GoogleIdentity.idToken();
+    if (idToken == null) return null;
+    final outcome = await _auth.googleSignIn(idToken);
+    final result = outcome.result;
+    if (result != null) {
+      await _persistSession(
+        result.user,
+        result.token,
+        true,
+        result.user.email ?? '',
+      );
+    }
+    return outcome;
+  }
+
+  /// The last step for a new Google user: their contact number (and name) → the account exists and
+  /// is signed in.
+  Future<void> completeGoogleProfile({
+    required GoogleProfile profile,
+    required String firstname,
+    required String lastname,
+    required String phoneNo,
+  }) async {
+    final result = await _auth.googleComplete(
+      profileToken: profile.profileToken,
+      firstname: firstname,
+      lastname: lastname,
+      phoneNo: phoneNo,
+    );
+    await _persistSession(result.user, result.token, true, profile.email);
+  }
+
   Future<String> register({
     required String firstname,
     required String lastname,
@@ -162,9 +199,18 @@ class AuthController extends ChangeNotifier {
 
   /// "Delete my account": the server closes it (its device tokens go with it), then this device
   /// forgets the session the same way a logout does.
-  Future<void> closeAccount(String password) async {
-    await _auth.closeAccount(password);
+  ///
+  /// A Google-only account has no password: it confirms with a fresh Google sign-in instead
+  /// ([withGoogle]). Returns false when the citizen backed out of the Google chooser.
+  Future<bool> closeAccount({String? password, bool withGoogle = false}) async {
+    String? idToken;
+    if (withGoogle) {
+      idToken = await GoogleIdentity.idToken();
+      if (idToken == null) return false;
+    }
+    await _auth.closeAccount(password: password, idToken: idToken);
     await _clearSession();
+    return true;
   }
 
   /// Persist the checkbox state so it survives to the next login screen.

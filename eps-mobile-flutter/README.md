@@ -85,6 +85,17 @@ then `adb pair <ip:port>` and `adb connect <ip:port>`, then unplug USB.
 
 ## Building a release app
 
+### Continue with Google
+
+The sign-in and create-account pages have a "Continue with Google" button. It needs a Google Cloud project (one-time, by whoever owns the City's Google account):
+
+1. Google Cloud Console → APIs & Services → Credentials → configure the OAuth consent screen (app name ePS, the privacy page URL).
+2. Create an **OAuth client ID → Web application**. Its client id is what both sides use: put it in the build config as `EPS_GOOGLE_CLIENT_ID` (`dart_define.prod.json`) and in the API's `.env` as `GOOGLE_CLIENT_IDS`.
+3. Create an **OAuth client ID → Android** with the package name `ph.gov.sanfernandocity.eps_mobile` and the SHA-1 of the key the APK is signed with (`keytool -list -v -keystore <keystore>`; for a debug-signed test APK, the debug keystore's SHA-1). One Android client per signing key (debug, release, Play App Signing).
+4. (iPhone later) an **iOS** client with the app's bundle id, and Sign in with Apple, which the App Store requires once Google is offered. The `ios/` folder is not in git (generated), so on the Mac add to `ios/Runner/Info.plist`: `GIDClientID` = the iOS client id, and a `CFBundleURLTypes` URL scheme `com.googleusercontent.apps.<the iOS client id without .apps.googleusercontent.com>`.
+
+Without `EPS_GOOGLE_CLIENT_ID` the button is shown but says Google sign-in is not set up. The server needs outbound HTTPS to `www.googleapis.com` (it fetches Google's signing keys); behind an inspecting firewall that means trusting the firewall's certificate (`NODE_EXTRA_CA_CERTS`).
+
 All builds bake in the API config, so always pass a `--dart-define-from-file`.
 `dart_define.prod.json` (gitignored) holds the production URL + key — fill in the
 real key first.

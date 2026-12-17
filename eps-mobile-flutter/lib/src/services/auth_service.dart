@@ -8,6 +8,29 @@ class AuthResult {
   final String token;
 }
 
+/// A new Google user: the server has checked the Google account and holds nothing yet. The profile
+/// token proves it for a few minutes while the citizen fills in the rest (the contact number).
+class GoogleProfile {
+  GoogleProfile({
+    required this.profileToken,
+    required this.firstname,
+    required this.lastname,
+    required this.email,
+  });
+  final String profileToken;
+  final String firstname;
+  final String lastname;
+  final String email;
+}
+
+/// What `POST /citizen/google` answered: signed in, or a profile to complete first.
+class GoogleOutcome {
+  GoogleOutcome.signedIn(AuthResult this.result) : profile = null;
+  GoogleOutcome.needsProfile(GoogleProfile this.profile) : result = null;
+  final AuthResult? result;
+  final GoogleProfile? profile;
+}
+
 /// Wraps the `/api/citizen/*` and `/api/logout` endpoints. Mirrors the actions
 /// in `stores/auth-store.js`.
 class AuthService {
@@ -111,10 +134,53 @@ class AuthService {
     return _parse(res.data);
   }
 
+  /// `POST /citizen/google` — "Continue with Google". An account that exists (or the same email
+  /// registered before) is signed in; a new person gets a [GoogleProfile] to complete.
+  Future<GoogleOutcome> googleSignIn(String idToken) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      '/citizen/google',
+      body: {'idToken': idToken},
+    );
+    final data = res.data;
+    if (asBool(data?['needsProfile'])) {
+      return GoogleOutcome.needsProfile(
+        GoogleProfile(
+          profileToken: asString(data?['profileToken']),
+          firstname: asString(data?['firstname']),
+          lastname: asString(data?['lastname']),
+          email: asString(data?['email']),
+        ),
+      );
+    }
+    return GoogleOutcome.signedIn(_parse(data));
+  }
+
+  /// `POST /citizen/google/complete` → `{ user, token }` — creates the account.
+  Future<AuthResult> googleComplete({
+    required String profileToken,
+    required String firstname,
+    required String lastname,
+    required String phoneNo,
+  }) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      '/citizen/google/complete',
+      body: {
+        'profileToken': profileToken,
+        'firstname': firstname,
+        'lastname': lastname,
+        'phoneNo': phoneNo,
+      },
+    );
+    return _parse(res.data);
+  }
+
   /// `POST /change-password` — the first login of an account that still has the temporary password
   /// it was emailed. Throws [ApiException] when the current password is wrong or the new one is
   /// rejected (same as the current one, or as the username).
-  Future<void> changePassword(String currentPassword, String newPassword) async {
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     await _api.post<dynamic>(
       '/change-password',
       body: {'currentPassword': currentPassword, 'newPassword': newPassword},
@@ -124,10 +190,13 @@ class AuthService {
   /// `POST /citizen/close-account` — "Delete my account". The server shuts the account and clears
   /// its personal details; the feedback it filed stays with the City. Throws [ApiException] when
   /// the password is wrong.
-  Future<void> closeAccount(String password) async {
+  Future<void> closeAccount({String? password, String? idToken}) async {
     await _api.post<dynamic>(
       '/citizen/close-account',
-      body: {'password': password},
+      body: {
+        if (password != null) 'password': password,
+        if (idToken != null) 'idToken': idToken,
+      },
     );
   }
 

@@ -1,11 +1,13 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 const fs = require('fs');
 const path = require('path');
 const transporter = require('../utils/mailer');
 const mailFrom = require('../utils/mailFrom');
 const otpGenerator = require('../utils/otp');
 const { User, Citizen, DeviceToken, sequelize } = require('../models');
+const googleAuth = require('../utils/googleAuth');
 
 const sendVerificationEmail = async (email, code) => {
     const templatePath = path.join(__dirname, '../templates/otp.html');
@@ -48,8 +50,26 @@ const DUMMY_HASH = bcrypt.hashSync('no-such-citizen-placeholder', 10);
 // and strip the password hash — it has no business leaving the server.
 const withProfile = (citizen) => {
     const { password, ...user } = citizen.user.toJSON();
-    return { ...user, email: citizen.email, phoneNo: citizen.phoneNo };
+    return { ...user, email: citizen.email, phoneNo: citizen.phoneNo, googleLinked: !!citizen.googleSub, hasPassword: !!citizen.user.password };
 };
+
+// "Continue with Google": the token that carries a Google sign-in from the phone's first call to the profile step
+// (contact number) that creates the account. Signed with its own key, so it can never be used as a session token.
+const PROFILE_TOKEN_TTL = '15m';
+const profileKey = () => `${process.env.JWT_SECRET}|google-profile`;
+
+const googleFailure = (res, error) => {
+    if (error instanceof googleAuth.GoogleTokenError) {
+        if (error.code === 'unverified') return res.status(403).json({ message: 'Google has not verified the email of that account, so it cannot be used here.' });
+        if (error.code === 'invalid') return res.status(401).json({ message: 'Google sign-in could not be confirmed. Please try again.' });
+        console.error('Google sign-in: could not reach Google to check the token:', error.message);
+        return res.status(503).json({ message: 'Google sign-in is not available right now. Please try again later or sign in with your email.' });
+    }
+    console.error('Google sign-in failed:', error);
+    return res.status(500).json({ message: 'Server error.', error: error.message });
+};
+
+const googleOff = (res) => res.status(503).json({ message: 'Google sign-in is not set up yet. Please sign in with your email.' });
 
 module.exports = {
     register: async (req, res) => {
@@ -175,7 +195,7 @@ module.exports = {
     // the same address. Their password is asked again so a phone left signed in can't be used to
     // close someone's account.
     closeAccount: async (req, res) => {
-        const { password } = req.body;
+        const { password, idToken } = req.body;
 
         try {
             const user = await User.findByPk(req.userId, { include: { model: Citizen, as: 'citizen' } });
@@ -183,10 +203,23 @@ module.exports = {
                 return res.status(403).json({ message: 'Only a citizen account can be closed here.' });
             }
 
-            const isMatch = await bcrypt.compare(password || '', user.password || DUMMY_HASH);
+            // An account that signs in with Google has no password: it confirms closing with a fresh Google token
+            // for the same Google account instead.
+            let isMatch;
+            if (user.citizen.googleSub && !user.password) {
+                try {
+                    const g = await googleAuth.verifyGoogleToken(idToken || '');
+                    isMatch = g.sub === user.citizen.googleSub;
+                } catch (e) {
+                    if (e instanceof googleAuth.GoogleTokenError && e.code === 'unreachable') return googleFailure(res, e);
+                    isMatch = false;
+                }
+            } else {
+                isMatch = await bcrypt.compare(password || '', user.password || DUMMY_HASH);
+            }
             if (!isMatch) {
                 return res.status(401).json({
-                    errors: [{ type: 'field', value: '', msg: 'Incorrect password.', path: 'password', location: 'body' }],
+                    errors: [{ type: 'field', value: '', msg: user.citizen.googleSub && !user.password ? 'Confirm with the same Google account to close this account.' : 'Incorrect password.', path: 'password', location: 'body' }],
                 });
             }
 
@@ -197,6 +230,7 @@ module.exports = {
                     verificationCode: null,
                     resetPasswordCode: null,
                     resetPasswordExpiresAt: null,
+                    googleSub: null,
                 }, { transaction });
                 await user.update({
                     firstname: 'Closed',
@@ -214,6 +248,89 @@ module.exports = {
             return res.status(200).json({ message: 'Your account has been closed.' });
         } catch (error) {
             console.error('Error closing citizen account:', error);
+            return res.status(500).json({ message: 'Server error.', error: error.message });
+        }
+    },
+
+    // "Continue with Google", step 1: the phone sends the ID token Google gave it. Known Google account (or an
+    // ePS account with that same, Google-verified email): signed in. Otherwise nothing is created yet: the phone
+    // gets a short-lived profile token plus the name Google knows, and asks the citizen for the rest (contact number)
+    // in googleComplete.
+    googleSignIn: async (req, res) => {
+        if (!googleAuth.isConfigured()) return googleOff(res);
+        try {
+            const g = await googleAuth.verifyGoogleToken(req.body.idToken);
+
+            let citizen = await Citizen.findOne({ where: { googleSub: g.sub }, include: { model: User, as: 'user' } });
+
+            if (!citizen) {
+                const byEmail = await Citizen.findOne({ where: { email: g.email }, include: { model: User, as: 'user' } });
+                if (byEmail) {
+                    if (!byEmail.user.isActive) return res.status(403).json({ message: 'This account has been disabled.' });
+                    if (byEmail.googleSub && byEmail.googleSub !== g.sub) {
+                        return res.status(409).json({ message: 'This email is already linked to another Google account.' });
+                    }
+                    // Google has confirmed this person owns the email, so the account is theirs. If it was never verified, or
+                    // still has a temporary password somebody else knows (a seeded one), that old password dies here:
+                    // otherwise whoever registered or was given it first could keep getting in.
+                    const dropPassword = !byEmail.isVerified || byEmail.user.mustChangePassword;
+                    await sequelize.transaction(async (transaction) => {
+                        await byEmail.update({ googleSub: g.sub, isVerified: true, verifiedAt: byEmail.verifiedAt || new Date(), verificationCode: null }, { transaction });
+                        if (dropPassword) {
+                            await byEmail.user.update({ password: null, mustChangePassword: false, forceLogoutAt: new Date(Date.now() - 5000) }, { transaction });
+                        }
+                    });
+                    citizen = byEmail;
+                }
+            }
+
+            if (citizen) {
+                if (!citizen.user.isActive) return res.status(403).json({ message: 'This account has been disabled.' });
+                await citizen.user.update({ lastLoginAt: new Date() });
+                const token = issueToken(citizen.user);
+                return res.json({ user: withProfile(citizen), token });
+            }
+
+            const profileToken = jwt.sign(
+                { purpose: 'google-profile', sub: g.sub, email: g.email, firstname: g.firstname, lastname: g.lastname },
+                profileKey(),
+                { expiresIn: PROFILE_TOKEN_TTL }
+            );
+            return res.json({ needsProfile: true, profileToken, firstname: g.firstname, lastname: g.lastname, email: g.email });
+        } catch (error) {
+            return googleFailure(res, error);
+        }
+    },
+
+    // "Continue with Google", step 2 (a new citizen): the profile the citizen completed. The email comes from the
+    // profile token, never from the request, so it is always the Google-verified one; the account starts verified.
+    googleComplete: async (req, res) => {
+        const { profileToken, firstname, lastname, phoneNo } = req.body;
+        let p;
+        try {
+            p = jwt.verify(profileToken, profileKey());
+            if (p.purpose !== 'google-profile' || !p.sub || !p.email) throw new Error('wrong token');
+        } catch (e) {
+            return res.status(401).json({ message: 'That took too long. Please continue with Google again.', expired: true });
+        }
+
+        try {
+            const exists = await Citizen.findOne({ where: { [Op.or]: [{ googleSub: p.sub }, { email: p.email }] } });
+            if (exists) return res.status(409).json({ message: 'An account with this email already exists. Please continue with Google again.', expired: true });
+
+            const created = await sequelize.transaction(async (transaction) => {
+                const user = await User.create({ firstname, lastname, password: null, role: 'citizen' }, { transaction });
+                return Citizen.create({
+                    userId: user.id, email: p.email, phoneNo, isVerified: true, verifiedAt: new Date(), googleSub: p.sub,
+                }, { transaction });
+            });
+
+            const citizen = await Citizen.findByPk(created.id, { include: { model: User, as: 'user' } });
+            await citizen.user.update({ lastLoginAt: new Date() });
+            const token = issueToken(citizen.user);
+            return res.status(201).json({ user: withProfile(citizen), token });
+        } catch (error) {
+            console.error('Error completing the Google profile:', error);
             return res.status(500).json({ message: 'Server error.', error: error.message });
         }
     },

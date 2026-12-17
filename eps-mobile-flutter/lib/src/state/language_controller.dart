@@ -51,8 +51,15 @@ class LanguageController extends ChangeNotifier {
 
   /// A line with `**bold**` parts, as a [TextSpan] ([base] for the rest, [bold] for the marked
   /// words). Used for the big headlines.
-  TextSpan rich(String key, TextStyle base, TextStyle bold) {
-    final parts = t(key).split('**');
+  TextSpan rich(String key, TextStyle base, TextStyle bold) =>
+      _parse(t(key), base, bold);
+
+  /// Like [rich], one [TextSpan] per line (`\n`), so each line can be animated on its own.
+  List<TextSpan> richLines(String key, TextStyle base, TextStyle bold) =>
+      t(key).split('\n').map((line) => _parse(line, base, bold)).toList();
+
+  TextSpan _parse(String text, TextStyle base, TextStyle bold) {
+    final parts = text.split('**');
     return TextSpan(
       style: base,
       children: [
@@ -148,11 +155,30 @@ class LanguageController extends ChangeNotifier {
     'resolved': ('RESOLVED', 'NALUTAS'),
     'comments': ('comments', 'komento'),
     'responses': ('responses', 'sagot'),
+    // sign in with Google
+    'or': ('or', 'o'),
+    'google': ('Continue with Google', 'Magpatuloy gamit ang Google'),
+    'cp_title': ('Almost there', 'Halos tapos na'),
+    'cp_sub': (
+      'Google confirmed your email. Add your contact number to finish your ePS account.',
+      'Kinumpirma ng Google ang email mo. Idagdag ang contact number mo para matapos ang ePS account mo.'
+    ),
+    'cp_why_phone': (
+      'Offices use it only to reach you about your feedback.',
+      'Gagamitin lang ito ng mga tanggapan para makontak ka tungkol sa puna mo.'
+    ),
+    'cp_button': ('Create my account', 'Gawin ang account ko'),
+    'cp_other': ('Use another account', 'Gumamit ng ibang account'),
+    'first_name': ('First name', 'Pangalan'),
+    'last_name': ('Last name', 'Apelyido'),
+    'phone': ('Contact no. (09XXXXXXXXX)', 'Contact no. (09XXXXXXXXX)'),
+    'required': ('Required.', 'Kailangan ito.'),
+    'phone_format': ('Format: 09XXXXXXXXX', 'Format: 09XXXXXXXXX'),
     // sign in
     'login_title': ('Welcome back', 'Maligayang pagbabalik'),
     'login_sub': (
       'Sign in to see your feedback, join discussions\nand answer surveys.',
-      'Mag-sign in para makita ang puna mo, sumali sa\ntalakayan at sumagot sa mga sarbey.'
+      'Mag-sign in para makita ang puna mo, sumali sa talakayan at sumagot sa mga sarbey.'
     ),
     'email': ('Email', 'Email'),
     'password': ('Password', 'Password'),

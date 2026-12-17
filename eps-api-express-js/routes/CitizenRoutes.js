@@ -1,15 +1,18 @@
 const express = require('express');
 const router = express.Router();
 
-const { register, verify, resend, login, forgotPassword, verifyResetCode, resetPassword, closeAccount } = require('../controllers/CitizenController');
+const { register, verify, resend, login, googleSignIn, googleComplete, forgotPassword, verifyResetCode, resetPassword, closeAccount } = require('../controllers/CitizenController');
 const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
-const { validateRegister, validateVerify, validateEmailOnly, validateLogin, validateVerifyResetCode, validateResetPassword } = require('../middlewares/CitizenValidator');
+const { validateGoogleToken, validateGoogleComplete, validateRegister, validateVerify, validateEmailOnly, validateLogin, validateVerifyResetCode, validateResetPassword } = require('../middlewares/CitizenValidator');
 const { loginLimiter, otpLimiter, registerLimiter } = require('../middlewares/rateLimiter');
 
 router.post('/register', validateApiKey, registerLimiter, validateRegister, register);
 router.post('/verify', validateApiKey, otpLimiter, validateVerify, verify);
 router.post('/resend', validateApiKey, otpLimiter, validateEmailOnly, resend);
 router.post('/login', validateApiKey, loginLimiter, validateLogin, login);
+// "Continue with Google" (mobile): sign in with the Google ID token, then (new citizens) complete the profile.
+router.post('/google', validateApiKey, loginLimiter, validateGoogleToken, googleSignIn);
+router.post('/google/complete', validateApiKey, loginLimiter, validateGoogleComplete, googleComplete);
 // otpLimiter on all three — forgot-password throttles how often a code can be requested per IP
 // (same spirit as registerLimiter guarding against a mailer-spam script), verify-reset-code +
 // reset-password both throttle guessing the 6-digit code itself (same as every other OTP-style

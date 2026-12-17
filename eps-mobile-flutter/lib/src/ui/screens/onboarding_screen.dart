@@ -18,10 +18,14 @@ import '../widgets/language_pill.dart';
 import 'login_screen.dart';
 
 /// The guest welcome: three swipeable pages (what ePS is, a shuffling stack of what is going on in
-/// the city, what it does for you) and a fourth that is the sign-in page itself. "Skip" opens the
-/// sign-in sheet; the language pill sits next to it.
+/// the city, what it does for you) and a fourth that is the sign-in page itself. "Skip" jumps to
+/// that page; the language pill sits next to it. Create account, forgot password and the codes
+/// open as slide-up sheets over the sign-in page.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.initialPage = 0});
+
+  /// 3 = open straight on the sign-in page.
+  final int initialPage;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -29,8 +33,8 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _pages = 4;
-  final _controller = PageController();
-  int _index = 0;
+  late final _controller = PageController(initialPage: widget.initialPage);
+  late int _index = widget.initialPage;
 
   @override
   void dispose() {
@@ -76,7 +80,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               _PageFx(
                 controller: _controller,
                 index: 0,
-                child: _IntroPage(l: l),
+                child: _IntroPage(l: l, active: _index == 0),
               ),
               _PageFx(
                 controller: _controller,
@@ -147,7 +151,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    onPressed: () => showAuthSheet(context),
+                    onPressed: () => _go(_pages - 1),
                     child: Text(l.t('skip')),
                   ),
                   const SizedBox(width: 6),
@@ -244,37 +248,91 @@ class _PageFx extends StatelessWidget {
   }
 }
 
-class _NextButton extends StatelessWidget {
+class _NextButton extends StatefulWidget {
   const _NextButton({required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
   @override
+  State<_NextButton> createState() => _NextButtonState();
+}
+
+/// The round arrow, with a soft ring that keeps pulsing out of it, to say "tap me".
+class _NextButtonState extends State<_NextButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1900),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.of(context).disableAnimations) _pulse.repeat();
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: label,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: AppTheme.primary.withValues(alpha: 0.35),
-            width: 1.5,
-          ),
-        ),
-        child: Material(
-          color: AppTheme.primary,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: const SizedBox(
-              width: 54,
-              height: 54,
-              child: Icon(Icons.arrow_forward_rounded, color: Colors.white),
+      label: widget.label,
+      child: SizedBox(
+        width: 70,
+        height: 70,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedBuilder(
+              animation: _pulse,
+              builder: (_, __) {
+                final t = Curves.easeOut.transform(_pulse.value);
+                return Opacity(
+                  opacity: (1 - t) * 0.5,
+                  child: Container(
+                    width: 62 + 28 * t,
+                    height: 62 + 28 * t,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.primary, width: 2),
+                    ),
+                  ),
+                );
+              },
             ),
-          ),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppTheme.primary.withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
+              ),
+              child: Material(
+                color: AppTheme.primary,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: widget.onTap,
+                  child: const SizedBox(
+                    width: 54,
+                    height: 54,
+                    child:
+                        Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -293,21 +351,100 @@ const _bold = TextStyle(fontWeight: FontWeight.w800);
 // =====================================================================================
 // page 1: what ePS is
 
-class _IntroPage extends StatelessWidget {
-  const _IntroPage({required this.l});
+class _IntroPage extends StatefulWidget {
+  const _IntroPage({required this.l, required this.active});
   final LanguageController l;
+  final bool active;
+
+  @override
+  State<_IntroPage> createState() => _IntroPageState();
+}
+
+/// Page 1 plays in when the app opens: the two headline lines rise in one after the other, a gold
+/// line draws itself, then the text and the three chips pop in. The faint "e" drifts all the time.
+class _IntroPageState extends State<_IntroPage> with TickerProviderStateMixin {
+  late final AnimationController _in = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1700),
+  );
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 7),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.of(context).disableAnimations) {
+      _in.value = 1;
+    } else {
+      _in.forward();
+      _drift.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _drift.dispose();
+    super.dispose();
+  }
+
+  /// Fades and slides [child] in between [start] and [end] (0..1 of the whole sequence).
+  Widget _reveal(
+    double start,
+    double end,
+    Widget child, {
+    double dy = 28,
+    Curve curve = Curves.easeOutCubic,
+  }) {
+    return AnimatedBuilder(
+      animation: _in,
+      builder: (_, c) {
+        final t = curve.transform(Interval(start, end).transform(_in.value));
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(offset: Offset(0, (1 - t) * dy), child: c),
+        );
+      },
+      child: child,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l = widget.l;
     final top = MediaQuery.of(context).padding.top;
+    final lines = l.richLines('on1_title', _headline(44), _bold);
+    final chips = [
+      (Icons.campaign_rounded, l.t('chip_feedback')),
+      (Icons.forum_rounded, l.t('chip_discussions')),
+      (Icons.poll_rounded, l.t('chip_surveys')),
+    ];
     return Stack(
       children: [
-        // the "e" of the logo, big and faint, like a watermark
+        // the "e" of the logo, big and faint, drifting like a watermark
         Positioned(
           right: -70,
           bottom: 70,
-          child: Opacity(
-            opacity: 0.10,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_in, _drift]),
+            builder: (_, child) {
+              final d = math.sin(_drift.value * 2 * math.pi);
+              final appear = Curves.easeOut.transform(
+                Interval(0.0, 0.7).transform(_in.value),
+              );
+              return Opacity(
+                opacity: 0.10 * appear,
+                child: Transform.translate(
+                  offset: Offset(-12 * (1 - appear) + d * 6, d * 10),
+                  child: Transform.rotate(angle: d * 0.025, child: child),
+                ),
+              );
+            },
             child: Image.asset('assets/branding/eps_e.png', width: 330),
           ),
         ),
@@ -316,24 +453,61 @@ class _IntroPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text.rich(l.rich('on1_title', _headline(44), _bold)),
+              _reveal(0.0, 0.34, Text.rich(lines[0])),
+              if (lines.length > 1) _reveal(0.12, 0.46, Text.rich(lines[1])),
+              const SizedBox(height: 16),
+              // a gold line that draws itself under the headline
+              AnimatedBuilder(
+                animation: _in,
+                builder: (_, __) {
+                  final t = Curves.easeOutCubic.transform(
+                    Interval(0.34, 0.6).transform(_in.value),
+                  );
+                  return Container(
+                    width: 64 * t,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppTheme.secondary,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 18),
-              Text(
-                l.t('on1_body'),
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.6,
-                  color: AppTheme.body,
+              _reveal(
+                0.45,
+                0.75,
+                Text(
+                  l.t('on1_body'),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.6,
+                    color: AppTheme.body,
+                  ),
                 ),
+                dy: 20,
               ),
               const SizedBox(height: 26),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _Chip(Icons.campaign_rounded, l.t('chip_feedback')),
-                  _Chip(Icons.forum_rounded, l.t('chip_discussions')),
-                  _Chip(Icons.poll_rounded, l.t('chip_surveys')),
+                  for (var i = 0; i < chips.length; i++)
+                    AnimatedBuilder(
+                      animation: _in,
+                      builder: (_, c) {
+                        final t = Curves.easeOutBack.transform(
+                          Interval(0.6 + i * 0.1, 0.8 + i * 0.1)
+                              .transform(_in.value),
+                        );
+                        return Opacity(
+                          opacity: t.clamp(0.0, 1.0),
+                          child:
+                              Transform.scale(scale: 0.7 + 0.3 * t, child: c),
+                        );
+                      },
+                      child: _Chip(chips[i].$1, chips[i].$2),
+                    ),
                 ],
               ),
             ],
@@ -405,7 +579,7 @@ class _CityPageState extends State<_CityPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 600),
   );
   Timer? _timer;
   int _top = 0;
@@ -518,7 +692,7 @@ class _CityPageState extends State<_CityPage>
     _timer?.cancel();
     _timer = null;
     if (!widget.active) return;
-    _timer = Timer.periodic(const Duration(milliseconds: 3600), (_) => _next());
+    _timer = Timer.periodic(const Duration(milliseconds: 2400), (_) => _next());
   }
 
   void _next() {
@@ -561,8 +735,8 @@ class _CityPageState extends State<_CityPage>
                 behavior: HitTestBehavior.opaque,
                 onTap: _next,
                 child: SizedBox(
-                  width: 330,
-                  height: 290,
+                  width: 340,
+                  height: 300,
                   child: AnimatedBuilder(
                     animation: _anim,
                     builder: (_, __) => _stack(cards, n),
@@ -644,137 +818,189 @@ class _PreviewCard extends StatelessWidget {
   final _CardSpec spec;
   final LanguageController l;
 
-  ({Color color, IconData icon, String label}) get _look => switch (spec.kind) {
+  /// Every card is blue, each a slightly different blue so the cards in the stack can be told apart.
+  ({List<Color> colors, IconData icon, String label}) get _look =>
+      switch (spec.kind) {
         _Kind.expect => (
-            color: const Color(0xFFE0A800),
+            colors: const [Color(0xFF2F66BD), Color(0xFF204888)],
             icon: Icons.auto_awesome_rounded,
             label: l.t('card_expect'),
           ),
         _Kind.feedback => (
-            color: AppTheme.primary,
+            colors: const [Color(0xFF204888), Color(0xFF14305F)],
             icon: Icons.campaign_rounded,
             label: l.t('card_feedback'),
           ),
         _Kind.discussion => (
-            color: const Color(0xFF1C8C8C),
+            colors: const [Color(0xFF2A7AC0), Color(0xFF1B4F94)],
             icon: Icons.forum_rounded,
             label: l.t('card_discussion'),
           ),
         _Kind.survey => (
-            color: const Color(0xFFE4572E),
+            colors: const [Color(0xFF1B3F7A), Color(0xFF0F2750)],
             icon: Icons.poll_rounded,
             label: l.t('card_survey'),
           ),
       };
 
+  static const _gold = AppTheme.secondary;
+
   @override
   Widget build(BuildContext context) {
     final look = _look;
     return Container(
-      width: 292,
-      height: 208,
-      padding: const EdgeInsets.all(18),
+      width: 300,
+      height: 218,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: AppTheme.line),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: look.colors,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primary.withValues(alpha: 0.16),
+            color: const Color(0xFF14305F).withValues(alpha: 0.38),
             blurRadius: 30,
-            offset: const Offset(0, 14),
+            offset: const Offset(0, 16),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: look.color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(look.icon, size: 17, color: look.color),
+          // soft shapes and a big faint icon, so the card is not a flat slab
+          Positioned(
+            right: -46,
+            top: -52,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.08),
               ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  look.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w800,
-                    color: look.color,
-                  ),
-                ),
-              ),
-              if (spec.badge != null)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: look.color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    spec.badge!,
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      color: look.color,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Expanded(child: _body(look.color)),
+          Positioned(
+            left: -30,
+            bottom: -60,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _gold.withValues(alpha: 0.10),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 14,
+            bottom: 8,
+            child: Icon(
+              look.icon,
+              size: 74,
+              color: Colors.white.withValues(alpha: 0.07),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(look.icon, size: 17, color: _gold),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        look.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          letterSpacing: 1.3,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                    ),
+                    if (spec.badge != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _gold,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          spec.badge!,
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1D1D1D),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Expanded(child: _body()),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _body(Color color) {
+  Widget _body() {
     switch (spec.kind) {
       case _Kind.expect:
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (var i = 0; i < spec.lines.length; i++) ...[
-              if (i > 0) const SizedBox(height: 11),
+              if (i > 0) const SizedBox(height: 12),
               Row(
                 children: [
                   Container(
-                    width: 24,
-                    height: 24,
+                    width: 26,
+                    height: 26,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: color,
+                    decoration: const BoxDecoration(
+                      color: _gold,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '${i + 1}',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
+                        color: Color(0xFF1D1D1D),
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 11),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       spec.lines[i],
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
+                        height: 1.25,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.ink,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -796,7 +1022,7 @@ class _PreviewCard extends StatelessWidget {
                   fontSize: 14,
                   height: 1.45,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.ink,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -807,20 +1033,22 @@ class _PreviewCard extends StatelessWidget {
                   for (final o in spec.lines)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3,
+                        horizontal: 10,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.accent,
+                        color: Colors.white.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: AppTheme.line),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
                       ),
                       child: Text(
                         o,
                         style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.body,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -837,22 +1065,22 @@ class _PreviewCard extends StatelessWidget {
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 15.5,
+                fontSize: 16,
                 height: 1.3,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
+                color: Colors.white,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Expanded(
               child: Text(
                 spec.lines.isEmpty ? '' : spec.lines.first,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   height: 1.45,
-                  color: AppTheme.body,
+                  color: Colors.white.withValues(alpha: 0.75),
                 ),
               ),
             ),
@@ -867,10 +1095,10 @@ class _PreviewCard extends StatelessWidget {
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: 15.5,
                 height: 1.3,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 10),
@@ -878,11 +1106,16 @@ class _PreviewCard extends StatelessWidget {
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 6),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: color.withValues(alpha: 0.35)),
+                  color: Colors.white.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.28),
+                  ),
                 ),
                 child: Text(
                   o,
@@ -891,7 +1124,7 @@ class _PreviewCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.ink,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -1094,9 +1327,9 @@ class _SignInPageState extends State<_SignInPage> {
       scrollController: _scroll,
       asPage: true,
       onBack: widget.onBack,
-      // create account / forgot password / verify open as the usual sheet over this page
-      onGo: (step, {email = ''}) =>
-          showAuthSheet(context, step: step, email: email),
+      // create account / forgot password / verify / complete profile open as a sheet over this page
+      onGo: (step, {email = '', extra}) =>
+          showAuthSheet(context, step: step, email: email, extra: extra),
       onDone: () => context.go('/home'),
     );
   }

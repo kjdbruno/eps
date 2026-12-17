@@ -8,6 +8,7 @@ import '../widgets/auth_scaffold.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/pill_field.dart';
 import '../widgets/eps_loader.dart';
+import '../widgets/google_button.dart';
 
 /// The create-account step of the guest sheet.
 class RegisterScreen extends StatefulWidget {
@@ -15,12 +16,16 @@ class RegisterScreen extends StatefulWidget {
     super.key,
     required this.scrollController,
     required this.onGo,
+    required this.onDone,
   });
 
   final ScrollController scrollController;
 
   /// Switch the sheet to another step (verify the email, back to sign in).
   final AuthGo onGo;
+
+  /// Signed in (continued with Google as an existing account): close the sheet and go on.
+  final VoidCallback onDone;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -172,6 +177,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ? const DotsSpinner(color: Color(0xFF1D1D1D))
                   : const Text('Create account'),
             ),
+            const SizedBox(height: 16),
+            const OrDivider(),
+            const SizedBox(height: 16),
+            GoogleButton(onGo: widget.onGo, onDone: widget.onDone),
             const SizedBox(height: 8),
             Center(
               child: TextButton(

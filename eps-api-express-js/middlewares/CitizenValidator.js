@@ -32,6 +32,23 @@ exports.validateRegister = [
     finalize,
 ];
 
+exports.validateGoogleToken = [
+    body("idToken").trim().notEmpty().withMessage("Google token is required").isLength({ max: 4096 }),
+    finalize,
+];
+
+exports.validateGoogleComplete = [
+    body("profileToken").trim().notEmpty().withMessage("Profile token is required").isLength({ max: 4096 }),
+    body("firstname").trim().notEmpty().withMessage("Firstname is required"),
+    body("lastname").trim().notEmpty().withMessage("Lastname is required"),
+    body("phoneNo")
+        .trim()
+        .notEmpty().withMessage("Contact number is required")
+        .isLength({ min: 10, max: 15 }).withMessage("Contact number must be between 10 and 15 digits")
+        .isNumeric().withMessage("Contact number must be numeric"),
+    finalize,
+];
+
 exports.validateVerify = [
     body("email")
         .trim()

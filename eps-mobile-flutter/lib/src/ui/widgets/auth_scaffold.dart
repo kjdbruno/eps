@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 
 /// The steps of the guest sheet (see `auth_sheet.dart`): one modal that walks between them.
-enum AuthStep { login, register, forgot, verifyEmail }
+enum AuthStep { login, register, forgot, verifyEmail, completeProfile }
 
 /// Asks the sheet to show another step ([email] carries the address the next step is about).
-typedef AuthGo = void Function(AuthStep step, {String email});
+/// [extra] carries what the next step needs besides an email (the Google profile to complete).
+typedef AuthGo = void Function(AuthStep step, {String email, Object? extra});
 
 /// The dark-blue slide-up sheet the guest screens (sign in, create account, forgot password,
 /// verify) share: a grab handle and a close button, the logo or an icon, a big title and a line

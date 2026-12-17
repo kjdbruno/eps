@@ -15,6 +15,13 @@ class Env {
     defaultValue: 'http://10.0.2.2:1000',
   );
 
+  /// The WEB OAuth client id of the Google Cloud project ("Continue with Google"): the app asks Google for an
+  /// ID token meant for it, and the server (`GOOGLE_CLIENT_IDS`) checks the token was issued for it. Empty =
+  /// Google sign-in is not set up yet (the button says so).
+  static const String googleServerClientId = String.fromEnvironment(
+    'EPS_GOOGLE_CLIENT_ID',
+  );
+
   /// Must match `API_KEY` in the backend `.env` — sent as the `api` header on
   /// every request (`AuthMiddleware.validateApiKey`).
   static const String apiKey = String.fromEnvironment(

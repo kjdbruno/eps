@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../theme/app_theme.dart';
 import 'auth_scaffold.dart';
@@ -63,7 +64,7 @@ class SignInPrompt extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton(
-                  onPressed: () => showAuthSheet(context),
+                  onPressed: () => context.go('/?to=signin'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 44),
                   ),
