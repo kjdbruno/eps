@@ -14,6 +14,7 @@ import '../widgets/detail_scaffold.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// Handles both flows, deciding by auth state (same split as the web
 /// `ComplaintForm` `mode` prop):
@@ -70,7 +71,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     });
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('Location services are turned off.');
+        throw Exception(tr('Location services are turned off.'));
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -78,7 +79,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        throw Exception('Location permission denied.');
+        throw Exception(tr('Location permission denied.'));
       }
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -98,8 +99,8 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         _latitude = null;
         _longitude = null;
         _locationLoading = false;
-        _locationError =
-            'Location access is required to file feedback. Please allow it and try again.';
+        _locationError = tr(
+            'Location access is required to file feedback. Please allow it and try again.');
       });
     }
   }
@@ -109,8 +110,8 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_latitude == null || _longitude == null) {
       setState(() {
-        _locationError ??=
-            'Location access is required to file feedback. Please allow it and try again.';
+        _locationError ??= tr(
+            'Location access is required to file feedback. Please allow it and try again.');
       });
       showSnack(context, _locationError!, error: true);
       return;
@@ -130,10 +131,12 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
       );
       if (!mounted) return;
       final message = filed.referenceNo.isEmpty
-          ? 'Feedback submitted.'
+          ? tr('Feedback submitted.')
           : filed.status == 'ongoing'
-              ? 'Feedback ${filed.referenceNo} was sent to the right office.'
-              : 'Feedback ${filed.referenceNo} submitted. It will be routed shortly.';
+              ? tr('Feedback {ref} was sent to the right office.',
+                  {'ref': filed.referenceNo})
+              : tr('Feedback {ref} submitted. It will be routed shortly.',
+                  {'ref': filed.referenceNo});
       if (widget.scrollController != null) {
         Navigator.of(context).pop(_Filed(message));
       } else {
@@ -146,8 +149,8 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not submit your feedback. Check your connection and try again.',
+          () => _error = tr(
+              'Could not submit your feedback. Check your connection and try again.'),
         );
       }
     } finally {
@@ -156,7 +159,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   }
 
   /// "File anonymously" — only for a signed-in citizen: it hides who filed it from the offices and
-  /// the staff, and nothing else. 
+  /// the staff, and nothing else.
   Widget _anonymousTile() {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -179,20 +182,20 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
               size: 42,
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'File anonymously',
-                    style: TextStyle(
+                    tr('File anonymously'),
+                    style: const TextStyle(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Hides only you: your name is not shown to the offices or the staff. What happened, where, and your photos are handled as usual.',
-                    style: TextStyle(
+                    tr('Hides only you: your name is not shown to the offices or the staff. What happened, where, and your photos are handled as usual.'),
+                    style: const TextStyle(
                       fontSize: 12,
                       height: 1.4,
                       color: AppTheme.body,
@@ -219,19 +222,19 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         colors: DetailColors.feedback,
         scrollController: widget.scrollController,
         icon: Icons.description_rounded,
-        tag: 'Account required',
-        children: const [
+        tag: tr('Account required'),
+        children: [
           Text(
-            'File feedback',
-            style: TextStyle(
+            tr('File feedback'),
+            style: const TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w800,
               color: AppTheme.ink,
             ),
           ),
-          SizedBox(height: 14),
+          const SizedBox(height: 14),
           SignInPrompt(
-            message: 'Sign in with a verified account to file feedback.',
+            message: tr('Sign in with a verified account to file feedback.'),
           ),
         ],
       );
@@ -240,20 +243,20 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
       colors: DetailColors.feedback,
       scrollController: widget.scrollController,
       icon: Icons.description_rounded,
-      tag: 'Signed in',
+      tag: tr('Signed in'),
       children: [
-        const Text(
-          'File feedback',
-          style: TextStyle(
+        Text(
+          tr('File feedback'),
+          style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
             color: AppTheme.ink,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'It goes straight to processing and is routed to the right office.',
-          style: TextStyle(color: AppTheme.body, height: 1.5),
+        Text(
+          tr('It goes straight to processing and is routed to the right office.'),
+          style: const TextStyle(color: AppTheme.body, height: 1.5),
         ),
         const SizedBox(height: 18),
         Form(
@@ -266,7 +269,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
               // ---- what happened ----
               _Section(
                 number: 1,
-                title: 'What happened',
+                title: tr('What happened'),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -276,16 +279,16 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
                       minLines: 5,
                       maxLines: 9,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Summary of your feedback',
-                        hintText:
-                            'Tell us what is wrong, where, and since when...',
+                      decoration: InputDecoration(
+                        labelText: tr('Summary of your feedback'),
+                        hintText: tr(
+                            'Tell us what is wrong, where, and since when...'),
                         alignLabelWithHint: true,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const SoftNote(
-                      'No category to pick — we read what you write and send it to the right department automatically.',
+                    SoftNote(
+                      tr('No category to pick — we read what you write and send it to the right department automatically.'),
                       icon: Icons.signpost_outlined,
                     ),
                   ],
@@ -295,7 +298,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
               // ---- where ----
               _Section(
                 number: 2,
-                title: 'Where',
+                title: tr('Where'),
                 child: _LocationCard(
                   loading: _locationLoading,
                   error: _locationError,
@@ -306,7 +309,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
               // ---- evidence ----
               _Section(
                 number: 3,
-                title: 'Evidence',
+                title: tr('Evidence'),
                 hint: 'optional',
                 child: PhotoPicker(onChanged: (p) => _photos = p),
               ),
@@ -321,7 +324,8 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
                 icon: _loading
                     ? const DotsSpinner(color: Colors.white)
                     : const Icon(Icons.send_rounded, size: 18),
-                label: Text(_loading ? 'Sending...' : 'Submit feedback'),
+                label:
+                    Text(_loading ? tr('Sending...') : tr('Submit feedback')),
               ),
             ],
           ),
@@ -331,7 +335,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   }
 
   String? _req(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Required.' : null;
+      (v == null || v.trim().isEmpty) ? tr('Required.') : null;
 }
 
 /// A numbered card of the form (`cf-sec`): a numbered dot, a title, an optional hint.
@@ -462,25 +466,25 @@ class _LocationCard extends StatelessWidget {
               children: [
                 Text(
                   loading
-                      ? 'Getting your location…'
+                      ? tr('Getting your location…')
                       : bad
-                          ? 'Location access is required'
-                          : 'Location captured',
+                          ? tr('Location access is required')
+                          : tr('Location captured'),
                   style: TextStyle(fontWeight: FontWeight.w800, color: ink),
                 ),
                 Text(
                   bad
                       ? error!
                       : loading
-                          ? 'Please allow location access when asked.'
-                          : 'It is attached to your feedback so the office can find the place.',
+                          ? tr('Please allow location access when asked.')
+                          : tr(
+                              'It is attached to your feedback so the office can find the place.'),
                   style: TextStyle(fontSize: 12, height: 1.4, color: ink),
                 ),
               ],
             ),
           ),
-          if (bad)
-            TextButton(onPressed: onRetry, child: const Text('Try again')),
+          if (bad) TextButton(onPressed: onRetry, child: Text(tr('Try again'))),
         ],
       ),
     );

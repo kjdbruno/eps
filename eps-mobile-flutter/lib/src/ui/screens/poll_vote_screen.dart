@@ -13,6 +13,7 @@ import '../widgets/eps_ui.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// A survey: read the questions, answer them (short answer, paragraph, multiple choice, checkboxes), and see
 /// the results once you have answered.
@@ -73,7 +74,8 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
       _missing
         ..clear()
         ..addAll(missing);
-      _error = missing.isEmpty ? null : 'Please answer the questions marked *.';
+      _error =
+          missing.isEmpty ? null : tr('Please answer the questions marked *.');
     });
     if (missing.isNotEmpty) return;
 
@@ -111,8 +113,8 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not record your answers. Check your connection and try again.',
+          () => _error = tr(
+              'Could not record your answers. Check your connection and try again.'),
         );
       }
     } finally {
@@ -134,7 +136,7 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
         colors: DetailColors.poll,
         scrollController: widget.scrollController,
         icon: Icons.bar_chart_rounded,
-        tag: 'Public survey',
+        tag: tr('Public survey'),
         children: [
           SheetHead(
             title: poll.question,
@@ -142,15 +144,20 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
             facts: [
               (
                 Icons.how_to_vote_outlined,
-                '${poll.totalVotes} response${poll.totalVotes == 1 ? '' : 's'}'
+                tr(poll.totalVotes == 1 ? '{n} response' : '{n} responses',
+                    {'n': poll.totalVotes})
               ),
               (
                 Icons.list_alt_rounded,
-                '${poll.questions.length} question${poll.questions.length == 1 ? '' : 's'}'
+                tr(
+                    poll.questions.length == 1
+                        ? '{n} question'
+                        : '{n} questions',
+                    {'n': poll.questions.length})
               ),
               (
                 Icons.person_outline_rounded,
-                poll.hasVoted ? 'You answered' : 'Not yet'
+                poll.hasVoted ? tr('You answered') : tr('Not yet')
               ),
             ],
           ),
@@ -246,11 +253,12 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
           ),
           body,
           if (bad)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Please answer this question.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFFC0392B)),
+                tr('Please answer this question.'),
+                style: const TextStyle(
+                    fontSize: 12.5, color: const Color(0xFFC0392B)),
               ),
             ),
         ],
@@ -326,7 +334,7 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
       maxLines: long ? 6 : 1,
       maxLength: long ? 2000 : 500,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(hintText: 'Your answer'),
+      decoration: InputDecoration(hintText: tr('Your answer')),
       onChanged: (_) {
         if (_missing.contains(q.id)) setState(() => _missing.remove(q.id));
       },
@@ -379,8 +387,8 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
             ),
           ),
         const SizedBox(height: 4),
-        const SignInPrompt(
-          message: 'Sign in to answer this survey and see the results.',
+        SignInPrompt(
+          message: tr('Sign in to answer this survey and see the results.'),
         ),
       ];
     }
@@ -396,11 +404,12 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
                     for (final o in poll.questions[i].options)
                       _choiceTile(poll.questions[i], o),
                     if (poll.questions[i].type == QuestionType.checkbox)
-                      const Align(
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'Choose all that apply.',
-                          style: TextStyle(fontSize: 12, color: AppTheme.mute),
+                          tr('Choose all that apply.'),
+                          style: const TextStyle(
+                              fontSize: 12, color: AppTheme.mute),
                         ),
                       ),
                   ],
@@ -417,14 +426,14 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
         onPressed: _sending ? null : () => _submit(poll),
         child: _sending
             ? const DotsSpinner(color: Colors.white)
-            : const Text('Submit my answers'),
+            : Text(tr('Submit my answers')),
       ),
       const SizedBox(height: 12),
-      const Center(
+      Center(
         child: Text(
-          'One response per person. Questions marked * are required.\nResults appear once you have answered.',
+          tr('One response per person. Questions marked * are required.\nResults appear once you have answered.'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: AppTheme.mute),
+          style: const TextStyle(fontSize: 12, color: AppTheme.mute),
         ),
       ),
     ];
@@ -473,9 +482,7 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: o.id == leadId
-                      ? AppTheme.primary
-                      : AppTheme.primary,
+                  color: o.id == leadId ? AppTheme.primary : AppTheme.primary,
                 ),
               ),
             ],
@@ -494,7 +501,7 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            '${o.votes} ${o.votes == 1 ? 'person' : 'people'}',
+            tr(o.votes == 1 ? '{n} person' : '{n} people', {'n': o.votes}),
             style: const TextStyle(fontSize: 12, color: AppTheme.mute),
           ),
         ],
@@ -542,9 +549,9 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
                               Text(q.myText!),
                             ],
                           )
-                        : const Text(
-                            'You did not answer this one. What people write is read by the office, not shown publicly.',
-                            style: TextStyle(
+                        : Text(
+                            tr('You did not answer this one. What people write is read by the office, not shown publicly.'),
+                            style: const TextStyle(
                               fontSize: 12.5,
                               color: AppTheme.mute,
                             ),
@@ -560,8 +567,8 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
         Center(
           child: Text(
             _justAnswered
-                ? 'Thank you! Your answers were recorded.'
-                : 'You have answered this survey.',
+                ? tr('Thank you! Your answers were recorded.')
+                : tr('You have answered this survey.'),
             style: const TextStyle(color: AppTheme.mute),
           ),
         ),

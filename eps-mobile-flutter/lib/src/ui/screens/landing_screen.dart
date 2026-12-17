@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../widgets/auth_sheet.dart';
+import '../widgets/language_switch.dart';
+import '../../l10n/lang.dart';
 
 /// The guest index page: one dark, full-screen page — a stack of "cards" showing what the app
-/// does, a big promise, and a Sign in button underneath. Nothing else.
+/// does, a big promise, a golden Sign in button and the English / Filipino switch underneath.
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
 
@@ -53,18 +55,21 @@ class LandingScreen extends StatelessWidget {
 
                         // ---- the promise ----
                         // the citizen web app's tagline, with its golden "city."
-                        const Text.rich(
+                        Text.rich(
                           TextSpan(
                             children: [
-                              TextSpan(text: 'Your voice,\nyour '),
                               TextSpan(
-                                text: 'city.',
-                                style: TextStyle(color: AppTheme.secondary),
+                                text: '${tr('Your voice,')}\n${tr('your')} ',
+                              ),
+                              TextSpan(
+                                text: tr('city.'),
+                                style:
+                                    const TextStyle(color: AppTheme.secondary),
                               ),
                             ],
                           ),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 34,
                             height: 1.15,
@@ -73,9 +78,9 @@ class LandingScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Report a concern, join the conversation and vote on '
-                          'the decisions that shape the City — in a couple of '
-                          'minutes, from any device.',
+                          tr('Report a concern, join the conversation and vote on '
+                              'the decisions that shape the City — in a couple of '
+                              'minutes, from any device.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.7),
@@ -86,17 +91,24 @@ class LandingScreen extends StatelessWidget {
                         const SizedBox(height: 26),
 
                         // ---- the button ----
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.55),
-                            ),
+                        // golden, like the "city." above and the web portal's main buttons
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppTheme.secondary,
+                            foregroundColor: const Color(0xFF1D1D1D),
                             minimumSize: const Size.fromHeight(56),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           onPressed: () => showAuthSheet(context),
-                          child: const Text('Sign in'),
+                          child: Text(tr('Sign in')),
                         ),
+                        const SizedBox(height: 18),
+
+                        // ---- the language ----
+                        const LanguageSwitch(),
                       ],
                     ),
                   ),
@@ -138,31 +150,31 @@ class _CardStack extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'SURVEY',
-                    style: TextStyle(
+                    tr('SURVEY'),
+                    style: const TextStyle(
                       fontSize: 11,
                       letterSpacing: 1.4,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.mute,
                     ),
                   ),
-                  SizedBox(height: 6),
+                  const SizedBox(height: 6),
                   Text(
-                    'Should the plaza stay open late?',
-                    style: TextStyle(
+                    tr('Should the plaza stay open late?'),
+                    style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.ink,
                     ),
                   ),
-                  SizedBox(height: 10),
-                  _MiniBar(0.68, AppTheme.primary, 'Yes · 68%'),
-                  SizedBox(height: 6),
-                  _MiniBar(0.32, AppTheme.surveyColor, 'No · 32%'),
+                  const SizedBox(height: 10),
+                  _MiniBar(0.68, AppTheme.primary, tr('Yes · 68%')),
+                  const SizedBox(height: 6),
+                  _MiniBar(0.32, AppTheme.surveyColor, tr('No · 32%')),
                 ],
               ),
             ),
@@ -213,9 +225,9 @@ class _CardStack extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Text(
-                            'FEEDBACK',
-                            style: TextStyle(
+                          Text(
+                            tr('FEEDBACK'),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
                               letterSpacing: 1.4,
@@ -232,9 +244,9 @@ class _CardStack extends StatelessWidget {
                               color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: const Text(
-                              'ONGOING',
-                              style: TextStyle(
+                            child: Text(
+                              tr('ONGOING'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
@@ -245,17 +257,18 @@ class _CardStack extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'Streetlight not working',
-                        style: TextStyle(
+                      Text(
+                        tr('Streetlight not working'),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const Text(
-                        'Routed to the right office',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      Text(
+                        tr('Routed to the right office'),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12),
                       ),
                       const Spacer(),
                       Row(

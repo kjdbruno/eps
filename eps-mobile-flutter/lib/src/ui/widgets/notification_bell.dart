@@ -12,6 +12,7 @@ import 'app_snack.dart';
 import 'eps_ui.dart';
 import 'format.dart';
 import 'eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// App-bar bell + unread badge. Tapping opens the notifications tray and marks
 /// everything seen. The badge is live over the socket; the tray list comes from
@@ -32,7 +33,7 @@ class NotificationBell extends StatelessWidget {
       children: [
         IconButton(
           icon: Icon(Icons.notifications_outlined, color: iconColor),
-          tooltip: 'Notifications',
+          tooltip: tr('Notifications'),
           onPressed: () => _open(context),
         ),
         // something new: a dot on the icon's top-right corner — no number
@@ -69,7 +70,7 @@ class NotificationBell extends StatelessWidget {
       if (match.isEmpty) {
         showSnack(
           context,
-          'That feedback is not in your account.',
+          tr('That feedback is not in your account.'),
           error: true,
         );
         return;
@@ -179,9 +180,10 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: Row(
                 children: [
-                  const Text(
-                    'Notifications',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  Text(
+                    tr('Notifications'),
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.w800),
                   ),
                   const Spacer(),
                   if (_items.any((n) => !n.isRead))
@@ -224,10 +226,10 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
           icon: _failed
               ? Icons.cloud_off_rounded
               : Icons.notifications_off_outlined,
-          title: _failed ? 'Could not load' : "You're all caught up",
+          title: _failed ? tr('Could not load') : "You're all caught up",
           text: _failed
-              ? 'Pull down to try again.'
-              : 'Updates on your feedback will show up here.',
+              ? tr('Pull down to try again.')
+              : tr('Updates on your feedback will show up here.'),
         ),
       );
     }

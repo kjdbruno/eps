@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../l10n/lang.dart';
 
 /// A backend or transport error, normalized so the UI can show one string and
 /// optionally branch on structured fields.
@@ -73,24 +74,25 @@ class ApiException implements Exception {
   static String? _forStatusOnly(int? code, String path) {
     if (code == null) return null;
     final signingIn = path.endsWith('/login');
-    if (code >= 500) return 'Server error. Please try again later.';
+    if (code >= 500) return tr('Server error. Please try again later.');
     return switch (code) {
       400 ||
       422 =>
-        'That was not accepted. Check what you entered and try again.',
+        tr('That was not accepted. Check what you entered and try again.'),
       401 => signingIn
-          ? 'Wrong email or password.'
-          : 'Your session has expired. Please sign in again.',
+          ? tr('Wrong email or password.')
+          : tr('Your session has expired. Please sign in again.'),
       403 => signingIn
-          ? 'Sign-in was refused. If you just registered, verify your email first.'
-          : 'You are not allowed to do that.',
-      404 => 'Not found.',
-      409 =>
-        'That could not be done. It may already be done, or the email is already registered.',
-      413 => 'The file is too large.',
-      428 => 'Choose a new password first.',
-      429 => 'Too many attempts. Please wait a few minutes and try again.',
-      _ => 'Something went wrong.',
+          ? tr(
+              'Sign-in was refused. If you just registered, verify your email first.')
+          : tr('You are not allowed to do that.'),
+      404 => tr('Not found.'),
+      409 => tr(
+          'That could not be done. It may already be done, or the email is already registered.'),
+      413 => tr('The file is too large.'),
+      428 => tr('Choose a new password first.'),
+      429 => tr('Too many attempts. Please wait a few minutes and try again.'),
+      _ => tr('Something went wrong.'),
     };
   }
 

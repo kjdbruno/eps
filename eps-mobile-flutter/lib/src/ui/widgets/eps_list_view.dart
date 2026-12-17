@@ -7,6 +7,7 @@ import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import 'eps_ui.dart';
 import 'eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// The slate page colour the list screens sit on, with light cards on top.
 const kListBackground = Color(0xFFF6F9FC);
@@ -90,7 +91,7 @@ class ListPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
                 child: Text(
                   subtitle!,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: AppTheme.mute,
                     fontSize: 13,
                   ),
@@ -155,8 +156,7 @@ class ListPage extends StatelessWidget {
                     height: 190,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color:
-                          Colors.white.withValues(alpha: 0.08),
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
                 ),
@@ -200,7 +200,7 @@ class ListPage extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(
                           title,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: ink,
                             fontSize: 32,
                             fontWeight: FontWeight.w800,
@@ -267,8 +267,9 @@ class CircleAction extends StatelessWidget {
     const edge = BorderSide(color: AppTheme.field);
     return Material(
       color: bg,
-      shape:
-          label == null ? CircleBorder(side: edge) : StadiumBorder(side: edge),
+      shape: label == null
+          ? const CircleBorder(side: edge)
+          : const StadiumBorder(side: edge),
       child: InkWell(
         customBorder:
             label == null ? const CircleBorder() : const StadiumBorder(),
@@ -286,7 +287,7 @@ class CircleAction extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   label!,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: fg,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
@@ -452,7 +453,7 @@ class EpsListViewState<T> extends State<EpsListView<T>> {
         fillColor: Colors.white,
         hintText: widget.searchHint,
         hintStyle: const TextStyle(color: AppTheme.mute),
-        prefixIcon: Icon(
+        prefixIcon: const Icon(
           Icons.search_rounded,
           size: 20,
           color: AppTheme.mute,
@@ -522,17 +523,17 @@ class EpsListViewState<T> extends State<EpsListView<T>> {
     }
     if (error) {
       final message =
-          err is ApiException ? err.message : 'Something went wrong.';
+          err is ApiException ? err.message : tr('Something went wrong.');
       return [
         const SizedBox(height: 60),
-        Icon(
+        const Icon(
           Icons.cloud_off_rounded,
           size: 44,
           color: AppTheme.mute,
         ),
         const SizedBox(height: 10),
         Text(
-          'Could not load',
+          tr('Could not load'),
           textAlign: TextAlign.center,
           style: white().copyWith(fontSize: 17, fontWeight: FontWeight.w800),
         ),
@@ -547,7 +548,7 @@ class EpsListViewState<T> extends State<EpsListView<T>> {
               side: const BorderSide(color: AppTheme.primary),
             ),
             onPressed: reload,
-            child: const Text('Retry'),
+            child: Text(tr('Retry')),
           ),
         ),
       ];
@@ -562,14 +563,15 @@ class EpsListViewState<T> extends State<EpsListView<T>> {
         ),
         const SizedBox(height: 10),
         Text(
-          sourceEmpty ? widget.emptyText : 'Nothing in this view',
+          sourceEmpty ? widget.emptyText : tr('Nothing in this view'),
           textAlign: TextAlign.center,
           style: white().copyWith(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         if (!sourceEmpty) ...[
           const SizedBox(height: 4),
           Text(
-            'No ${widget.noun} matches your search or filter.',
+            tr('No {noun} matches your search or filter.',
+                {'noun': tr(widget.noun)}),
             textAlign: TextAlign.center,
             style: white(0.7),
           ),

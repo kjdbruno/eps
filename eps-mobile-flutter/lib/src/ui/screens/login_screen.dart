@@ -8,6 +8,7 @@ import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/pill_field.dart';
+import '../../l10n/lang.dart';
 
 /// The sign-in step of the guest sheet.
 class LoginScreen extends StatefulWidget {
@@ -79,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         setState(
           () => _error =
-              'Could not sign in. Check your connection and try again.',
+              tr('Could not sign in. Check your connection and try again.'),
         );
       }
     } finally {
@@ -92,15 +93,15 @@ class _LoginScreenState extends State<LoginScreen> {
     return AuthScaffold(
       scrollController: widget.scrollController,
       brand: true,
-      title: 'Welcome back',
-      subtitle:
-          'Sign in to see your feedback, join discussions\nand answer surveys.',
+      title: tr('Welcome back'),
+      subtitle: tr(
+          'Sign in to see your feedback, join discussions\nand answer surveys.'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PillField(
             controller: _email,
-            hint: 'Email',
+            hint: tr('Email'),
             icon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
@@ -108,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 12),
           PillField(
             controller: _password,
-            hint: 'Password',
+            hint: tr('Password'),
             icon: Icons.lock_outline_rounded,
             obscure: _obscure,
             autofillHints: const [AutofillHints.password],
@@ -148,9 +149,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               _remember ? AppTheme.secondary : Colors.white70,
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Remember me',
-                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        Text(
+                          tr('Remember me'),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 13),
                         ),
                       ],
                     ),
@@ -162,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   AuthStep.forgot,
                   email: _email.text.trim(),
                 ),
-                child: const Text('Forgot password?'),
+                child: Text(tr('Forgot password?')),
               ),
             ],
           ),
@@ -175,13 +177,13 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _loading ? null : _submit,
             child: _loading
                 ? const DotsSpinner(color: Color(0xFF1D1D1D))
-                : const Text('Sign in'),
+                : Text(tr('Sign in')),
           ),
           const SizedBox(height: 10),
           Center(
             child: TextButton(
               onPressed: () => widget.onGo(AuthStep.register),
-              child: const Text('Create an account'),
+              child: Text(tr('Create an account')),
             ),
           ),
         ],

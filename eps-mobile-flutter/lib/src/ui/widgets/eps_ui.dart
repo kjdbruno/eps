@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../theme/app_theme.dart';
 import 'eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// Small building blocks shared by the redesigned screens (the mobile twins of the
 /// web portal's `pt-*` / `rc-*` pieces).
@@ -646,7 +647,7 @@ class HomeCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Home',
+      message: tr('Home'),
       child: Material(
         color: light ? Colors.white : Colors.white.withValues(alpha: 0.18),
         shape: const CircleBorder(),

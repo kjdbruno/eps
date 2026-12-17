@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../l10n/lang.dart';
 
 /// The steps of the guest sheet (see `auth_sheet.dart`): one modal that walks between them.
 enum AuthStep { login, register, forgot, verifyEmail }
@@ -205,7 +206,7 @@ class AuthScaffold extends StatelessWidget {
             right: 6,
             child: IconButton(
               color: Colors.white,
-              tooltip: 'Close',
+              tooltip: tr('Close'),
               icon: const Icon(Icons.close_rounded),
               onPressed: () => Navigator.of(context).pop(),
             ),

@@ -21,6 +21,7 @@ import '../../realtime/live_refresh.dart';
 import '../widgets/format.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// The signed-in home: a greeting, a search bar, a row of category chips, and a swipeable
 /// stack of big cards — your latest feedback, open discussions and polls.
@@ -156,10 +157,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final fb = (results[0] as List<Complaint>).take(6).map(
           (c) => _Card(
             kind: _Kind.feedback,
-            tag: 'Feedback',
+            tag: tr('Feedback'),
             title: c.referenceNo,
             meta: c.content.isEmpty
-                ? 'Filed ${timeAgo(c.createdAt)}'
+                ? tr('Filed {when}', {'when': timeAgo(c.createdAt)})
                 : c.content.replaceAll('\n', ' '),
             badge:
                 '${(complaintProgress(c.status) * 100).round()}% · ${c.status}',
@@ -172,12 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final dc = (results[1] as List<Discussion>).take(6).map(
           (d) => _Card(
             kind: _Kind.discussion,
-            tag: 'Discussion',
+            tag: tr('Discussion'),
             title: d.title,
             meta: d.description.isEmpty
-                ? 'Opened ${timeAgo(d.createdAt)}'
+                ? tr('Opened {when}', {'when': timeAgo(d.createdAt)})
                 : d.description.replaceAll('\n', ' '),
-            badge: '${d.commentCount} comment${d.commentCount == 1 ? '' : 's'}',
+            badge: tr(d.commentCount == 1 ? '{n} comment' : '{n} comments',
+                {'n': d.commentCount}),
             icon: Icons.forum_rounded,
             look: _Look.discussion,
             route: '/discussions/${d.id}',
@@ -186,12 +188,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final pl = (results[2] as List<Poll>).take(6).map(
           (p) => _Card(
             kind: _Kind.poll,
-            tag: 'Survey',
+            tag: tr('Survey'),
             title: p.question,
             meta: p.hasVoted
-                ? 'You answered'
-                : (p.isOpen ? 'Tap to answer' : 'Closed'),
-            badge: '${p.totalVotes} response${p.totalVotes == 1 ? '' : 's'}',
+                ? tr('You answered')
+                : (p.isOpen ? tr('Tap to answer') : tr('Closed')),
+            badge: tr(p.totalVotes == 1 ? '{n} response' : '{n} responses',
+                {'n': p.totalVotes}),
             icon: Icons.bar_chart_rounded,
             look: _Look.survey,
             route: '/polls/${p.id}',
@@ -234,17 +237,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (q.isEmpty && (_kind == _Kind.all || _kind == _Kind.feedback)) {
       list.insert(
         0,
-        const _Card(
+        _Card(
           kind: _Kind.feedback,
-          tag: 'New',
-          title: 'File new feedback',
-          meta:
-              'Tell us what is wrong — it is routed to the right office for you.',
-          badge: 'Signed in · no code needed',
+          tag: tr('New'),
+          title: tr('File new feedback'),
+          meta: tr(
+              'Tell us what is wrong — it is routed to the right office for you.'),
+          badge: tr('Signed in · no code needed'),
           icon: Icons.add_comment_rounded,
           look: _Look.feedback,
           route: '/file-complaint',
-          cta: 'Get started',
+          cta: tr('Get started'),
         ),
       );
     }
@@ -273,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Hello, $name',
+                          tr('Hello, {name}', {'name': name}),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -283,9 +286,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: AppTheme.ink,
                           ),
                         ),
-                        const Text(
-                          'Welcome to ePS',
-                          style: TextStyle(fontSize: 13, color: AppTheme.mute),
+                        Text(
+                          tr('Welcome to ePS'),
+                          style: const TextStyle(
+                              fontSize: 13, color: AppTheme.mute),
                         ),
                       ],
                     ),
@@ -334,15 +338,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           _query = v;
                           if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
                         }),
-                        decoration: const InputDecoration(
-                          hintText: 'Search',
-                          prefixIcon:
-                              Icon(Icons.search_rounded, color: AppTheme.ink),
+                        decoration: InputDecoration(
+                          hintText: tr('Search'),
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              color: AppTheme.ink),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
-                          contentPadding: EdgeInsets.symmetric(vertical: 16),
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 16),
                         ),
                       ),
                     ),
@@ -362,11 +367,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
             // ---- chips ----
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 22, 22, 10),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
               child: Text(
-                'What would you like to see?',
-                style: TextStyle(
+                tr('What would you like to see?'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.ink,
@@ -382,10 +387,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   for (final k in _Kind.values) ...[
                     _Chip(
                       label: switch (k) {
-                        _Kind.all => 'All',
-                        _Kind.feedback => 'Feedback',
-                        _Kind.discussion => 'Discussions',
-                        _Kind.poll => 'Surveys',
+                        _Kind.all => tr('All'),
+                        _Kind.feedback => tr('Feedback'),
+                        _Kind.discussion => tr('Discussions'),
+                        _Kind.poll => tr('Surveys'),
                       },
                       selected: _kind == k,
                       onTap: () => setState(() {
@@ -425,21 +430,21 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: AppTheme.mute.withValues(alpha: 0.8),
                             ),
                             const SizedBox(height: 10),
-                            const Text(
-                              'Nothing here yet',
-                              style: TextStyle(
+                            Text(
+                              tr('Nothing here yet'),
+                              style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Try another category or search.',
-                              style: TextStyle(color: AppTheme.mute),
+                            Text(
+                              tr('Try another category or search.'),
+                              style: const TextStyle(color: AppTheme.mute),
                             ),
                             TextButton(
                               onPressed: _reload,
-                              child: const Text('Refresh'),
+                              child: Text(tr('Refresh')),
                             ),
                           ],
                         ),

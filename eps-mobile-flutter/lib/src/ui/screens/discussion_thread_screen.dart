@@ -13,6 +13,7 @@ import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 class DiscussionThreadScreen extends StatefulWidget {
   const DiscussionThreadScreen({
@@ -78,8 +79,8 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not post your comment. Check your connection and try again.',
+          () => _error = tr(
+              'Could not post your comment. Check your connection and try again.'),
         );
       }
     } finally {
@@ -113,7 +114,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
         colors: DetailColors.discussion,
         scrollController: widget.scrollController,
         icon: Icons.forum_rounded,
-        tag: 'Public discussion',
+        tag: tr('Public discussion'),
         onRefresh: () async => _reloadThread(),
         bottomBar: Container(
           decoration: const BoxDecoration(
@@ -131,15 +132,16 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                       color: const Color(0xFFF1F2F5),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Text(
-                      'This discussion is closed to new comments.',
+                    child: Text(
+                      tr('This discussion is closed to new comments.'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF6B7488), fontSize: 13),
+                      style: const TextStyle(
+                          color: const Color(0xFF6B7488), fontSize: 13),
                     ),
                   )
                 : !isAuthed
-                    ? const SignInPrompt(
-                        message: 'Sign in to join this discussion.',
+                    ? SignInPrompt(
+                        message: tr('Sign in to join this discussion.'),
                       )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
@@ -159,7 +161,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                                   textCapitalization:
                                       TextCapitalization.sentences,
                                   decoration: InputDecoration(
-                                    hintText: 'Share your thoughts...',
+                                    hintText: tr('Share your thoughts...'),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(28),
                                       borderSide: const BorderSide(
@@ -200,10 +202,14 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
             title: d.title,
             chip: StatusChip(d.status),
             facts: [
-              (Icons.schedule, 'Opened ${timeAgo(d.createdAt)}'),
+              (
+                Icons.schedule,
+                tr('Opened {when}', {'when': timeAgo(d.createdAt)})
+              ),
               (
                 Icons.chat_bubble_outline,
-                '${d.comments.length} comment${d.comments.length == 1 ? '' : 's'}'
+                tr(d.comments.length == 1 ? '{n} comment' : '{n} comments',
+                    {'n': d.comments.length})
               ),
             ],
           ),
@@ -211,12 +217,12 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
             const SizedBox(height: 14),
             ReadMore(d.description),
           ],
-          SheetSection('Conversation', trailing: '${d.comments.length}'),
+          SheetSection(tr('Conversation'), trailing: '${d.comments.length}'),
           if (d.comments.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.forum_outlined,
-              title: 'No comments yet',
-              text: 'Be the first to share a thought or suggestion.',
+              title: tr('No comments yet'),
+              text: tr('Be the first to share a thought or suggestion.'),
             )
           else
             for (final c in d.comments) _CommentTile(c),

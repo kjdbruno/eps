@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'src/api/api_client.dart';
+import 'src/l10n/lang.dart';
 import 'src/realtime/socket_service.dart';
 import 'src/services/auth_service.dart';
 import 'src/services/complaint_service.dart';
@@ -34,6 +35,9 @@ Future<void> main() async {
       debugPrint('Firebase not configured — push notifications disabled: $e');
     }
   }
+
+  // English or Filipino, as chosen last time (see lang.dart)
+  await Lang.instance.load();
 
   final api = ApiClient();
   final guest = await GuestIdentity.load();

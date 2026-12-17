@@ -16,6 +16,7 @@ import '../widgets/eps_ui.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// Opens a feedback as a sheet that slides up over the page (like the notifications), instead
 /// of a new page. Drag it down or tap the close button to dismiss it.
@@ -96,7 +97,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       );
       _followUp.clear();
       _photos = const [];
-      if (mounted) showSnack(context, 'Follow-up sent.');
+      if (mounted) showSnack(context, tr('Follow-up sent.'));
       _refresh();
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
@@ -112,7 +113,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       _cancelReason.clear();
       if (mounted) {
         setState(() => _cancelOpen = false);
-        showSnack(context, 'Your feedback was cancelled.');
+        showSnack(context, tr('Your feedback was cancelled.'));
       }
       _refresh();
     } on ApiException catch (e) {
@@ -131,7 +132,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
         child: TextButton.icon(
           onPressed: () => setState(() => _cancelOpen = true),
           icon: const Icon(Icons.cancel_outlined, size: 18),
-          label: const Text('Cancel this feedback'),
+          label: Text(tr('Cancel this feedback')),
           style: TextButton.styleFrom(foregroundColor: const Color(0xFFC0392B)),
         ),
       );
@@ -141,9 +142,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'The offices handling it will be told and it will be closed. This cannot be undone.',
-            style: TextStyle(color: Color(0xFF6B7488), height: 1.45),
+          Text(
+            tr('The offices handling it will be told and it will be closed. This cannot be undone.'),
+            style:
+                const TextStyle(color: const Color(0xFF6B7488), height: 1.45),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -152,7 +154,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             maxLines: 4,
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Reason (optional)'),
+            decoration: InputDecoration(hintText: tr('Reason (optional)')),
           ),
           const SizedBox(height: 8),
           Row(
@@ -162,7 +164,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   onPressed: _cancelling
                       ? null
                       : () => setState(() => _cancelOpen = false),
-                  child: const Text('Keep it'),
+                  child: Text(tr('Keep it')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -174,7 +176,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   onPressed: _cancelling ? null : _cancel,
                   child: _cancelling
                       ? const ButtonSpinner()
-                      : const Text('Cancel feedback'),
+                      : Text(tr('Cancel feedback')),
                 ),
               ),
             ],
@@ -187,7 +189,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   Future<void> _rate(int responseId, int stars) async {
     try {
       await _service.rateResponse(responseId, stars);
-      if (mounted) showSnack(context, 'Thanks for rating this response!');
+      if (mounted) showSnack(context, tr('Thanks for rating this response!'));
       _refresh();
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
@@ -233,8 +235,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'This feedback is finalized as ${c.status.toUpperCase()} — '
-                  'no further follow-ups can be added.',
+                  tr(
+                    'This feedback is finalized as {status} — no further follow-ups can be added.',
+                    {'status': tr(c.status).toUpperCase()},
+                  ),
                   style:
                       const TextStyle(color: Color(0xFF6B7488), height: 1.45),
                 ),
@@ -253,9 +257,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 minLines: 4,
                 maxLines: 7,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText:
-                      'Add more details, or ask about the status of your feedback...',
+                decoration: InputDecoration(
+                  hintText: tr(
+                      'Add more details, or ask about the status of your feedback...'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -266,7 +270,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 icon: _sending
                     ? const ButtonSpinner()
                     : const Icon(Icons.send_rounded, size: 18),
-                label: Text(_sending ? 'Sending...' : 'Send follow-up'),
+                label: Text(_sending ? tr('Sending...') : tr('Send follow-up')),
               ),
             ],
           ),
@@ -313,9 +317,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          const Text(
-                            'FEEDBACK',
-                            style: TextStyle(
+                          Text(
+                            tr('FEEDBACK'),
+                            style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
@@ -332,7 +336,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                         ],
                       ),
                       Text(
-                        c?.referenceNo ?? 'Loading…',
+                        c?.referenceNo ?? tr('Loading…'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 22,
@@ -343,7 +347,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       if (c != null) ...[
                         const SizedBox(height: 4),
                         Text(
-                          'Filed ${timeAgo(c.createdAt)}  ·  ${c.offices.isEmpty ? 'Not yet routed' : c.offices.first.label}',
+                          '${tr('Filed {when}', {
+                                'when': timeAgo(c.createdAt)
+                              })}  ·  ${c.offices.isEmpty ? tr('Not yet routed') : c.offices.first.label}',
                           style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12.5,
@@ -364,16 +370,16 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                               children: [
                                 EmptyState(
                                   icon: Icons.cloud_off_rounded,
-                                  title: 'Could not load',
+                                  title: tr('Could not load'),
                                   text: snap.error is ApiException
                                       ? (snap.error as ApiException).message
-                                      : 'Something went wrong.',
+                                      : tr('Something went wrong.'),
                                   action: OutlinedButton(
                                     style: OutlinedButton.styleFrom(
                                       minimumSize: const Size(140, 46),
                                     ),
                                     onPressed: _refresh,
-                                    child: const Text('Retry'),
+                                    child: Text(tr('Retry')),
                                   ),
                                 ),
                               ],
@@ -402,20 +408,20 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     // Complaint threads, follow-ups and response ratings are account-only.
     if (!context.watch<AuthController>().isAuthenticated) {
       return widget.asSheet
-          ? const Padding(
-              padding: EdgeInsets.all(16),
+          ? Padding(
+              padding: const EdgeInsets.all(16),
               child: SignInPrompt(
-                message:
-                    'Sign in to view this feedback, post a follow-up, or rate a response.',
+                message: tr(
+                    'Sign in to view this feedback, post a follow-up, or rate a response.'),
               ),
             )
           : Scaffold(
-              appBar: AppBar(title: const Text('Feedback')),
-              body: const Padding(
-                padding: EdgeInsets.all(16),
+              appBar: AppBar(title: Text(tr('Feedback'))),
+              body: Padding(
+                padding: const EdgeInsets.all(16),
                 child: SignInPrompt(
-                  message:
-                      'Sign in to view this feedback, post a follow-up, or rate a response.',
+                  message: tr(
+                      'Sign in to view this feedback, post a follow-up, or rate a response.'),
                 ),
               ),
             );
@@ -429,17 +435,22 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       builder: (context, c) => DetailScaffold(
         colors: DetailColors.feedback,
         icon: Icons.description_rounded,
-        tag: 'Feedback',
+        tag: tr('Feedback'),
         onRefresh: () async => _refresh(),
         children: [
           SheetHead(
             title: c.referenceNo,
             chip: StatusChip(c.status),
             facts: [
-              (Icons.schedule, 'Filed ${timeAgo(c.createdAt)}'),
+              (
+                Icons.schedule,
+                tr('Filed {when}', {'when': timeAgo(c.createdAt)})
+              ),
               (
                 Icons.account_tree_outlined,
-                c.offices.isEmpty ? 'Not yet routed' : c.offices.first.label,
+                c.offices.isEmpty
+                    ? tr('Not yet routed')
+                    : c.offices.first.label,
               ),
             ],
           ),

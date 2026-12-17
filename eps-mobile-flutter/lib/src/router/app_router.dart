@@ -119,7 +119,8 @@ class AppRouter {
 
     // Until they choose their own password the API refuses everything else, so nothing else is shown.
     final mustChange = authed && _auth.user!.mustChangePassword;
-    if (mustChange) return loc == '/change-password' ? null : '/change-password';
+    if (mustChange)
+      return loc == '/change-password' ? null : '/change-password';
     if (loc == '/change-password') return authed ? '/home' : '/';
 
     const authEntryPoints = {'/'};

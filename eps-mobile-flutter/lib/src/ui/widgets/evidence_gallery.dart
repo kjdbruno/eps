@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/app_config.dart';
 import '../../models/complaint.dart';
+import '../../l10n/lang.dart';
 
 /// Thumbnail row for complaint / response attachments.
 ///
@@ -29,7 +30,7 @@ class EvidenceGallery extends StatelessWidget {
               onPressed: null,
               icon: const Icon(Icons.picture_as_pdf_outlined),
               label: Text(
-                f.filename ?? 'Document',
+                f.filename ?? tr('Document'),
                 overflow: TextOverflow.ellipsis,
               ),
             )

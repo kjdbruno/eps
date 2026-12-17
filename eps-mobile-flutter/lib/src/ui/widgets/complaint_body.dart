@@ -7,6 +7,7 @@ import 'status_badge.dart';
 import 'evidence_gallery.dart';
 import 'format.dart';
 import 'status_chip.dart';
+import '../../l10n/lang.dart';
 
 /// Read-only rendering of a complaint — status, content, evidence, assigned
 /// offices, staff updates and history, shown in the feedback detail.
@@ -39,9 +40,9 @@ class ComplaintBody extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text(
-                      'FEEDBACK',
-                      style: TextStyle(
+                    Text(
+                      tr('FEEDBACK'),
+                      style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -64,7 +65,7 @@ class ComplaintBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Filed ${formatDate(c.createdAt)}',
+                  tr('Filed {when}', {'when': formatDate(c.createdAt)}),
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ],
@@ -95,9 +96,9 @@ class ComplaintBody extends StatelessWidget {
         InfoBlock(
           title: 'handled by',
           child: c.offices.isEmpty
-              ? const Text(
-                  'Not yet assigned to any office.',
-                  style: TextStyle(color: AppTheme.mute),
+              ? Text(
+                  tr('Not yet assigned to any office.'),
+                  style: const TextStyle(color: AppTheme.mute),
                 )
               : Column(
                   children: [
@@ -201,12 +202,12 @@ class ComplaintBody extends StatelessWidget {
           active.any((o) => ['ongoing', 'completed'].contains(o.status)),
       c.status == 'completed', // done
     ];
-    const defs = [
-      ('Filed', Icons.send_outlined),
-      ('Routed', Icons.account_tree_outlined),
-      ('Received', Icons.inbox_outlined),
-      ('Responded', Icons.chat_outlined),
-      ('Done', Icons.flag_outlined),
+    final defs = [
+      (tr('Filed'), Icons.send_outlined),
+      (tr('Routed'), Icons.account_tree_outlined),
+      (tr('Received'), Icons.inbox_outlined),
+      (tr('Responded'), Icons.chat_outlined),
+      (tr('Done'), Icons.flag_outlined),
     ];
     final lastDone = reached.lastIndexOf(true);
     final steps = <_Step>[
@@ -222,7 +223,7 @@ class ComplaintBody extends StatelessWidget {
         ),
     ];
     if (c.status == 'cancelled') {
-      steps.add(const _Step('Cancelled', Icons.close_rounded, _StepState.bad));
+      steps.add(_Step(tr('Cancelled'), Icons.close_rounded, _StepState.bad));
     }
     return steps;
   }
@@ -355,7 +356,7 @@ class _ResponseTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      r.author?.fullName ?? 'City Hall',
+                      r.author?.fullName ?? tr('City Hall'),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     Text(
@@ -381,7 +382,7 @@ class _ResponseTile extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'You rated ',
+                  tr('You rated '),
                   style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                 ),
                 _Stars(r.myRating.toDouble()),
