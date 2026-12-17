@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
-/// A white pill-shaped field for the dark sign-in / register pages. It is a form field,
+/// A white pill-shaped field for the sign-in / register pages. It is a form field,
 /// so a [validator] shows its message under the pill in a soft red that reads on blue.
 class PillField extends StatelessWidget {
   const PillField({
@@ -55,12 +55,12 @@ class PillField extends StatelessWidget {
         suffixIcon: suffix,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-        errorStyle: const TextStyle(color: Color(0xFFFFC9C9), fontSize: 12),
-        border: border(Colors.transparent),
-        enabledBorder: border(Colors.transparent),
-        focusedBorder: border(AppTheme.secondary, 2),
-        errorBorder: border(const Color(0xFFFF9B9B), 1.5),
-        focusedErrorBorder: border(const Color(0xFFFF9B9B), 2),
+        errorStyle: const TextStyle(color: Color(0xFFD9534F), fontSize: 12),
+        border: border(AppTheme.line),
+        enabledBorder: border(AppTheme.line),
+        focusedBorder: border(AppTheme.primary, 1.6),
+        errorBorder: border(const Color(0xFFD9534F), 1.4),
+        focusedErrorBorder: border(const Color(0xFFD9534F), 1.8),
       ),
     );
   }

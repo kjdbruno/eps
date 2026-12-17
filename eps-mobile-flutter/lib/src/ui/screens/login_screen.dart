@@ -157,8 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? Icons.check_circle_rounded
                               : Icons.circle_outlined,
                           size: 20,
-                          color:
-                              _remember ? AppTheme.secondary : Colors.white70,
+                          color: _remember ? AppTheme.primary : AppTheme.mute,
                         ),
                         const SizedBox(width: 8),
                         Flexible(
@@ -167,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.body,
                               fontSize: 13,
                             ),
                           ),
@@ -200,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
           FilledButton(
             onPressed: _loading ? null : _submit,
             child: _loading
-                ? const DotsSpinner(color: Color(0xFF1D1D1D))
+                ? const DotsSpinner(color: Colors.white)
                 : Text(l.t('sign_in')),
           ),
           const SizedBox(height: 16),

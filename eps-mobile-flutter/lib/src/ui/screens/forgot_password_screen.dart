@@ -169,9 +169,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: Container(
                     height: 4,
                     decoration: BoxDecoration(
-                      color: i <= _step.index
-                          ? AppTheme.secondary
-                          : Colors.white.withValues(alpha: 0.28),
+                      color:
+                          i <= _step.index ? AppTheme.primary : AppTheme.field,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -249,8 +248,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   List<Widget> _stepActions() {
-    final spinner =
-        _loading ? const DotsSpinner(color: Color(0xFF1D1D1D)) : null;
+    final spinner = _loading ? const DotsSpinner(color: Colors.white) : null;
 
     switch (_step) {
       case _Step.email:

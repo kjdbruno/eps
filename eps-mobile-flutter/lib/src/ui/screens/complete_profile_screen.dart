@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/api_exception.dart';
@@ -92,9 +94,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                border: Border.all(color: AppTheme.line),
               ),
               child: Row(
                 children: [
@@ -106,7 +108,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -115,7 +117,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   const Icon(
                     Icons.verified_rounded,
                     size: 18,
-                    color: Color(0xFFFFC900),
+                    color: AppTheme.primary,
                   ),
                 ],
               ),
@@ -158,8 +160,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               child: Text(
                 l.t('cp_why_phone'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.68),
+                style: const TextStyle(
+                  color: AppTheme.mute,
                   fontSize: 11.5,
                   height: 1.5,
                 ),

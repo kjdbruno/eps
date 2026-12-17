@@ -15,6 +15,7 @@ import '../../state/language_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/auth_sheet.dart';
 import '../widgets/language_pill.dart';
+import '../widgets/soft_backdrop.dart';
 import 'login_screen.dart';
 
 /// The guest welcome: three swipeable pages (what ePS is, a shuffling stack of what is going on in
@@ -72,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          const Positioned.fill(child: _Backdrop()),
+          const Positioned.fill(child: SoftBackdrop()),
           PageView(
             controller: _controller,
             onPageChanged: (i) => setState(() => _index = i),
@@ -173,48 +174,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
 // =====================================================================================
 // pieces shared by the pages
-
-/// A soft light background: white to a pale blue, with a warm glow top right and a blue one
-/// bottom left (the City's gold and blue, kept quiet).
-class _Backdrop extends StatelessWidget {
-  const _Backdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white, Color(0xFFEFF4FB)],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -110,
-            top: -90,
-            child: _glow(AppTheme.secondary.withValues(alpha: 0.22), 330),
-          ),
-          Positioned(
-            left: -140,
-            bottom: -120,
-            child: _glow(AppTheme.primary.withValues(alpha: 0.14), 400),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _glow(Color c, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)]),
-        ),
-      );
-}
 
 /// Slides and fades a page's content a little as it is swiped, so the pages feel connected.
 class _PageFx extends StatelessWidget {

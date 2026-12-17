@@ -88,7 +88,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           FilledButton(
             onPressed: _loading ? null : _submit,
             child: _loading
-                ? const DotsSpinner(color: Color(0xFF1D1D1D))
+                ? const DotsSpinner(color: Colors.white)
                 : Text(tr('Verify')),
           ),
           TextButton(onPressed: _resend, child: Text(tr('Resend code'))),

@@ -5,19 +5,20 @@ import '../../api/api_exception.dart';
 import '../../services/google_identity.dart';
 import '../../state/auth_controller.dart';
 import '../../state/language_controller.dart';
+import '../../theme/app_theme.dart';
 import 'app_snack.dart';
 import 'auth_scaffold.dart';
 import 'eps_loader.dart';
 import '../../l10n/lang.dart';
 
-/// "or" between two ways of signing in, on the blue sign-in pages.
+/// "or" between two ways of signing in, on the light sign-in pages.
 class OrDivider extends StatelessWidget {
   const OrDivider({super.key});
 
   @override
   Widget build(BuildContext context) {
     final line = Expanded(
-      child: Container(height: 1, color: Colors.white.withValues(alpha: 0.28)),
+      child: Container(height: 1, color: AppTheme.line),
     );
     return Row(
       children: [
@@ -26,8 +27,8 @@ class OrDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Text(
             context.watch<LanguageController>().t('or'),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
+            style: const TextStyle(
+              color: AppTheme.mute,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
             ),
@@ -94,7 +95,7 @@ class _GoogleButtonState extends State<GoogleButton> {
       label: l.t('google'),
       child: Material(
         color: Colors.white,
-        shape: const StadiumBorder(),
+        shape: const StadiumBorder(side: BorderSide(color: AppTheme.field)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: _busy ? null : _tap,

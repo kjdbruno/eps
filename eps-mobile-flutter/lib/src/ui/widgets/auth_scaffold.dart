@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../l10n/lang.dart';
+import 'soft_backdrop.dart';
 
 /// The steps of the guest sheet (see `auth_sheet.dart`): one modal that walks between them.
 enum AuthStep { login, register, forgot, verifyEmail, completeProfile }
@@ -10,9 +11,9 @@ enum AuthStep { login, register, forgot, verifyEmail, completeProfile }
 /// [extra] carries what the next step needs besides an email (the Google profile to complete).
 typedef AuthGo = void Function(AuthStep step, {String email, Object? extra});
 
-/// The dark-blue slide-up sheet the guest screens (sign in, create account, forgot password,
+/// The light slide-up sheet / page (the welcome pages' soft background) the guest screens (sign in, create account, forgot password,
 /// verify) share: a grab handle and a close button, the logo or an icon, a big title and a line
-/// of text, then the form. Buttons turn gold and links white so they read on the blue.
+/// of text, then the form. Buttons are the City blue and links blue, on white pill fields.
 ///
 /// [scrollController] is the sheet's (see `showEpsSheet`), so dragging the content drags the sheet.
 /// The host wraps it in a `SheetFrame`, so a toast raised by a step shows on the sheet.
@@ -46,13 +47,18 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    // On the blue sheet: gold filled buttons, white outlined/text buttons, white pill-ish fields.
-    final onDark = base.copyWith(
+    // On the soft light background (the same as the welcome pages): blue filled buttons, blue text links, white pill fields.
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(99),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    final onLight = base.copyWith(
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppTheme.secondary,
-          foregroundColor: const Color(0xFF1D1D1D),
-          disabledBackgroundColor: AppTheme.secondary.withValues(alpha: 0.5),
+          backgroundColor: AppTheme.primary,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: AppTheme.primary.withValues(alpha: 0.45),
+          disabledForegroundColor: Colors.white,
           minimumSize: const Size.fromHeight(56),
           shape: const StadiumBorder(),
           elevation: 0,
@@ -61,15 +67,15 @@ class AuthScaffold extends StatelessWidget {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.55)),
+          foregroundColor: AppTheme.primary,
+          side: const BorderSide(color: AppTheme.field),
           minimumSize: const Size.fromHeight(54),
           shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.primary,
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
@@ -77,70 +83,23 @@ class AuthScaffold extends StatelessWidget {
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
         fillColor: Colors.white,
-        errorStyle: const TextStyle(color: Color(0xFFFFC9C9)),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: AppTheme.secondary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: Color(0xFFFF9B9B), width: 1.5),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: Color(0xFFFF9B9B), width: 2),
-        ),
+        border: border(AppTheme.line),
+        enabledBorder: border(AppTheme.line),
+        focusedBorder: border(AppTheme.primary, 1.6),
+        errorBorder: border(const Color(0xFFD9534F), 1.4),
+        focusedErrorBorder: border(const Color(0xFFD9534F), 1.8),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
       ),
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF2A5AAE), AppTheme.primary, AppTheme.deep],
-        ),
-        borderRadius: asPage
-            ? null
-            : const BorderRadius.vertical(top: const Radius.circular(30)),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return ClipRRect(
+      borderRadius: asPage
+          ? BorderRadius.zero
+          : const BorderRadius.vertical(top: Radius.circular(30)),
       child: Stack(
         children: [
-          Positioned(
-            left: -120,
-            bottom: -140,
-            child: Container(
-              width: 380,
-              height: 380,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.07),
-              ),
-            ),
-          ),
-          Positioned(
-            right: -80,
-            top: -90,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.secondary.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
+          const Positioned.fill(child: SoftBackdrop()),
           ListView(
             controller: scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -154,17 +113,7 @@ class AuthScaffold extends StatelessWidget {
             children: [
               Center(
                 child: brand
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: _badge(20),
-                        child: Image.asset(
-                          'assets/branding/eps_logo.png',
-                          height: 38,
-                        ),
-                      )
+                    ? Image.asset('assets/branding/eps_logo.png', height: 40)
                     : Container(
                         width: 64,
                         height: 64,
@@ -172,12 +121,12 @@ class AuthScaffold extends StatelessWidget {
                         child: Icon(icon, color: AppTheme.primary, size: 30),
                       ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.ink,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                 ),
@@ -187,15 +136,15 @@ class AuthScaffold extends StatelessWidget {
                 Text(
                   subtitle!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
+                  style: const TextStyle(
+                    color: AppTheme.body,
                     fontSize: 13,
                     height: 1.55,
                   ),
                 ),
               ],
               const SizedBox(height: 26),
-              Theme(data: onDark, child: child),
+              Theme(data: onLight, child: child),
             ],
           ),
           if (asPage && onBack != null)
@@ -203,7 +152,7 @@ class AuthScaffold extends StatelessWidget {
               top: MediaQuery.of(context).padding.top + 4,
               left: 6,
               child: IconButton(
-                color: Colors.white,
+                color: AppTheme.ink,
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: onBack,
               ),
@@ -220,7 +169,7 @@ class AuthScaffold extends StatelessWidget {
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.45),
+                      color: AppTheme.field,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -232,7 +181,7 @@ class AuthScaffold extends StatelessWidget {
               top: 4,
               right: 6,
               child: IconButton(
-                color: Colors.white,
+                color: AppTheme.ink,
                 tooltip: tr('Close'),
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.of(context).pop(),
@@ -246,9 +195,10 @@ class AuthScaffold extends StatelessWidget {
   BoxDecoration _badge(double radius) => BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: AppTheme.line),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: AppTheme.primary.withValues(alpha: 0.12),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
