@@ -113,6 +113,8 @@ sequelize.authenticate()
     console.log('✅ Database connected successfully');
     // evidence that is still stored inside the database is moved into the private storage folder (in the background)
     require('./utils/legacyFileMigration').run().catch((error) => console.error('[files] migration stopped:', error));
+    // anonymous feedback that has no animal name yet gets one
+    require('./utils/anonymousAlias').backfill().catch((error) => console.error('[anonymous] names not given:', error));
   })
   .catch(err => console.error('❌ Database connection error:', err));
 

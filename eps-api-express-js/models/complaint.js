@@ -119,6 +119,11 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
       allowNull: false,
       defaultValue: false
     },
+    // the animal an anonymous feedback is shown under to the staff, "Elephant" (see utils/anonymousAlias.js)
+    anonymousAlias: {
+      type: DataTypes.STRING(40),
+      allowNull: true
+    },
   }, {
     sequelize,
     modelName: 'Complaint',

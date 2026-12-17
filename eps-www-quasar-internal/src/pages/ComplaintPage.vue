@@ -446,10 +446,10 @@
                             <div class="dv-col">
                                 <div class="rc-block dv-report">
                                     <div class="row items-center no-wrap q-mb-sm">
-                                        <q-avatar size="40px"><img :src="randomAvatar" /></q-avatar>
+                                        <q-avatar size="40px"><img :src="filerPhoto" @error="photoMissing" /></q-avatar>
                                         <div class="q-ml-sm">
-                                            <div class="text-weight-bold text-capitalize">{{ ComplaintStore.details.isAnonymous ? 'Anonymous' : formatName(ComplaintStore.details) }}</div>
-                                            <div class="text-caption text-grey">{{ filedLine }}</div>
+                                            <div class="text-weight-bold text-capitalize">{{ ComplaintStore.details.isAnonymous ? filerName : formatName(ComplaintStore.details) }}</div>
+                                            <div class="text-caption text-grey">{{ filedLine }}<template v-if="ComplaintStore.details.isAnonymous && ComplaintStore.details.anonymousAlias"> · <a href="/animals/credits.html" target="_blank" rel="noopener" class="text-grey">photo credit</a></template></div>
                                         </div>
                                     </div>
                                     <read-more v-if="ComplaintStore.details.content" :rows="4" moreText="See More" lessText="See Less">
@@ -724,7 +724,7 @@
                                         <q-item v-for="r in sortedResponses" :key="r.id">
                                             <q-item-section avatar top>
                                                 <q-avatar size="40px" :color="r.user?.avatar ? undefined : 'primary'" text-color="white">
-                                                    <img v-if="r.user?.avatar" :src="formatAvatar(r.user)" />
+                                                    <img v-if="r.user?.avatar" :src="formatAvatar(r.user)" @error="photoMissing" />
                                                     <template v-else>{{ responderInitials(r) }}</template>
                                                 </q-avatar>
                                             </q-item-section>
@@ -2427,7 +2427,8 @@ const responderInitials = (r) => {
     return initials || '?';
 };
 
-const formatAvatar = (user) => `${process.env.VUE_APP_BACKEND_URL}${user.avatar}`;
+// An anonymous filer is shown as an animal, whose photo is a file of this app (public/animals), not of the API.
+const formatAvatar = (user) => user.avatar.startsWith('/animals/') ? user.avatar : `${process.env.VUE_APP_BACKEND_URL}${user.avatar}`;
 
 const isResponsePdf = (file) => file?.file?.startsWith('data:application/pdf') || /\.pdf$/i.test(file?.filename || '');
 
@@ -3459,6 +3460,21 @@ const submitRespond = async () => {
 const formatHistoryDate = (timestamp) => moment(timestamp).format('MMM DD, YYYY hh:mm A');
 
 const randomAvatar = ref('')
+
+// "Anonymous Elephant" and the elephant's photo; a feedback without an animal yet reads "Anonymous" with a plain picture
+const filerName = computed(() => {
+    const alias = ComplaintStore.details?.anonymousAlias;
+    return alias ? `Anonymous ${alias}` : 'Anonymous';
+});
+const filerPhoto = computed(() => {
+    const photo = ComplaintStore.details?.complaintDetail?.user?.avatar;
+    return ComplaintStore.details?.isAnonymous && photo?.startsWith('/animals/') ? photo : randomAvatar.value;
+});
+// a photo that is not there (or not loaded yet) is replaced by a plain picture, once
+const photoMissing = (event) => {
+    event.target.onerror = null;
+    event.target.src = randomAvatar.value || new URL('../assets/icons/A1.png', import.meta.url).href;
+};
 
 const GenerateRandomAvatar = () => {
     const randomNumber = Math.floor(Math.random() * 5) + 1

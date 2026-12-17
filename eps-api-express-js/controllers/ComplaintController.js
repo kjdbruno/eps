@@ -12,6 +12,7 @@ const { askLLM, hasLLM } = require('../utils/llm');
 const { tagComplaint, backfillSentiments } = require('../utils/sentiment');
 const { readPaging } = require('../utils/paging');
 const fileStore = require('../utils/fileStore');
+const anonymousAlias = require('../utils/anonymousAlias');
 let sentimentRun = { running: false };
 const { getCompletionSuggestion } = require('../utils/completionSuggestion');
 const { suggestReply } = require('../utils/replySuggestion');
@@ -289,13 +290,9 @@ const stripSentiment = (complaintJSON) => {
 
 // Anonymous complaints hide the complainant's name from anyone reading the complaint (staff, reports),
 // without touching the stored User record — the same citizen may also have non-anonymous complaints.
-const redactIfAnonymous = (complaintJSON) => {
-    if (complaintJSON && complaintJSON.isAnonymous && complaintJSON.complaintDetail && complaintJSON.complaintDetail.user) {
-        complaintJSON.complaintDetail.user.firstname = 'Anonymous';
-        complaintJSON.complaintDetail.user.lastname = 'Citizen';
-    }
-    return complaintJSON;
-};
+// The complainant is shown as an animal instead ("Anonymous Elephant", with the animal's photo): see utils/anonymousAlias.js. The
+// same goes for their own follow-up replies in the conversation, which would otherwise carry their real name.
+const redactIfAnonymous = anonymousAlias.redact;
 
 // Decorates each active office assignment with its derived 24-business-hour acknowledgement
 // compliance status — computed fresh from receivedAt/receiveDeadline on every read, never stored.
@@ -362,6 +359,8 @@ module.exports = (_io) => {
                     via: 'account',
                     isAnonymous: anonymous
                 });
+                // an anonymous feedback is shown to the staff as an animal; filing must not fail because of it (the next start-up gives one)
+                if (anonymous) await anonymousAlias.assign(complaint).catch((error) => console.error('[anonymous] no name given:', error));
 
                 await ComplaintDetail.create({
                     complaintId: complaint.id,
@@ -2180,6 +2179,10 @@ module.exports = (_io) => {
                     if (!hasAccess) {
                         return res.status(403).json({ message: 'You do not have access to this feedback.' });
                     }
+                }
+
+                if (rows.isAnonymous && !rows.anonymousAlias && userRole !== 'citizen') {
+                    await anonymousAlias.assign(rows).catch((error) => console.error('[anonymous] no name given:', error));
                 }
 
                 const data = annotateResolutionCompliance(annotateOfficeCompliance(
