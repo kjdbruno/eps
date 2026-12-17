@@ -28,6 +28,18 @@ exports.verifyGoogleToken = async (idToken) => {
         payload = ticket.getPayload();
     } catch (error) {
         const m = String(error && error.message);
+        // "No pem found" is what a token with an unknown key id gets, but it is ALSO what happens when the keys never arrived
+        // (a firewall's login page, an error page...): the answer was not the key list. Tell those two apart.
+        if (/No pem found/i.test(m)) {
+            let keysOk = false;
+            try {
+                const { certs } = await client.getFederatedSignonCertsAsync();
+                keysOk = !!certs && typeof certs === 'object' && Object.keys(certs).length > 0;
+            } catch (e) {
+                keysOk = false;
+            }
+            if (!keysOk) throw new GoogleTokenError('unreachable', `Google's signing keys could not be read (${m})`);
+        }
         if (/Wrong recipient|Invalid token|Token used too late|Wrong number of segments|No pem found|Can't parse token|invalid_token|expired|signature/i.test(m)) {
             throw new GoogleTokenError('invalid', m);
         }
