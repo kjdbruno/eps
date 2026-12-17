@@ -72,6 +72,24 @@ export default {
         step3Title: 'Ang pangalan mo, hindi "Anonymous"',
         step3Text: 'Ang mga komento sa talakayan at sagot sa survey ay nagpapakita ng tunay mong pangalan sa halip na label ng bisita.',
     },
+    google: {
+        or: 'o',
+        checking: 'Sinusuri ng Google…',
+        failed: 'Hindi gumana ang Google sign-in. Pakisubukan ulit.',
+        offline: 'Hindi maabot ang server. Pakisuri ang koneksyon at subukan ulit.',
+        unavailable: 'Hindi ma-load ang Google sign-in. Mag-sign in gamit ang email.',
+    },
+    completeProfile: {
+        title: 'Halos tapos na',
+        subtitle: 'Kinumpirma ng Google ang email mo. Idagdag ang contact number mo para matapos ang ePS account mo.',
+        headline: 'Tapusin ang account mo',
+        lead: 'Isang detalye na lang. Walang password na kailangang tandaan.',
+        verified: 'Kinumpirma ng Google',
+        required: 'Kailangan ito.',
+        whyPhone: 'Gagamitin lang ng mga tanggapan para makontak ka tungkol sa puna mo.',
+        submit: 'Gawin ang account ko',
+        other: 'Gumamit ng ibang account',
+    },
     server: {
         invalidLogin: 'Maling email o password.',
         tooManyLogin: 'Masyadong maraming pagtatangkang mag-sign in. Pakisubukang muli pagkalipas ng ilang minuto.',
@@ -81,6 +99,8 @@ export default {
         sessionExpired: 'Nag-expire na ang iyong session. Pakimag-sign in muli.',
         noAccessFeedback: 'Wala kang access sa feedback na ito.',
         wrongCurrentPassword: 'Mali ang kasalukuyang password.',
+        googleUnavailable: 'Hindi available ang Google sign-in ngayon. Subukan ulit mamaya o mag-sign in gamit ang email.',
+        googleUnverified: 'Hindi pa nakumpirma ng Google ang email ng account na iyon, kaya hindi ito magagamit dito.',
     },
 
     status: {

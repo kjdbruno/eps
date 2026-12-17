@@ -7,6 +7,8 @@ const routes = [
   },
   { path: '/login', component: () => import('src/pages/LoginPage.vue'), name: 'login' },
   { path: '/register', component: () => import('src/pages/RegisterPage.vue'), name: 'register' },
+  // the last step of "Continue with Google" for someone with no account yet: the contact number
+  { path: '/complete-profile', component: () => import('src/pages/CompleteProfilePage.vue'), name: 'complete-profile' },
   { path: '/verify-email', component: () => import('src/pages/VerifyEmailPage.vue'), name: 'verify-email' },
   { path: '/forgot-password', component: () => import('src/pages/ForgotPasswordPage.vue'), name: 'forgot-password' },
   // the first login of an account that still has the temporary password it was emailed

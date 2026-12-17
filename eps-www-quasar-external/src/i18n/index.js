@@ -70,6 +70,9 @@ const SERVER_MESSAGES = {
     'Your session has expired. Please log in again.': 'server.sessionExpired',
     'You do not have access to this feedback.': 'server.noAccessFeedback',
     'Current password is incorrect.': 'server.wrongCurrentPassword',
+    'Google sign-in is not available right now. Please try again later or sign in with your email.': 'server.googleUnavailable',
+    'Google sign-in could not be confirmed. Please try again.': 'google.failed',
+    'Google has not verified the email of that account, so it cannot be used here.': 'server.googleUnverified',
 };
 // What the API writes in a citizen's notification tray is English. The sentences it is known to send are matched here and shown in the chosen
 // language (the reference number, the office and the names stay as they are); a sentence not listed shows as the API wrote it. Keys: "notif" in en.js.

@@ -132,7 +132,7 @@ export default route(function ({ store }) { // <--- store is injected here by Qu
     }
 
     // Public routes (landing + the standalone auth/complaint pages — none of these require a session)
-    const publicRoutes = ['/', '/login', '/register', '/verify-email', '/forgot-password', '/file-complaint'];
+    const publicRoutes = ['/', '/login', '/register', '/verify-email', '/complete-profile', '/forgot-password', '/file-complaint'];
     // Discussion/poll are usable with no account, and take a dynamic :id segment, so they're
     // matched by prefix rather than an exact list entry.
     const isDiscussionOrPollRoute = to.path === '/discussion' || to.path.startsWith('/discussion/')
@@ -158,7 +158,7 @@ export default route(function ({ store }) { // <--- store is injected here by Qu
         return next(authStore.isAuthenticated ? '/home' : '/login');
     }
 
-    if (authStore.isAuthenticated && ['/', '/login', '/register'].includes(to.path)) {
+    if (authStore.isAuthenticated && ['/', '/login', '/register', '/complete-profile'].includes(to.path)) {
         console.log('Already logged in, redirecting to dashboard.');
         return next('/home'); // No point showing sign in/up again to an already-authenticated citizen
     }

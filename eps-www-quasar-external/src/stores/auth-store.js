@@ -209,6 +209,32 @@ export const useAuthStore = defineStore('auth', {
                 throw error;
             }
         },
+        // "Continue with Google": the page gets an ID token from Google's button and gives it to the API. Resolves with { signedIn: true },
+        // or { needsProfile: true, profile } when this Google account has no ePS account yet (the contact number is still needed:
+        // see CompleteProfilePage.vue). The profile token (15 minutes) is kept for this tab only.
+        async googleSignIn(idToken) {
+            const { data } = await api.post('/citizen/google', { idToken });
+            if (data.needsProfile) {
+                const profile = { profileToken: data.profileToken, firstname: data.firstname || '', lastname: data.lastname || '', email: data.email || '' };
+                sessionStorage.setItem('epsGoogleProfile', JSON.stringify(profile));
+                return { needsProfile: true, profile };
+            }
+            this.startSession(data);
+            return { signedIn: true };
+        },
+        async googleComplete({ profileToken, firstname, lastname, phoneNo }) {
+            const { data } = await api.post('/citizen/google/complete', { profileToken, firstname, lastname, phoneNo });
+            sessionStorage.removeItem('epsGoogleProfile');
+            this.startSession(data);
+            return true;
+        },
+        startSession(data) {
+            this.token = data.token;
+            this.user = data.user;
+            this.isAuthenticated = true;
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+        },
         async logout() {
             try {
                 await api.post('/logout'); // If you have server-side logout

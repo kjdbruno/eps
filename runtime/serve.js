@@ -46,6 +46,16 @@ const SECURITY = {
     ].join('; '),
 };
 
+// The citizen portal (the folder served is called "external") has "Continue with Google": its button is a script, a style sheet and a frame
+// from accounts.google.com, and its pop-up has to be able to talk back to the page (COOP same-origin-allow-popups). Nothing else gets that:
+// the staff app and the kiosk keep the strict policy.
+if (path.basename(root) === 'external') {
+    SECURITY['Content-Security-Policy'] = SECURITY['Content-Security-Policy']
+        .replace("script-src 'self'", "script-src 'self' https://accounts.google.com/gsi/client")
+        .replace("style-src 'self'", "style-src 'self' https://accounts.google.com/gsi/style");
+    SECURITY['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups';
+}
+
 // text is sent compressed (a built app is several MB of JavaScript: brotli makes it a quarter of that). Each file is compressed once,
 // the first time somebody asks for it, and the result is kept in memory until the file changes.
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.map', '.txt', '.webmanifest', '.ico']);

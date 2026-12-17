@@ -9,6 +9,7 @@ import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/google_button.dart';
+import '../widgets/language_pill.dart';
 import '../widgets/pill_field.dart';
 
 /// The sign-in step of the guest sheet.
@@ -213,6 +214,11 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Text(l.t('create')),
             ),
           ),
+          // the language button (opens the language picker), under "Create an account"
+          if (widget.asPage) ...[
+            const SizedBox(height: 14),
+            const Center(child: LanguagePill()),
+          ],
         ],
       ),
     );

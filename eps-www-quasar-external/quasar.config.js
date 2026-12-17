@@ -55,7 +55,9 @@ export default defineConfig((/* ctx */) => {
       env: {
         VUE_APP_API_KEY: JSON.stringify(process.env.EPS_API_KEY || '7fcb21ea7e5b4a2dbe30cb18730aeaf5d5e5c7ce45f962376355c1c4f07c8362'), // MUST MATCH BACKEND API_KEY
         // VUE_APP_BACKEND_URL: 'https://feedback.sanfernandocity.gov.ph/'
-        VUE_APP_BACKEND_URL: process.env.EPS_BACKEND_URL || 'http://localhost:1000'
+        VUE_APP_BACKEND_URL: process.env.EPS_BACKEND_URL || 'http://localhost:1000',
+        // "Continue with Google": the OAuth WEB client id (public, not a secret). Empty = the button is not shown.
+        VUE_APP_GOOGLE_CLIENT_ID: process.env.EPS_GOOGLE_CLIENT_ID || '28319883444-ih8ouj0de3bebojqv6ckscf6p1n6vs9g.apps.googleusercontent.com',
         // VUE_APP_BACKEND_URL: 'http://192.168.200.205:1000',
       },
       // rawDefine: {}

@@ -53,6 +53,8 @@
             <q-btn type="submit" unelevated rounded no-caps color="primary" :label="t('register.submit')" class="lgn-btn full-width" :loading="RegisterLoading" />
         </form>
 
+        <GoogleSignIn text="signup_with" />
+
         <div class="lgn-help">
             {{ t('register.haveAccount') }}
             <router-link class="lgn-link lgn-link--b" to="/login">{{ t('register.signIn') }}</router-link>
@@ -73,6 +75,7 @@ import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from 'src/stores/auth-store';
 import AuthShell from 'src/components/AuthShell.vue';
+import GoogleSignIn from 'src/components/GoogleSignIn.vue';
 
 const { t } = useI18n();
 const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`register.step${n}Title`), text: t(`register.step${n}Text`) })));

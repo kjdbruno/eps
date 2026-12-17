@@ -73,6 +73,24 @@ export default {
         step3Title: 'Your name, not "Anonymous"',
         step3Text: 'Comments on discussions and survey responses show your real name instead of a guest label.',
     },
+    google: {
+        or: 'or',
+        checking: 'Checking with Google…',
+        failed: 'Google sign-in did not work. Please try again.',
+        offline: 'Could not reach the server. Please check your connection and try again.',
+        unavailable: 'Google sign-in could not be loaded. Please sign in with your email.',
+    },
+    completeProfile: {
+        title: 'Almost there',
+        subtitle: 'Google confirmed your email. Add your contact number to finish your ePS account.',
+        headline: 'Finish your account',
+        lead: 'One more detail and you are in. No password to remember.',
+        verified: 'Verified by Google',
+        required: 'This is required.',
+        whyPhone: 'Only used by the offices to contact you about your feedback.',
+        submit: 'Create my account',
+        other: 'Use another account',
+    },
     // The messages the API sends that a citizen is most likely to meet, shown in the chosen language (see serverMessage in index.js).
     server: {
         invalidLogin: 'Invalid email or password.',
@@ -83,6 +101,8 @@ export default {
         sessionExpired: 'Your session has expired. Please sign in again.',
         noAccessFeedback: 'You do not have access to this feedback.',
         wrongCurrentPassword: 'The current password is incorrect.',
+        googleUnavailable: 'Google sign-in is not available right now. Please try again later or sign in with your email.',
+        googleUnverified: 'Google has not verified the email of that account, so it cannot be used here.',
     },
 
     status: {
