@@ -1286,4 +1286,7 @@ body {
 .q-field--dense.q-textarea .q-field__control { height: auto; min-height: 44px; }
 .q-field--dense.q-field--auto-height .q-field__control { min-height: 44px; }
 .q-btn:not(.q-btn--round) { border-radius: 4px; text-transform: none; }
+// A button's text always starts with a capital ("add" shows as "Add"), wherever the label comes from
+// (the code, a list, a translation). Only the first letter changes; the rest stays as written.
+.q-btn .q-btn__content .block::first-letter { text-transform: uppercase; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }
