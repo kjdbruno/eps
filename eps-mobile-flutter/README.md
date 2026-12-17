@@ -174,6 +174,36 @@ Once all of that's in place: signing in registers this device's FCM token
 (`POST /device-token`); every notification the backend already creates (`utils/notifySocket.js`)
 pushes to it automatically — no per-notification-type wiring needed. Signing out unregisters it.
 
+### iOS push: what is set up (2026-12)
+
+- Firebase project **ePS SanFernandoLU** (`eps-sanfernandolu`) has the iOS app
+  `ph.gov.sanfernandocity.epsMobile`. Its `GoogleService-Info.plist` goes in `ios/Runner` and must
+  be in the Runner target's resources (Xcode → Add Files, or the `xcodeproj` gem).
+- APNs auth key **ePS Push**, Key ID `767L52B4LM`, Team ID `N3GYRT52T7`, Sandbox & Production, is
+  uploaded to Firebase → Cloud Messaging as the production key. The `.p8` is kept outside git;
+  Apple will not let it be downloaded again.
+- `ios/Runner/Runner.entitlements` holds `aps-environment` = `production`, and the Runner target's
+  `CODE_SIGN_ENTITLEMENTS` points at it. The App ID has Push Notifications enabled.
+- The API on the server needs nothing extra: the same Firebase service account sends to Android and iOS.
+
+**Building for the App Store with push:** when the archive is made with `CODE_SIGNING_ALLOWED=NO`
+(no test devices on the team, so Xcode cannot make a development profile), the entitlement is
+dropped and the uploaded build has no push. Sign the archived app with the entitlements before
+exporting:
+
+```bash
+xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath ../build/ios/archive/Runner.xcarchive \
+  archive CODE_SIGNING_ALLOWED=NO
+codesign -f -s "Apple Development" --entitlements Runner/Runner.entitlements \
+  ../build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+xcodebuild -exportArchive -archivePath ../build/ios/archive/Runner.xcarchive \
+  -exportOptionsPlist ExportUpload.plist -exportPath ../build/ios/export -allowProvisioningUpdates
+```
+
+Check an uploaded package with `codesign -d --entitlements - Payload/Runner.app`: it must list
+`aps-environment`.
+
 ## After `flutter create .` — native tweaks
 
 These edits live in the generated folders, so redo them if you regenerate:
