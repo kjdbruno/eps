@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../widgets/pill_field.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/google_button.dart';
+import '../../l10n/lang.dart';
 
 /// The create-account step of the guest sheet.
 class RegisterScreen extends StatefulWidget {
@@ -69,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             password: _password.text,
           );
       if (!mounted) return;
-      showSnack(context, 'Account created. Check your email for the code.');
+      showSnack(context, tr('Account created. Check your email for the code.'));
       widget.onGo(AuthStep.verifyEmail, email: _email.text.trim());
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
@@ -79,16 +80,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   String? _required(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Required.' : null;
+      (v == null || v.trim().isEmpty) ? tr('Required.') : null;
 
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
       scrollController: widget.scrollController,
       brand: true,
-      title: 'Create your account',
-      subtitle:
-          'File feedback without the one-time code and keep everything in one place.',
+      title: tr('Create your account'),
+      subtitle: tr(
+          'File feedback without the one-time code and keep everything in one place.'),
       child: Form(
         key: _formKey,
         child: Column(
@@ -97,7 +98,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             // ---- the form ----
             PillField(
               controller: _firstname,
-              hint: 'First name',
+              hint: tr('First name'),
               icon: Icons.person_outline_rounded,
               validator: _required,
               textCapitalization: TextCapitalization.words,
@@ -106,7 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 12),
             PillField(
               controller: _lastname,
-              hint: 'Last name',
+              hint: tr('Last name'),
               icon: Icons.badge_outlined,
               validator: _required,
               textCapitalization: TextCapitalization.words,
@@ -115,39 +116,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 12),
             PillField(
               controller: _email,
-              hint: 'Email',
+              hint: tr('Email'),
               icon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               validator: (v) {
-                if (_required(v) != null) return 'Required.';
+                if (_required(v) != null) return tr('Required.');
                 final ok =
                     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v!.trim());
-                return ok ? null : 'Invalid email format.';
+                return ok ? null : tr('Invalid email format.');
               },
             ),
             const SizedBox(height: 12),
             PillField(
               controller: _phone,
-              hint: 'Contact no. (09XXXXXXXXX)',
+              hint: tr('Contact no. (09XXXXXXXXX)'),
               icon: Icons.phone_outlined,
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
               validator: (v) {
-                if (_required(v) != null) return 'Required.';
+                if (_required(v) != null) return tr('Required.');
                 final ok = RegExp(r'^(09|\+639)\d{9}$').hasMatch(v!.trim());
-                return ok ? null : 'Format: 09XXXXXXXXX';
+                return ok ? null : tr('Format: 09XXXXXXXXX');
               },
             ),
             const SizedBox(height: 12),
             PillField(
               controller: _password,
-              hint: 'Password (8+ characters)',
+              hint: tr('Password (8+ characters)'),
               icon: Icons.lock_outline_rounded,
               obscure: _obscure,
               autofillHints: const [AutofillHints.newPassword],
               validator: (v) =>
-                  (v == null || v.length < 8) ? 'Min. 8 characters.' : null,
+                  (v == null || v.length < 8) ? tr('Min. 8 characters.') : null,
               suffix: IconButton(
                 icon: Icon(
                   _obscure
@@ -162,20 +163,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 12),
             PillField(
               controller: _confirm,
-              hint: 'Confirm password',
+              hint: tr('Confirm password'),
               icon: Icons.lock_rounded,
               obscure: _obscure,
               autofillHints: const [AutofillHints.newPassword],
               onSubmitted: (_) => _submit(),
               validator: (v) =>
-                  v != _password.text ? 'Passwords do not match.' : null,
+                  v != _password.text ? tr('Passwords do not match.') : null,
             ),
             const SizedBox(height: 22),
             FilledButton(
               onPressed: _loading ? null : _submit,
               child: _loading
                   ? const DotsSpinner(color: Color(0xFF1D1D1D))
-                  : const Text('Create account'),
+                  : Text(tr('Create account')),
             ),
             const SizedBox(height: 16),
             const OrDivider(),
@@ -185,7 +186,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Center(
               child: TextButton(
                 onPressed: () => widget.onGo(AuthStep.login),
-                child: const Text('Sign in'),
+                child: Text(tr('Sign in')),
               ),
             ),
           ],

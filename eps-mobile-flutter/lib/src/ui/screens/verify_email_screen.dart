@@ -8,6 +8,7 @@ import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/otp_field.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
@@ -35,11 +36,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Future<void> _submit() async {
     final code = _otpKey.currentState?.value ?? '';
     if (code.length != 6) {
-      setState(() => _error = 'Enter the full 6-digit code.');
+      setState(() => _error = tr('Enter the full 6-digit code.'));
       return;
     }
     if (widget.email.isEmpty) {
-      setState(() => _error = 'Email is missing — sign in or register again.');
+      setState(
+          () => _error = tr('Email is missing — sign in or register again.'));
       return;
     }
     setState(() {
@@ -59,7 +61,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Future<void> _resend() async {
     try {
       await context.read<AuthController>().resendVerification(widget.email);
-      if (mounted) showSnack(context, 'A new code has been sent.');
+      if (mounted) showSnack(context, tr('A new code has been sent.'));
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
     }
@@ -69,10 +71,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       scrollController: widget.scrollController,
-      title: 'Verify Email',
+      title: tr('Verify Email'),
       icon: Icons.mark_email_read_outlined,
-      subtitle: 'Enter the 6-digit code sent to '
-          '${widget.email.isEmpty ? 'your email' : widget.email}.',
+      subtitle: tr('Enter the 6-digit code sent to {email}.', {
+        'email': widget.email.isEmpty ? tr('your email') : widget.email,
+      }),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -86,9 +89,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             onPressed: _loading ? null : _submit,
             child: _loading
                 ? const DotsSpinner(color: Color(0xFF1D1D1D))
-                : const Text('Verify'),
+                : Text(tr('Verify')),
           ),
-          TextButton(onPressed: _resend, child: const Text('Resend code')),
+          TextButton(onPressed: _resend, child: Text(tr('Resend code'))),
         ],
       ),
     );

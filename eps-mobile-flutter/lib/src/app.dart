@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'router/app_router.dart';
 import 'state/auth_controller.dart';
+import 'state/language_controller.dart';
 import 'theme/app_theme.dart';
 
 class EpsApp extends StatefulWidget {
@@ -19,6 +20,26 @@ class _EpsAppState extends State<EpsApp> {
   void initState() {
     super.initState();
     _router = AppRouter(context.read<AuthController>());
+    _language = context.read<LanguageController>()..addListener(_relabel);
+  }
+
+  late final LanguageController _language;
+
+  @override
+  void dispose() {
+    _language.removeListener(_relabel);
+    super.dispose();
+  }
+
+  /// A new language: every widget on screen builds again, so each tr() label is read again.
+  /// Nothing is recreated, so the page, an open sheet and what was typed all stay.
+  void _relabel() {
+    void visit(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
   }
 
   @override

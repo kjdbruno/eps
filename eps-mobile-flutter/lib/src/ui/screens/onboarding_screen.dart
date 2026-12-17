@@ -435,7 +435,7 @@ class _IntroPageState extends State<_IntroPage> with TickerProviderStateMixin {
             builder: (_, child) {
               final d = math.sin(_drift.value * 2 * math.pi);
               final appear = Curves.easeOut.transform(
-                Interval(0.0, 0.7).transform(_in.value),
+                const Interval(0.0, 0.7).transform(_in.value),
               );
               return Opacity(
                 opacity: 0.10 * appear,
@@ -461,7 +461,7 @@ class _IntroPageState extends State<_IntroPage> with TickerProviderStateMixin {
                 animation: _in,
                 builder: (_, __) {
                   final t = Curves.easeOutCubic.transform(
-                    Interval(0.34, 0.6).transform(_in.value),
+                    const Interval(0.34, 0.6).transform(_in.value),
                   );
                   return Container(
                     width: 64 * t,

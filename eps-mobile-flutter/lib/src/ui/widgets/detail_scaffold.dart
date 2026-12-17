@@ -7,12 +7,17 @@ import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import 'eps_ui.dart';
 import 'eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// The colours of each kind of detail page's top.
 class DetailColors {
   const DetailColors._();
 
-  static const _primary = [AppTheme.primary, AppTheme.primary, AppTheme.primary];
+  static const _primary = [
+    AppTheme.primary,
+    AppTheme.primary,
+    AppTheme.primary
+  ];
   static const feedback = _primary;
   static const discussion = _primary;
 
@@ -400,7 +405,7 @@ class _ReadMoreState extends State<ReadMore> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    _open ? 'Show less' : 'Read more',
+                    _open ? tr('Show less') : tr('Read more'),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       decoration: TextDecoration.underline,
@@ -504,9 +509,10 @@ class DetailLoader<T> extends StatelessWidget {
             children: [
               EmptyState(
                 icon: Icons.cloud_off_rounded,
-                title: 'Could not load',
-                text:
-                    err is ApiException ? err.message : 'Something went wrong.',
+                title: tr('Could not load'),
+                text: err is ApiException
+                    ? err.message
+                    : tr('Something went wrong.'),
                 action: onRetry == null
                     ? null
                     : OutlinedButton(
@@ -514,7 +520,7 @@ class DetailLoader<T> extends StatelessWidget {
                           minimumSize: const Size(140, 46),
                         ),
                         onPressed: onRetry,
-                        child: const Text('Retry'),
+                        child: Text(tr('Retry')),
                       ),
               ),
             ],

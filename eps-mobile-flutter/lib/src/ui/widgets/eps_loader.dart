@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../l10n/lang.dart';
 
 /// The page loader: the ePS "e" hops and lands with a little squash, with a shadow on the ground.
 class EpsLoader extends StatefulWidget {
@@ -42,7 +43,7 @@ class _EpsLoaderState extends State<EpsLoader>
     final s = widget.size;
     final hop = s * 0.25;
     return Semantics(
-      label: widget.caption ?? 'Loading',
+      label: widget.caption ?? tr('Loading'),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

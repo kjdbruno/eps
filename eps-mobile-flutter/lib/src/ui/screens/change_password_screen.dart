@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/pill_field.dart';
+import '../../l10n/lang.dart';
 
 /// Where an account that still has the temporary password it was emailed ends up after its first
 /// login (see `User.mustChangePassword` in the API, which refuses everything else until the
@@ -36,15 +37,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   String? _validate() {
     if (_current.text.isEmpty) {
-      return 'Enter the temporary password from your email.';
+      return tr('Enter the temporary password from your email.');
     }
     if (_new.text.length < 8) {
-      return 'The new password must be at least 8 characters.';
+      return tr('The new password must be at least 8 characters.');
     }
     if (_new.text == _current.text) {
-      return 'Choose a password different from the temporary one.';
+      return tr('Choose a password different from the temporary one.');
     }
-    if (_new.text != _confirm.text) return 'The two passwords do not match.';
+    if (_new.text != _confirm.text)
+      return tr('The two passwords do not match.');
     return null;
   }
 
@@ -69,8 +71,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not change the password. Check your connection and try again.',
+          () => _error = tr(
+              'Could not change the password. Check your connection and try again.'),
         );
       }
     } finally {
@@ -127,8 +129,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           child: Theme(
             data: onDark,
             child: ListView(
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(28, 40, 28, 28),
               children: [
                 Center(
@@ -147,10 +148,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Choose your password',
+                Text(
+                  tr('Choose your password'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
@@ -158,7 +159,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Your account started with a temporary password from\nyour email. Choose one that only you know.',
+                  tr('Your account started with a temporary password from\nyour email. Choose one that only you know.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.78),
@@ -169,7 +170,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 26),
                 PillField(
                   controller: _current,
-                  hint: 'Temporary password (from your email)',
+                  hint: tr('Temporary password (from your email)'),
                   icon: Icons.lock_outline_rounded,
                   obscure: _obscure,
                   autofillHints: const [AutofillHints.password],
@@ -178,7 +179,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 12),
                 PillField(
                   controller: _new,
-                  hint: 'New password',
+                  hint: tr('New password'),
                   icon: Icons.lock_rounded,
                   obscure: _obscure,
                   autofillHints: const [AutofillHints.newPassword],
@@ -186,7 +187,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 12),
                 PillField(
                   controller: _confirm,
-                  hint: 'Confirm new password',
+                  hint: tr('Confirm new password'),
                   icon: Icons.lock_rounded,
                   obscure: _obscure,
                   autofillHints: const [AutofillHints.newPassword],
@@ -194,7 +195,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Use at least 8 characters.',
+                  tr('Use at least 8 characters.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.7),
@@ -210,7 +211,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   onPressed: _loading ? null : _submit,
                   child: _loading
                       ? const DotsSpinner(color: Color(0xFF1D1D1D))
-                      : const Text('Save my password'),
+                      : Text(tr('Save my password')),
                 ),
                 const SizedBox(height: 10),
                 Center(
@@ -218,7 +219,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     onPressed: _loading
                         ? null
                         : () => context.read<AuthController>().logout(),
-                    child: const Text('Not now? Log out'),
+                    child: Text(tr('Not now? Log out')),
                   ),
                 ),
               ],

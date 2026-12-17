@@ -9,6 +9,7 @@ import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/otp_field.dart';
 import '../widgets/eps_loader.dart';
+import '../../l10n/lang.dart';
 
 enum _Step { email, code, reset }
 
@@ -59,8 +60,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   String get _subtitle => switch (_step) {
         _Step.email => "Enter your email and we'll send you a reset code.",
-        _Step.code => 'Enter the 6-digit code sent to ${_email.text.trim()}.',
-        _Step.reset => 'Choose a new password for your account.',
+        _Step.code => tr('Enter the 6-digit code sent to {email}.',
+            {'email': _email.text.trim()}),
+        _Step.reset => tr('Choose a new password for your account.'),
       };
 
   Future<void> _run(Future<void> Function() action) async {
@@ -79,7 +81,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _sendCode({bool resend = false}) async {
     if (_email.text.trim().isEmpty) {
-      setState(() => _error = 'Please enter your email address.');
+      setState(() => _error = tr('Please enter your email address.'));
       return;
     }
     await _run(() async {
@@ -89,7 +91,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _otpKey.currentState?.clear();
         showSnack(
           context,
-          'If that email is registered, a new code has been sent.',
+          tr('If that email is registered, a new code has been sent.'),
         );
       } else {
         setState(() => _step = _Step.code);
@@ -100,7 +102,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _verifyCode() async {
     final code = _otpKey.currentState?.value ?? '';
     if (code.length != 6) {
-      setState(() => _error = 'Please enter the full 6-digit code.');
+      setState(() => _error = tr('Please enter the full 6-digit code.'));
       return;
     }
     await _run(() async {
@@ -115,11 +117,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _resetPassword() async {
     if (_password.text.length < 8) {
-      setState(() => _error = 'Password must be at least 8 characters.');
+      setState(() => _error = tr('Password must be at least 8 characters.'));
       return;
     }
     if (_password.text != _confirm.text) {
-      setState(() => _error = 'Passwords do not match.');
+      setState(() => _error = tr('Passwords do not match.'));
       return;
     }
     await _run(() async {
@@ -152,7 +154,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       scrollController: widget.scrollController,
-      title: 'Forgot Password',
+      title: tr('Forgot Password'),
       icon: Icons.key_rounded,
       subtitle: _subtitle,
       child: Column(
@@ -189,7 +191,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextButton(
             onPressed: () =>
                 widget.onGo(AuthStep.login, email: _email.text.trim()),
-            child: const Text('Back to sign in'),
+            child: Text(tr('Back to sign in')),
           ),
         ],
       ),
@@ -204,9 +206,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
-            decoration: const InputDecoration(
-              hintText: 'Email',
-              prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+            decoration: InputDecoration(
+              hintText: tr('Email'),
+              prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
             ),
             onSubmitted: (_) => _sendCode(),
           ),
@@ -219,7 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             controller: _password,
             obscureText: _obscure,
             decoration: InputDecoration(
-              hintText: 'New password',
+              hintText: tr('New password'),
               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -236,9 +238,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextField(
             controller: _confirm,
             obscureText: _obscure,
-            decoration: const InputDecoration(
-              hintText: 'Confirm new password',
-              prefixIcon: Icon(Icons.lock_rounded, size: 20),
+            decoration: InputDecoration(
+              hintText: tr('Confirm new password'),
+              prefixIcon: const Icon(Icons.lock_rounded, size: 20),
             ),
             onSubmitted: (_) => _resetPassword(),
           ),
@@ -255,25 +257,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         return [
           FilledButton(
             onPressed: _loading ? null : _sendCode,
-            child: spinner ?? const Text('Send reset code'),
+            child: spinner ?? Text(tr('Send reset code')),
           ),
         ];
       case _Step.code:
         return [
           FilledButton(
             onPressed: _loading ? null : _verifyCode,
-            child: spinner ?? const Text('Verify code'),
+            child: spinner ?? Text(tr('Verify code')),
           ),
           TextButton(
             onPressed: _loading ? null : () => _sendCode(resend: true),
-            child: const Text('Send another code'),
+            child: Text(tr('Send another code')),
           ),
         ];
       case _Step.reset:
         return [
           FilledButton(
             onPressed: _loading ? null : _resetPassword,
-            child: spinner ?? const Text('Reset password'),
+            child: spinner ?? Text(tr('Reset password')),
           ),
         ];
     }

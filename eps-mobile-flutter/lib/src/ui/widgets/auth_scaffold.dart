@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../l10n/lang.dart';
 
 /// The steps of the guest sheet (see `auth_sheet.dart`): one modal that walks between them.
 enum AuthStep { login, register, forgot, verifyEmail, completeProfile }
@@ -109,8 +110,9 @@ class AuthScaffold extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [Color(0xFF2A5AAE), AppTheme.primary, AppTheme.deep],
         ),
-        borderRadius:
-            asPage ? null : BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: asPage
+            ? null
+            : const BorderRadius.vertical(top: const Radius.circular(30)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -231,7 +233,7 @@ class AuthScaffold extends StatelessWidget {
               right: 6,
               child: IconButton(
                 color: Colors.white,
-                tooltip: 'Close',
+                tooltip: tr('Close'),
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.of(context).pop(),
               ),

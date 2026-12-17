@@ -12,6 +12,9 @@ import '../widgets/app_snack.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/eps_ui.dart';
 import 'file_complaint_screen.dart';
+import '../../l10n/lang.dart';
+import '../widgets/language_pill.dart';
+import '../../state/language_controller.dart';
 
 /// Opens the profile as a slide-up sheet, like every other module.
 Future<void> showProfileSheet(BuildContext context) => showEpsSheet<void>(
@@ -100,11 +103,11 @@ class _ProfileSheetState extends State<ProfileSheet> {
                       child: Column(
                         children: [
                           const SizedBox(height: 30),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'PROFILE',
-                              style: TextStyle(
+                              tr('PROFILE'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -155,9 +158,9 @@ class _ProfileSheetState extends State<ProfileSheet> {
                               color: Colors.white.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: const Text(
-                              'CITIZEN',
-                              style: TextStyle(
+                            child: Text(
+                              tr('CITIZEN'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
@@ -196,7 +199,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                             ),
                             child: Row(
                               children: [
-                                _Stat(n(all.length), 'Filed'),
+                                _Stat(n(all.length), tr('Filed')),
                                 const _VDivider(),
                                 _Stat(
                                   n(
@@ -206,7 +209,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                                         )
                                         .length,
                                   ),
-                                  'In progress',
+                                  tr('In progress'),
                                 ),
                                 const _VDivider(),
                                 _Stat(
@@ -215,7 +218,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                                         .where((c) => c.status == 'completed')
                                         .length,
                                   ),
-                                  'Completed',
+                                  tr('Completed'),
                                 ),
                               ],
                             ),
@@ -233,18 +236,18 @@ class _ProfileSheetState extends State<ProfileSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // ---- shortcuts ----
-                      const _Group('Shortcuts'),
+                      _Group(tr('Shortcuts')),
                       Row(
                         children: [
                           _Tile(
                             Icons.rate_review_rounded,
-                            'My feedback',
+                            tr('My feedback'),
                             () => leaveTo(() => router.go('/home/complaints')),
                           ),
                           const SizedBox(width: 12),
                           _Tile(
                             Icons.add_comment_rounded,
-                            'File new',
+                            tr('File new'),
                             () => leaveTo(
                               () => showFileFeedbackSheet(widget.parentContext),
                             ),
@@ -254,31 +257,44 @@ class _ProfileSheetState extends State<ProfileSheet> {
                       ),
 
                       // ---- details ----
-                      const _Group('Your details'),
+                      _Group(tr('Your details')),
                       _Panel(
                         children: [
                           if (user?.email != null)
                             _Row(
                               Icons.mail_outline_rounded,
-                              'Email',
+                              tr('Email'),
                               user!.email!,
                             ),
                           if (user?.phoneNo != null)
                             _Row(
                               Icons.phone_outlined,
-                              'Contact no.',
+                              tr('Contact no.'),
                               user!.phoneNo!,
                             ),
                         ],
                       ),
 
-                      // ---- help ----
-                      const _Group('Help'),
+                      // ---- language ----
+                      _Group(tr('Language')),
                       _Panel(
                         children: [
-                          const _Row(
+                          _Row(
+                            Icons.translate_rounded,
+                            tr('App language'),
+                            context.watch<LanguageController>().lang.label,
+                            onTap: () => showLanguagePicker(context),
+                          ),
+                        ],
+                      ),
+
+                      // ---- help ----
+                      _Group(tr('Help')),
+                      _Panel(
+                        children: [
+                          _Row(
                             Icons.alternate_email_rounded,
-                            'Contact us',
+                            tr('Contact us'),
                             'cicto@sanfernandocity.gov.ph',
                           ),
                         ],
@@ -299,7 +315,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                           auth.logout();
                         },
                         icon: const Icon(Icons.logout_rounded, size: 20),
-                        label: const Text('Log out'),
+                        label: Text(tr('Log out')),
                       ),
                       const SizedBox(height: 6),
                       Center(
@@ -308,7 +324,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                             foregroundColor: const Color(0xFFC41E3A),
                           ),
                           onPressed: () => _confirmCloseAccount(context),
-                          child: const Text('Delete my account'),
+                          child: Text(tr('Delete my account')),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -346,7 +362,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
               right: 6,
               child: IconButton(
                 color: Colors.white,
-                tooltip: 'Close',
+                tooltip: tr('Close'),
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -510,15 +526,18 @@ class _Panel extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.icon, this.title, this.subtitle);
+  const _Row(this.icon, this.title, this.subtitle, {this.onTap});
 
   final IconData icon;
   final String title;
   final String subtitle;
 
+  /// Makes the row a button, with a chevron at the end.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
@@ -544,8 +563,16 @@ class _Row extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            const Icon(Icons.chevron_right_rounded, color: AppTheme.mute),
         ],
       ),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: row,
     );
   }
 }
@@ -564,7 +591,7 @@ Future<void> _confirmCloseAccount(BuildContext context) async {
   );
   if (closed != true) return;
   if (navigator.canPop()) navigator.pop();
-  snackOn(messenger, 'Your account has been deleted.');
+  snackOn(messenger, tr('Your account has been deleted.'));
 }
 
 class _CloseAccountDialog extends StatefulWidget {
@@ -595,7 +622,7 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
 
   Future<void> _submit() async {
     if (!_withGoogle && _password.text.isEmpty) {
-      setState(() => _error = 'Enter your password.');
+      setState(() => _error = tr('Enter your password.'));
       return;
     }
     setState(() {
@@ -630,7 +657,7 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'Something went wrong. Please try again.';
+          _error = tr('Something went wrong. Please try again.');
         });
       }
     }
@@ -639,21 +666,21 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Delete your account?'),
+      title: Text(tr('Delete your account?')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'You will be signed out and will not be able to sign in again. '
-            'Your name, email and contact number are removed from the account.\n\n'
-            'Feedback you already filed stays with the City so the offices can finish '
-            'acting on it, without your name on it.',
+          Text(
+            tr('You will be signed out and will not be able to sign in again. '
+                'Your name, email and contact number are removed from the account.\n\n'
+                'Feedback you already filed stays with the City so the offices can finish '
+                'acting on it, without your name on it.'),
           ),
           const SizedBox(height: 16),
           if (_withGoogle) ...[
-            const Text(
-              'You signed up with Google, so you will confirm with the same Google account.',
+            Text(
+              tr('You signed up with Google, so you will confirm with the same Google account.'),
             ),
             if (_error != null)
               Padding(
@@ -670,7 +697,7 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
               enabled: !_busy,
               autofillHints: const [AutofillHints.password],
               decoration: InputDecoration(
-                labelText: 'Your password',
+                labelText: tr('Your password'),
                 errorText: _error,
               ),
               onSubmitted: (_) => _submit(),
@@ -680,7 +707,7 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         TextButton(
           style: TextButton.styleFrom(
@@ -689,8 +716,10 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
           onPressed: _busy ? null : _submit,
           child: Text(
             _busy
-                ? 'Deleting…'
-                : (_withGoogle ? 'Confirm with Google' : 'Delete account'),
+                ? tr('Deleting…')
+                : (_withGoogle
+                    ? tr('Confirm with Google')
+                    : tr('Delete account')),
           ),
         ),
       ],

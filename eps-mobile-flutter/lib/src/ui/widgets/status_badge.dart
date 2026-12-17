@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../l10n/lang.dart';
 
 /// A soft status pill — the mobile equivalent of the web portal's `pt-pill pt-st-*`:
 /// tinted background, darker text, fully rounded.
@@ -25,7 +26,7 @@ class StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
-        label.toUpperCase(),
+        tr(label).toUpperCase(),
         style: TextStyle(
           color: c,
           fontSize: 10,
@@ -53,7 +54,7 @@ class SolidBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
-        label.toUpperCase(),
+        tr(label).toUpperCase(),
         style: const TextStyle(
           color: Colors.white,
           fontSize: 10,

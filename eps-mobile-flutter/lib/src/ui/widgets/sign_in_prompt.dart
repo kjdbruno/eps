@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
 import 'auth_scaffold.dart';
 import 'auth_sheet.dart';
+import '../../l10n/lang.dart';
 
 /// Shown in place of a write action (comment box, vote form, follow-up) when the
 /// viewer isn't signed in. Viewing stays open to guests; participating does not.
@@ -68,7 +69,7 @@ class SignInPrompt extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 44),
                   ),
-                  child: const Text('Sign in'),
+                  child: Text(tr('Sign in')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -79,7 +80,7 @@ class SignInPrompt extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 44),
                   ),
-                  child: const Text('Sign up'),
+                  child: Text(tr('Sign up')),
                 ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'json_utils.dart';
+import '../l10n/lang.dart';
 
 /// How a question is answered.
 enum QuestionType {
@@ -17,10 +18,10 @@ enum QuestionType {
   bool get hasChoices => this == radio || this == checkbox;
 
   String get label => switch (this) {
-        short => 'Short answer',
-        paragraph => 'Paragraph',
-        radio => 'Multiple choice',
-        checkbox => 'Checkboxes',
+        short => tr('Short answer'),
+        paragraph => tr('Paragraph'),
+        radio => tr('Multiple choice'),
+        checkbox => tr('Checkboxes'),
       };
 }
 

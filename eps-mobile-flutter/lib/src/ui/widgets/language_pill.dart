@@ -14,7 +14,7 @@ class LanguagePill extends StatelessWidget {
     return Material(
       color: Colors.white,
       elevation: 0,
-      shape: StadiumBorder(side: BorderSide(color: AppTheme.line)),
+      shape: const StadiumBorder(side: const BorderSide(color: AppTheme.line)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () => showLanguagePicker(context),

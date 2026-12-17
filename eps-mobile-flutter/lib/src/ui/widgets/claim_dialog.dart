@@ -8,6 +8,7 @@ import 'app_snack.dart';
 import 'detail_scaffold.dart';
 import 'eps_loader.dart';
 import 'eps_ui.dart';
+import '../../l10n/lang.dart';
 
 /// "Claim feedback": link feedback filed before signing in to this account, using its reference
 /// number and access code. Opens as a slide-up sheet, like every other module. Resolves to true
@@ -49,7 +50,7 @@ class _ClaimFeedbackSheetState extends State<ClaimFeedbackSheet> {
   Future<void> _claim() async {
     if (_ref.text.trim().isEmpty || _otp.text.trim().isEmpty) {
       setState(
-        () => _error = 'Enter the reference number and the access code.',
+        () => _error = tr('Enter the reference number and the access code.'),
       );
       return;
     }
@@ -70,7 +71,7 @@ class _ClaimFeedbackSheetState extends State<ClaimFeedbackSheet> {
       if (mounted) {
         setState(
           () => _error =
-              'Could not claim it. Check your connection and try again.',
+              tr('Could not claim it. Check your connection and try again.'),
         );
       }
     } finally {
@@ -84,38 +85,38 @@ class _ClaimFeedbackSheetState extends State<ClaimFeedbackSheet> {
       colors: DetailColors.feedback,
       scrollController: widget.scrollController,
       icon: Icons.link_rounded,
-      tag: 'Claim feedback',
+      tag: tr('Claim feedback'),
       children: [
-        const Text(
-          'Claim feedback',
-          style: TextStyle(
+        Text(
+          tr('Claim feedback'),
+          style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
             color: AppTheme.ink,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Filed feedback before signing in? Enter its reference number and '
-          'access code to add it to your account.',
-          style: TextStyle(color: AppTheme.body, height: 1.5),
+        Text(
+          tr('Filed feedback before signing in? Enter its reference number and '
+              'access code to add it to your account.'),
+          style: const TextStyle(color: AppTheme.body, height: 1.5),
         ),
         const SizedBox(height: 20),
         TextField(
           controller: _ref,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Reference no.',
-            prefixIcon: Icon(Icons.tag_rounded, size: 20),
+          decoration: InputDecoration(
+            labelText: tr('Reference no.'),
+            prefixIcon: const Icon(Icons.tag_rounded, size: 20),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _otp,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Access code (OTP)',
-            prefixIcon: Icon(Icons.key_outlined, size: 20),
+          decoration: InputDecoration(
+            labelText: tr('Access code (OTP)'),
+            prefixIcon: const Icon(Icons.key_outlined, size: 20),
           ),
           onSubmitted: (_) => _claim(),
         ),
@@ -130,7 +131,7 @@ class _ClaimFeedbackSheetState extends State<ClaimFeedbackSheet> {
           icon: _loading
               ? const DotsSpinner(color: Colors.white)
               : const Icon(Icons.link_rounded, size: 18),
-          label: Text(_loading ? 'Claiming...' : 'Claim feedback'),
+          label: Text(_loading ? tr('Claiming...') : tr('Claim feedback')),
         ),
       ],
     );

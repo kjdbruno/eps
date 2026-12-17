@@ -8,6 +8,7 @@ import '../../state/language_controller.dart';
 import 'app_snack.dart';
 import 'auth_scaffold.dart';
 import 'eps_loader.dart';
+import '../../l10n/lang.dart';
 
 /// "or" between two ways of signing in, on the blue sign-in pages.
 class OrDivider extends StatelessWidget {
@@ -76,7 +77,7 @@ class _GoogleButtonState extends State<GoogleButton> {
       if (mounted) {
         showSnack(
           context,
-          'Could not sign in with Google. Please try again.',
+          tr('Could not sign in with Google. Please try again.'),
           error: true,
         );
       }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../l10n/lang.dart';
 
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
@@ -15,7 +16,7 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
-        status.toUpperCase(),
+        tr(status).toUpperCase(),
         style: TextStyle(
           color: AppTheme.statusColor(status),
           fontSize: 11,
