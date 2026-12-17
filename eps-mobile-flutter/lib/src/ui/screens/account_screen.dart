@@ -12,6 +12,7 @@ import '../widgets/detail_scaffold.dart';
 import '../widgets/eps_ui.dart';
 import 'file_complaint_screen.dart';
 import '../../l10n/lang.dart';
+import '../widgets/language_switch.dart';
 
 /// Opens the profile as a slide-up sheet, like every other module.
 Future<void> showProfileSheet(BuildContext context) => showEpsSheet<void>(
@@ -272,6 +273,19 @@ class _ProfileSheetState extends State<ProfileSheet> {
                         ],
                       ),
 
+                      // ---- language ----
+                      _Group(tr('Language')),
+                      _Panel(
+                        children: [
+                          _Row(
+                            Icons.translate_rounded,
+                            tr('App language'),
+                            currentLanguageName(),
+                            onTap: () => showLanguageSheet(context),
+                          ),
+                        ],
+                      ),
+
                       // ---- help ----
                       _Group(tr('Help')),
                       _Panel(
@@ -510,15 +524,18 @@ class _Panel extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.icon, this.title, this.subtitle);
+  const _Row(this.icon, this.title, this.subtitle, {this.onTap});
 
   final IconData icon;
   final String title;
   final String subtitle;
 
+  /// Makes the row a button, with a chevron at the end.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
@@ -544,8 +561,16 @@ class _Row extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            const Icon(Icons.chevron_right_rounded, color: AppTheme.mute),
         ],
       ),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: row,
     );
   }
 }

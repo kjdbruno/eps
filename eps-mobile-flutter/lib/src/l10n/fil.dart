@@ -2,6 +2,13 @@
 // Where the citizen web portal already says the same thing, its wording is reused (eps-www-quasar-external/src/i18n/fil.js).
 // A label missing here stays in English.
 const filipino = <String, String>{
+  'Continue': 'Magpatuloy',
+  'Select your preferred language to use ePS easily.':
+      'Piliin ang wikang gusto mo para madaling magamit ang ePS.',
+  'Choose your language': 'Piliin ang iyong wika',
+  'App language': 'Wika ng app',
+  'Language': 'Wika',
+  'Change language': 'Palitan ang wika',
   'A new code has been sent.': 'Naipadala na ang bagong code.',
   'Account created. Check your email for the code.':
       'Nagawa na ang account. Tingnan ang iyong email para sa code.',

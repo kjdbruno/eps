@@ -1,48 +1,56 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/lang.dart';
+import '../../theme/app_theme.dart';
 
-/// The English / Filipino switch, the app's copy of the citizen web portal's LanguageSwitch: a pill with a
-/// translate icon and EN | FIL, the chosen one filled. Made for a dark background (the welcome page).
-class LanguageSwitch extends StatelessWidget {
-  const LanguageSwitch({super.key});
+/// The languages the app speaks, each named in English and in itself, with its flag.
+const _choices = [
+  (code: 'en', flag: '🇺🇸', name: 'English', own: 'Ingles'),
+  (code: 'fil', flag: '🇵🇭', name: 'Filipino', own: 'Filipino'),
+];
 
-  static const _labels = {'en': ('EN', 'English'), 'fil': ('FIL', 'Filipino')};
+String _nameOf(String code) => _choices
+    .firstWhere((c) => c.code == code, orElse: () => _choices.first)
+    .name;
+
+/// The welcome page's small language link: gold, underlined, under the Sign in button. Opens [showLanguageSheet].
+class LanguageLink extends StatelessWidget {
+  const LanguageLink({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final lang = Lang.instance;
-    return ListenableBuilder(
-      listenable: lang,
-      builder: (context, _) => Semantics(
-        container: true,
-        label: 'Language',
-        child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(99),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-            color: Colors.white.withValues(alpha: 0.06),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 8, right: 6),
-                child: Icon(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Semantics(
+        button: true,
+        label: tr('Change language'),
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => showLanguageSheet(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
                   Icons.translate_rounded,
-                  size: 16,
-                  color: Colors.white.withValues(alpha: 0.7),
+                  size: 15,
+                  color: AppTheme.secondary,
                 ),
-              ),
-              for (final code in Lang.codes)
-                _Option(
-                  short: _labels[code]!.$1,
-                  name: _labels[code]!.$2,
-                  on: lang.code == code,
-                  onTap: () => lang.set(code),
+                const SizedBox(width: 6),
+                Text(
+                  '${tr('Language')}: ${_nameOf(Lang.instance.code)}',
+                  style: const TextStyle(
+                    color: AppTheme.secondary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppTheme.secondary,
+                  ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -50,16 +58,115 @@ class LanguageSwitch extends StatelessWidget {
   }
 }
 
-class _Option extends StatelessWidget {
-  const _Option({
-    required this.short,
-    required this.name,
+/// "Choose your language": a sheet that slides up with one card per language and a Continue button.
+/// The choice applies (and is remembered) on Continue; closing the sheet keeps the current language.
+Future<void> showLanguageSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (_) => const _LanguageSheet(),
+  );
+}
+
+class _LanguageSheet extends StatefulWidget {
+  const _LanguageSheet();
+
+  @override
+  State<_LanguageSheet> createState() => _LanguageSheetState();
+}
+
+class _LanguageSheetState extends State<_LanguageSheet> {
+  late String _picked = Lang.instance.code;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFD9DEE8),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            tr('Choose your language'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppTheme.ink,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr('Select your preferred language to use ePS easily.'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.mute, height: 1.45),
+          ),
+          const SizedBox(height: 22),
+          for (final c in _choices) ...[
+            _Choice(
+              flag: c.flag,
+              label: c.name == c.own ? c.name : '${c.name} / ${c.own}',
+              on: _picked == c.code,
+              onTap: () => setState(() => _picked = c.code),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 14),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(54),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              Lang.instance.set(_picked);
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(tr('Continue')),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_rounded, size: 20),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.flag,
+    required this.label,
     required this.on,
     required this.onTap,
   });
 
-  final String short;
-  final String name;
+  final String flag;
+  final String label;
   final bool on;
   final VoidCallback onTap;
 
@@ -68,31 +175,58 @@ class _Option extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      label: name,
+      label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          constraints: const BoxConstraints(minWidth: 52, minHeight: 36),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
-            color: on ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text(
-            short,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
-              color: on ? const Color(0xFF14264F) : Colors.white,
+            color: on ? AppTheme.primary.withValues(alpha: 0.06) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: on ? AppTheme.primary : const Color(0xFFE3E7EF),
+              width: on ? 1.6 : 1,
             ),
+          ),
+          child: Row(
+            children: [
+              Text(flag, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppTheme.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              on
+                  ? const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppTheme.primary,
+                      size: 24,
+                    )
+                  : Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: const Color(0xFFC5CCD9), width: 1.6),
+                      ),
+                    ),
+            ],
           ),
         ),
       ),
     );
   }
 }
+
+/// The current language's name ("English", "Filipino"), for the My Account row.
+String currentLanguageName() => _nameOf(Lang.instance.code);

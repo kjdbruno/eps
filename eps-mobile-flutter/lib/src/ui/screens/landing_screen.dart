@@ -6,7 +6,7 @@ import '../widgets/language_switch.dart';
 import '../../l10n/lang.dart';
 
 /// The guest index page: one dark, full-screen page — a stack of "cards" showing what the app
-/// does, a big promise, a golden Sign in button and the English / Filipino switch underneath.
+/// does, a big promise, a golden Sign in button and a small language link underneath.
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
 
@@ -105,10 +105,10 @@ class LandingScreen extends StatelessWidget {
                           onPressed: () => showAuthSheet(context),
                           child: Text(tr('Sign in')),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
 
-                        // ---- the language ----
-                        const LanguageSwitch(),
+                        // ---- the language: a small gold link that opens the slide-up picker ----
+                        const LanguageLink(),
                       ],
                     ),
                   ),
