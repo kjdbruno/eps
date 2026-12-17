@@ -8,8 +8,8 @@ import '../ui/screens/discussion_list_screen.dart';
 import '../ui/screens/discussion_thread_screen.dart';
 import '../ui/screens/file_complaint_screen.dart';
 import '../ui/screens/home_screen.dart';
-import '../ui/screens/landing_screen.dart';
 import '../ui/screens/my_complaints_screen.dart';
+import '../ui/screens/onboarding_screen.dart';
 import '../ui/screens/poll_list_screen.dart';
 import '../ui/screens/poll_vote_screen.dart';
 import '../ui/screens/splash_screen.dart';
@@ -29,7 +29,7 @@ class AppRouter {
     redirect: _redirect,
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/', builder: (_, __) => const LandingScreen()),
+      GoRoute(path: '/', builder: (_, __) => const OnboardingScreen()),
       // The first login of an account that still has the temporary password it was emailed
       GoRoute(
         path: '/change-password',
@@ -119,7 +119,8 @@ class AppRouter {
 
     // Until they choose their own password the API refuses everything else, so nothing else is shown.
     final mustChange = authed && _auth.user!.mustChangePassword;
-    if (mustChange) return loc == '/change-password' ? null : '/change-password';
+    if (mustChange)
+      return loc == '/change-password' ? null : '/change-password';
     if (loc == '/change-password') return authed ? '/home' : '/';
 
     const authEntryPoints = {'/'};

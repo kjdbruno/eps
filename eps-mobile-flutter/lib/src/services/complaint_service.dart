@@ -10,6 +10,28 @@ class ComplaintService {
   ComplaintService(this._api);
   final ApiClient _api;
 
+  /// A few current feedback items from other people (anonymised: no names, no places), for the
+  /// welcome page — `GET /complaint/public/feed`, open to guests.
+  Future<List<({String content, String status, List<String> offices})>>
+      publicFeed({int limit = 6}) async {
+    final res = await _api.get<Map<String, dynamic>>(
+      '/complaint/public/feed',
+      query: {'limit': limit},
+    );
+    return asMapList(res.data?['data'])
+        .map(
+          (m) => (
+            content: asString(m['content']),
+            status: asString(m['status']),
+            offices: (m['offices'] is List)
+                ? (m['offices'] as List).map((e) => e.toString()).toList()
+                : <String>[],
+          ),
+        )
+        .where((i) => i.content.isNotEmpty)
+        .toList();
+  }
+
   Future<List<MultipartFile>> _files(List<XFile> photos) async {
     final out = <MultipartFile>[];
     for (final p in photos) {

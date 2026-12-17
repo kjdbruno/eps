@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../api/api_exception.dart';
 import '../../state/auth_controller.dart';
+import '../../state/language_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_loader.dart';
@@ -16,6 +17,8 @@ class LoginScreen extends StatefulWidget {
     required this.scrollController,
     required this.onGo,
     required this.onDone,
+    this.asPage = false,
+    this.onBack,
   });
 
   final ScrollController scrollController;
@@ -25,6 +28,10 @@ class LoginScreen extends StatefulWidget {
 
   /// Signed in: close the sheet and go on to the app.
   final VoidCallback onDone;
+
+  /// The welcome flow's last page: a full page instead of the slide-up sheet.
+  final bool asPage;
+  final VoidCallback? onBack;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -78,8 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not sign in. Check your connection and try again.',
+          () => _error = context.read<LanguageController>().t('login_failed'),
         );
       }
     } finally {
@@ -89,18 +95,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.watch<LanguageController>();
     return AuthScaffold(
       scrollController: widget.scrollController,
       brand: true,
-      title: 'Welcome back',
-      subtitle:
-          'Sign in to see your feedback, join discussions\nand answer surveys.',
+      asPage: widget.asPage,
+      onBack: widget.onBack,
+      title: l.t('login_title'),
+      subtitle: l.t('login_sub'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PillField(
             controller: _email,
-            hint: 'Email',
+            hint: l.t('email'),
             icon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
@@ -108,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 12),
           PillField(
             controller: _password,
-            hint: 'Password',
+            hint: l.t('password'),
             icon: Icons.lock_outline_rounded,
             obscure: _obscure,
             autofillHints: const [AutofillHints.password],
@@ -148,9 +156,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               _remember ? AppTheme.secondary : Colors.white70,
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Remember me',
-                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        Text(
+                          l.t('remember'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
@@ -162,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   AuthStep.forgot,
                   email: _email.text.trim(),
                 ),
-                child: const Text('Forgot password?'),
+                child: Text(l.t('forgot')),
               ),
             ],
           ),
@@ -175,13 +186,13 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: _loading ? null : _submit,
             child: _loading
                 ? const DotsSpinner(color: Color(0xFF1D1D1D))
-                : const Text('Sign in'),
+                : Text(l.t('sign_in')),
           ),
           const SizedBox(height: 10),
           Center(
             child: TextButton(
               onPressed: () => widget.onGo(AuthStep.register),
-              child: const Text('Create an account'),
+              child: Text(l.t('create')),
             ),
           ),
         ],

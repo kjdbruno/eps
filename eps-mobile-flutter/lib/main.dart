@@ -16,6 +16,7 @@ import 'src/services/poll_service.dart';
 import 'src/services/push_service.dart';
 import 'src/state/auth_controller.dart';
 import 'src/state/guest_identity.dart';
+import 'src/state/language_controller.dart';
 import 'src/app.dart';
 
 Future<void> main() async {
@@ -37,6 +38,7 @@ Future<void> main() async {
 
   final api = ApiClient();
   final guest = await GuestIdentity.load();
+  final language = await LanguageController.load();
   if (Firebase.apps.isNotEmpty) {
     push = PushService(api);
     unawaited(push.initialize());
@@ -64,6 +66,7 @@ Future<void> main() async {
         Provider<PollService>(create: (_) => PollService(api)),
         Provider<NotificationService>(create: (_) => NotificationService(api)),
         ChangeNotifierProvider<AuthController>.value(value: auth),
+        ChangeNotifierProvider<LanguageController>.value(value: language),
       ],
       child: const EpsApp(),
     ),

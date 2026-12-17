@@ -23,6 +23,8 @@ class AuthScaffold extends StatelessWidget {
     this.subtitle,
     this.icon = Icons.person_outline,
     this.brand = false,
+    this.asPage = false,
+    this.onBack,
   });
 
   final String title;
@@ -33,6 +35,11 @@ class AuthScaffold extends StatelessWidget {
   final bool brand;
   final Widget child;
   final ScrollController scrollController;
+
+  /// Shown as a full page (the welcome flow's last page) instead of a slide-up sheet: no grab
+  /// handle, no rounded top, and a back arrow when [onBack] is given.
+  final bool asPage;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -95,13 +102,14 @@ class AuthScaffold extends StatelessWidget {
     );
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Color(0xFF2A5AAE), AppTheme.primary, AppTheme.deep],
         ),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius:
+            asPage ? null : BorderRadius.vertical(top: Radius.circular(30)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -134,7 +142,12 @@ class AuthScaffold extends StatelessWidget {
             controller: scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(28, 34, 28, 28),
+            padding: EdgeInsets.fromLTRB(
+              28,
+              asPage ? MediaQuery.of(context).padding.top + 40 : 34,
+              28,
+              28,
+            ),
             children: [
               Center(
                 child: brand
@@ -182,34 +195,46 @@ class AuthScaffold extends StatelessWidget {
               Theme(data: onDark, child: child),
             ],
           ),
+          if (asPage && onBack != null)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 4,
+              left: 6,
+              child: IconButton(
+                color: Colors.white,
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: onBack,
+              ),
+            ),
           // the grab handle and the close button float over the top of the content
-          Positioned(
-            top: 10,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(4),
+          if (!asPage)
+            Positioned(
+              top: 10,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            top: 4,
-            right: 6,
-            child: IconButton(
-              color: Colors.white,
-              tooltip: 'Close',
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Navigator.of(context).pop(),
+          if (!asPage)
+            Positioned(
+              top: 4,
+              right: 6,
+              child: IconButton(
+                color: Colors.white,
+                tooltip: 'Close',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
             ),
-          ),
         ],
       ),
     );
