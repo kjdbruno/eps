@@ -1,121 +1,114 @@
 <template>
-    <q-dialog persistent :model-value="modelValue" class="dialog dialog--wide" @update:model-value="v => emit('update:modelValue', v)" @before-show="onShow">
-        <q-card>
-            <q-card-section class="row items-center no-wrap">
-                <div>
-                    <div class="text-caption">maintenance</div>
-                    <div class="text-h5 text-uppercase">{{ title }}</div>
-                    <div class="rc-hero-badges">
-                        <span class="rc-hero-pill" :class="{ 'rc-hero-pill--on': step === 'choose' }">choose</span>
-                        <span v-if="step !== 'choose'" class="rc-hero-pill rc-hero-pill--on">{{ step === 'backup' ? 'download a backup' : 'restore from a backup' }}</span>
+    <PreferenceDialog
+        :model-value="modelValue" eyebrow="maintenance" :title="title" :pills="pills" :pages="pages" :page="page" :info="infoFor[page]"
+        :checks="checks" :problems="problems" :is-edit="false" :lock-hint="!stepDone(page) && page !== 'review'"
+        :submit-label="kind === 'restore' ? 'restore now' : 'download backup'" :submit-disabled="submitDisabled" :submit-hint="submitHint"
+        :loading="false" :locked="locked"
+        @update:model-value="v => emit('update:modelValue', v)" @before-show="onShow" @go="wizard.go" @step="wizard.stepBy" @submit="submit"
+    >
+        <!-- ======================= ACTION ======================= -->
+        <div v-show="page === 'action'">
+            <div class="rc-block">
+                <div class="rc-block-title">what do you want to do?</div>
+                <div class="choice-grid choice-grid--one">
+                    <div class="choice-tile" :class="{ 'is-on': kind === 'backup' }" @click="choose('backup')">
+                        <q-icon name="bi-download" />
+                        <span><b>Backup</b><br><small class="md-small">Download one zip file with every record and every photo in the system.</small></span>
+                    </div>
+                    <div class="choice-tile" :class="{ 'is-on': kind === 'restore', disabled: !canRestore }" @click="canRestore && choose('restore')">
+                        <q-icon name="bi-arrow-counterclockwise" />
+                        <span><b>Restore</b><br><small class="md-small">{{ canRestore ? 'Put a backup file back. All the records in the system are replaced with the ones in the file.' : 'Only a super admin can restore a backup.' }}</small></span>
                     </div>
                 </div>
-                <q-space />
-                <q-btn v-if="!locked" unelevated round flat icon="bi-x-circle" v-close-popup />
-            </q-card-section>
+            </div>
+        </div>
 
-            <q-card-section class="col scroll md-body">
-                <!-- ---------------------------------------------------------------- 1: choose -->
-                <div v-if="step === 'choose'" class="md-choose">
-                    <div class="md-lead">What do you want to do?</div>
-                    <div class="md-tiles">
-                        <button type="button" class="md-tile" @click="step = 'backup'">
-                            <span class="md-tile-ico"><q-icon name="bi-download" size="26px" /></span>
-                            <span class="md-tile-title">Backup</span>
-                            <span class="md-tile-text">Download one zip file with every record and every photo in the system. It is made while people keep working.</span>
-                            <span class="md-tile-tag">super admin and admin</span>
-                        </button>
-                        <button type="button" class="md-tile md-tile--warn" :disabled="!canRestore" @click="step = 'restore'">
-                            <span class="md-tile-ico"><q-icon name="bi-arrow-counterclockwise" size="26px" /></span>
-                            <span class="md-tile-title">Restore</span>
-                            <span class="md-tile-text">Put a backup file back. All the records in the system are replaced with the ones in the file.</span>
-                            <span class="md-tile-tag">{{ canRestore ? 'super admin only' : 'only a super admin can restore' }}</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- ---------------------------------------------------------------- 2: backup -->
-                <div v-else-if="step === 'backup'" class="md-narrow">
-                    <div class="rc-block">
-                        <div class="rc-block-title"><q-icon name="bi-download" /> what you get</div>
-                        <div class="md-text">
-                            One zip file with <b>every record</b> in the system (feedback, accounts, discussions, surveys, settings, history)
-                            and <b>every photo and document</b> that was uploaded. <span v-if="status && status.files">Right now that is about
-                            {{ number(status.database.approxRows) }} records and {{ number(status.files.photos + status.files.avatars) }} files ({{ size(status.files.photoBytes + status.files.avatarBytes) }}).</span>
+        <!-- ======================= DETAILS ======================= -->
+        <div v-show="page === 'details'">
+            <!-- backup -->
+            <template v-if="kind === 'backup'">
+                <div class="rc-block">
+                    <div class="rc-block-title">what you get</div>
+                    <div class="rc-facts">
+                        <div v-for="row in holds" :key="row.label" class="rc-fact">
+                            <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
+                            <span class="rc-fact-text"><span class="rc-fact-label">{{ row.label }}</span><span class="rc-fact-value">{{ row.value }}</span></span>
                         </div>
                     </div>
-                    <div class="cc-note"><q-icon name="bi-shield-lock" size="16px" /><span>The file holds personal data of citizens and staff. Keep it on an encrypted drive or in a place only administrators can reach, and keep a copy away from this server. Never email it or share it.</span></div>
-                    <div v-if="started" class="cc-note"><q-icon name="bi-hourglass-split" size="16px" /><span>Making the backup. The download starts as soon as it is ready: the browser shows its progress. You can close this window.</span></div>
+                    <div class="cc-note"><q-icon name="bi-info-circle" size="16px" /><span>It is made while people keep working, and the records in it agree with each other.</span></div>
                 </div>
+            </template>
 
-                <!-- ---------------------------------------------------------------- 3: restore -->
-                <div v-else class="md-narrow">
-                    <!-- choose the file -->
-                    <template v-if="phase === 'idle'">
-                        <div class="rc-block">
-                            <div class="rc-block-title"><q-icon name="bi-exclamation-triangle" /> read this first</div>
-                            <div class="md-text">
-                                A restore <b>replaces all the records in the system</b> with the ones in the file: anything entered after the backup was made is gone.
-                                A copy of the data as it is now is saved on the server first. Photos in the file are put back; photos that are not in it stay.
-                            </div>
-                        </div>
-                        <q-file v-model="file" outlined dense accept=".zip" label="Choose the backup (.zip)" @update:model-value="upload">
-                            <template #prepend><q-icon name="bi-file-earmark-zip" size="18px" /></template>
-                        </q-file>
-                    </template>
-
-                    <!-- sending and checking -->
-                    <div v-else-if="phase === 'uploading'" class="rc-block">
-                        <div class="rc-block-title"><q-icon name="bi-cloud-arrow-up" /> sending and checking {{ file && file.name }}</div>
+            <!-- restore -->
+            <template v-else-if="kind === 'restore'">
+                <div class="rc-block">
+                    <div class="rc-block-title">the backup file</div>
+                    <q-file v-if="phase === 'idle'" v-model="file" outlined dense accept=".zip" label="Choose the backup (.zip)" @update:model-value="upload">
+                        <template #prepend><q-icon name="bi-file-earmark-zip" size="18px" /></template>
+                    </q-file>
+                    <div v-else-if="phase === 'uploading'">
+                        <div class="md-text q-mb-sm">Sending and checking {{ file && file.name }}</div>
                         <q-linear-progress :value="uploadPct" rounded size="10px" color="primary" />
                         <div class="md-hint q-mt-xs">{{ Math.round(uploadPct * 100) }}%</div>
                     </div>
-
-                    <!-- what is in it, and the confirmation -->
-                    <template v-else-if="phase === 'ready'">
-                        <div class="rc-block">
-                            <div class="rc-block-title"><q-icon name="bi-file-earmark-zip" /> what is in the file</div>
-                            <div class="rc-kv">
-                                <span>Made on</span><span>{{ when(found.createdAt) }}</span>
-                                <span>Records</span><span>{{ number(found.rows) }} in {{ found.tables }} tables</span>
-                                <span>Photos and files</span><span>{{ found.includesFiles ? number(found.photos + found.avatars) + ' (' + size(found.fileBytes) + ')' : 'none in this backup' }}</span>
+                    <template v-else>
+                        <div class="rc-facts">
+                            <div v-for="row in foundFacts" :key="row.label" class="rc-fact">
+                                <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
+                                <span class="rc-fact-text"><span class="rc-fact-label">{{ row.label }}</span><span class="rc-fact-value">{{ row.value }}</span></span>
                             </div>
                         </div>
                         <div v-for="w in warnings" :key="w" class="cc-note"><q-icon name="bi-info-circle" size="16px" /><span>{{ w }}</span></div>
-                        <div class="cc-note"><q-icon name="bi-people" size="16px" /><span>Everyone is held out while it runs (about a minute) and has to sign in again afterwards.</span></div>
-                        <div class="md-text q-mt-md">Type <b>RESTORE</b> to confirm.</div>
-                        <q-input v-model="confirmText" outlined dense placeholder="RESTORE" autocomplete="off" @keyup.enter="startRestore" />
+                        <q-btn v-if="!running" flat no-caps size="sm" color="primary" class="q-mt-sm" label="Choose another file" @click="changeFile" />
                     </template>
+                </div>
+            </template>
+        </div>
 
-                    <!-- running / finished -->
-                    <div v-else class="rc-block">
-                        <div class="rc-block-title"><q-icon :name="progress.phase === 'done' ? 'bi-check-circle' : progress.phase === 'failed' ? 'bi-x-circle' : 'bi-arrow-repeat'" /> {{ progress.message }}</div>
-                        <q-linear-progress
-                            :value="progress.phase === 'done' ? 1 : restoreFraction" rounded size="10px"
-                            :color="progress.phase === 'failed' ? 'negative' : progress.phase === 'done' ? 'positive' : 'primary'"
-                        />
-                        <div class="md-hint q-mt-xs" v-if="progress.running">
-                            {{ number(progress.rowsDone) }} of {{ number(progress.rowsTotal) }} records
-                            <span v-if="progress.filesTotal">&middot; {{ number(progress.filesDone) }} of {{ number(progress.filesTotal) }} files</span>
+        <!-- ======================= REVIEW ======================= -->
+        <div v-show="page === 'review'">
+            <!-- before it starts -->
+            <template v-if="!running && progress.phase !== 'done' && progress.phase !== 'failed'">
+                <div class="rc-block">
+                    <div class="rc-block-title">about to {{ kind === 'restore' ? 'be restored' : 'be downloaded' }}</div>
+                    <div class="rc-facts">
+                        <div v-for="row in reviewFacts" :key="row.label" class="rc-fact">
+                            <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
+                            <span class="rc-fact-text"><span class="rc-fact-label">{{ row.label }}</span><span class="rc-fact-value">{{ row.value }}</span></span>
+                            <q-space />
+                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="wizard.go(row.page)" />
                         </div>
-                        <div class="md-hint md-bad q-mt-xs" v-if="progress.error">{{ progress.error }}</div>
-                        <div class="md-hint q-mt-xs" v-if="progress.safetyCopy">The data as it was before is kept on the server as {{ progress.safetyCopy }}.</div>
                     </div>
                 </div>
-            </q-card-section>
-
-            <q-card-actions>
-                <q-btn v-if="step !== 'choose' && !locked && phase !== 'done'" flat no-caps color="grey-8" icon="bi-arrow-left" label="Back" @click="back" />
-                <q-space />
-                <q-btn v-if="step === 'backup'" unelevated no-caps color="primary" icon="bi-download" label="Download backup" :loading="downloading" @click="download" />
-                <template v-else-if="step === 'restore'">
-                    <q-btn v-if="phase === 'ready'" unelevated no-caps color="negative" icon="bi-arrow-counterclockwise" label="Restore now" :disable="confirmText.trim() !== 'RESTORE'" @click="startRestore" />
-                    <q-btn v-else-if="phase === 'running' && progress.phase === 'done'" unelevated no-caps color="primary" label="Sign in again" @click="signInAgain" />
-                    <q-btn v-else-if="phase === 'running' && progress.phase === 'failed'" unelevated no-caps color="primary" label="Close" @click="close" />
+                <div v-if="kind === 'backup'" class="cc-note"><q-icon name="bi-shield-lock" size="16px" /><span>The file holds personal data of citizens and staff. Keep it on an encrypted drive, keep a copy away from this server, and never email it or share it.</span></div>
+                <div v-if="kind === 'backup' && started" class="cc-note"><q-icon name="bi-hourglass-split" size="16px" /><span>Making the backup. The download starts as soon as it is ready: the browser shows its progress. You can close this window.</span></div>
+                <template v-if="kind === 'restore'">
+                    <div class="cc-note"><q-icon name="bi-exclamation-triangle" size="16px" /><span>This replaces all the records in the system with the ones in the file: anything entered after the backup was made is gone. A copy of the data as it is now is saved on the server first. Everyone is held out for about a minute and has to sign in again.</span></div>
+                    <div class="rc-block q-mt-md">
+                        <div class="rc-block-title">type RESTORE to confirm</div>
+                        <q-input v-model="confirmText" outlined dense placeholder="RESTORE" autocomplete="off" />
+                    </div>
                 </template>
-            </q-card-actions>
-        </q-card>
-    </q-dialog>
+            </template>
+
+            <!-- running / finished -->
+            <div v-else class="rc-block">
+                <div class="rc-block-title">{{ progress.message }}</div>
+                <q-linear-progress
+                    :value="progress.phase === 'done' ? 1 : restoreFraction" rounded size="10px"
+                    :color="progress.phase === 'failed' ? 'negative' : progress.phase === 'done' ? 'positive' : 'primary'"
+                />
+                <div class="md-hint q-mt-xs" v-if="progress.running">
+                    {{ number(progress.rowsDone) }} of {{ number(progress.rowsTotal) }} records
+                    <span v-if="progress.filesTotal">&middot; {{ number(progress.filesDone) }} of {{ number(progress.filesTotal) }} files</span>
+                </div>
+                <div class="md-hint md-bad q-mt-xs" v-if="progress.error">{{ progress.error }}</div>
+                <div class="md-hint q-mt-xs" v-if="progress.safetyCopy">The data as it was before is kept on the server as {{ progress.safetyCopy }}.</div>
+                <q-btn v-if="progress.phase === 'done'" unelevated no-caps color="primary" class="q-mt-md" label="Sign in again" @click="signInAgain" />
+                <q-btn v-else-if="progress.phase === 'failed'" unelevated no-caps color="primary" class="q-mt-md" label="Close" @click="close" />
+            </div>
+        </div>
+    </PreferenceDialog>
 </template>
 
 <script setup>
@@ -124,10 +117,13 @@ import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import { useAuthStore } from 'src/stores/auth-store';
+import { usePrefWizard } from 'src/composables/usePrefWizard';
+import PreferenceDialog from 'src/components/PreferenceDialog.vue';
 
-// The window opened by Add on the Maintenance page: choose Backup or Restore, then do it. Backup is one button (the browser
-// downloads the zip by itself); Restore sends the file, shows what is in it, asks for RESTORE to be typed, and follows the
-// progress. It cannot be closed while a file is being sent or a restore is running.
+// The window opened by Add on the Maintenance page, in the same shape as the other dialogs: the pages on the left (action,
+// details, review), the page in the middle, and on the right what is still missing and the button that does it.
+// Backup is a download the browser does by itself. Restore sends the file, shows what is in it, asks for RESTORE to be typed
+// and follows the progress; the window cannot be closed while a file is sent or a restore runs.
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
     status: { type: Object, default: null },
@@ -138,10 +134,11 @@ const $q = useQuasar();
 const router = useRouter();
 const authStore = useAuthStore();
 
-const step = ref('choose');        // choose | backup | restore
-const downloading = ref(false);
+const kind = ref('');              // '' | backup | restore
 const started = ref(false);
-const phase = ref('idle');         // idle | uploading | ready | running
+const downloading = ref(false);
+const phase = ref('idle');         // idle | uploading | ready   (the restore file)
+const running = ref(false);
 const file = ref(null);
 const uploadPct = ref(0);
 const uploadId = ref(null);
@@ -152,8 +149,10 @@ const progress = ref({});
 let poll = null;
 
 const canRestore = computed(() => !!(props.status && props.status.canRestore));
-const locked = computed(() => phase.value === 'uploading' || (phase.value === 'running' && progress.value.running !== false));
-const title = computed(() => (step.value === 'backup' ? 'new backup' : step.value === 'restore' ? 'restore a backup' : 'backup or restore'));
+const locked = computed(() => phase.value === 'uploading' || running.value);
+const title = computed(() => (kind.value === 'backup' ? 'new backup' : kind.value === 'restore' ? 'restore a backup' : 'backup or restore'));
+const pills = computed(() => [{ label: kind.value || 'new', on: true }]);
+
 const restoreFraction = computed(() => {
     const p = progress.value;
     if (p.phase === 'files' && p.filesTotal) return 0.5 + 0.5 * (p.filesDone / p.filesTotal);
@@ -171,28 +170,95 @@ const size = (b) => {
 const when = (d) => (d ? new Date(d).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 const fail = (error, fallback) => $q.notify({ type: 'negative', message: error?.response?.data?.message || fallback });
 
-const onShow = () => {
-    // opened while a restore is already running (started by someone else, or before a reload): follow it
-    if (props.status && props.status.restore && props.status.restore.running) { step.value = 'restore'; follow(); return; }
-    reset();
+// ---- the pages: action, then the details of what was chosen, then the review
+const confirmed = computed(() => confirmText.value.trim() === 'RESTORE');
+const stepDone = (key) => {
+    if (key === 'action') return kind.value === 'backup' || kind.value === 'restore';
+    if (key === 'details') return kind.value === 'backup' || (kind.value === 'restore' && phase.value === 'ready');
+    return true;
 };
+const wizard = usePrefWizard({ order: () => ['action', 'details', 'review'], stepDone, isEdit: ref(false), onBlocked: () => {} });
+const page = wizard.page;
+const PAGE_INFO = computed(() => ({
+    action: { icon: 'bi-hdd-stack', bg: '#E5EEFC', fg: '#204888', title: 'What to do', hint: 'Make a backup, or put one back.' },
+    details: kind.value === 'restore'
+        ? { icon: 'bi-file-earmark-zip', bg: '#FFF4DB', fg: '#8A5B00', title: 'The backup file', hint: 'Choose the file the system gave you. It is checked before anything changes.' }
+        : { icon: 'bi-download', bg: '#E5EEFC', fg: '#204888', title: 'The backup', hint: 'What goes into the file.' },
+    review: { icon: 'bi-clipboard-check', bg: '#EDE7F6', fg: '#5E35B1', title: kind.value === 'restore' ? 'Confirm the restore' : 'Download it', hint: kind.value === 'restore' ? 'Check it, type RESTORE, then restore.' : 'Check it, then download.' },
+}));
+// PreferenceDialog reads info as an object
+const infoFor = computed(() => PAGE_INFO.value);
+const pages = computed(() => ['action', 'details', 'review'].map(key => ({
+    key, open: wizard.isOpen(key) && !locked.value,
+    icon: { action: 'bi-hdd-stack', details: kind.value === 'restore' ? 'bi-file-earmark-zip' : 'bi-download', review: 'bi-clipboard-check' }[key],
+    label: key,
+    state: key === 'action' || key === 'details' ? (stepDone(key) ? 'ok' : '') : '',
+})));
+const checks = computed(() => [
+    { key: 'action', page: 'action', required: true, ok: stepDone('action'), title: 'What to do', detail: kind.value ? (kind.value === 'backup' ? 'Make a backup' : 'Restore a backup') : 'Backup or restore.' },
+    ...(kind.value === 'restore' ? [
+        { key: 'file', page: 'details', required: true, ok: phase.value === 'ready', title: 'The backup file', detail: phase.value === 'ready' ? `Made ${when(found.value?.createdAt)}` : 'Choose the .zip file.' },
+        { key: 'confirm', page: 'review', required: true, ok: confirmed.value, title: 'Confirmation', detail: confirmed.value ? 'RESTORE typed' : 'Type RESTORE on the last page.' },
+    ] : []),
+]);
+const problems = computed(() => []);
 
+const holds = computed(() => {
+    const f = props.status?.files;
+    const records = props.status?.database?.approxRows;
+    if (!f) return [];
+    return [
+        { label: 'Records', value: `about ${number(records)}, from every table`, icon: 'bi-database', tone: 'blue' },
+        { label: 'Evidence photos and documents', value: `${number(f.photos)} (${size(f.photoBytes)})`, icon: 'bi-images', tone: 'green' },
+        { label: 'Staff profile pictures', value: `${number(f.avatars)} (${size(f.avatarBytes)})`, icon: 'bi-person-circle', tone: 'amber' },
+    ];
+});
+const foundFacts = computed(() => (found.value ? [
+    { label: 'Made on', value: when(found.value.createdAt), icon: 'bi-calendar-event', tone: 'blue' },
+    { label: 'Records', value: `${number(found.value.rows)} in ${found.value.tables} tables`, icon: 'bi-database', tone: 'green' },
+    { label: 'Photos and files', value: found.value.includesFiles ? `${number(found.value.photos + found.value.avatars)} (${size(found.value.fileBytes)})` : 'none in this backup', icon: 'bi-images', tone: 'amber' },
+] : []));
+const reviewFacts = computed(() => (kind.value === 'restore'
+    ? [{ label: 'The file', value: file.value?.name || 'the backup', icon: 'bi-file-earmark-zip', tone: 'amber', page: 'details' }, ...foundFacts.value.map(r => ({ ...r, page: 'details' }))]
+    : [{ label: 'What to do', value: 'Download a backup', icon: 'bi-download', tone: 'blue', page: 'action' }, ...holds.value.map(r => ({ ...r, page: 'details' }))]));
+
+const submitDisabled = computed(() => page.value !== 'review' || running.value || downloading.value || started.value
+    || (kind.value === 'restore' && !confirmed.value) || progress.value.phase === 'done' || progress.value.phase === 'failed');
+const submitHint = computed(() => (page.value !== 'review' ? 'Go through the pages first: it is done from the review.' : kind.value === 'restore' ? 'Type RESTORE to confirm.' : ''));
+
+// ---- opening and closing
 const reset = () => {
     clearInterval(poll);
-    step.value = 'choose'; phase.value = 'idle'; file.value = null; uploadId.value = null; found.value = null;
-    warnings.value = []; confirmText.value = ''; started.value = false; downloading.value = false; progress.value = {};
+    kind.value = ''; started.value = false; downloading.value = false; phase.value = 'idle'; running.value = false; file.value = null;
+    uploadId.value = null; found.value = null; warnings.value = []; confirmText.value = ''; progress.value = {};
+    wizard.reset();
 };
-const back = async () => {
-    if (phase.value === 'ready' && uploadId.value) await api.delete(`/maintenance/restore/upload/${uploadId.value}`).catch(() => {});
+const onShow = () => {
+    // opened while a restore is already running (started by someone else, or before a reload): follow it
+    if (props.status && props.status.restore && props.status.restore.running) { reset(); kind.value = 'restore'; follow(); wizard.go('review'); return; }
     reset();
 };
 const close = () => { emit('update:modelValue', false); emit('changed'); };
 
-// ---------------------------------------------------------------- backup
+const choose = async (k) => {
+    if (kind.value && kind.value !== k) await discardUpload();
+    kind.value = k;
+    wizard.go('details');
+};
+const discardUpload = async () => {
+    if (uploadId.value) await api.delete(`/maintenance/restore/upload/${uploadId.value}`).catch(() => {});
+    phase.value = 'idle'; file.value = null; uploadId.value = null; found.value = null; warnings.value = []; confirmText.value = '';
+};
+const changeFile = async () => { await discardUpload(); };
+
+// ---- doing it
+const submit = () => (kind.value === 'restore' ? startRestore() : download());
+
 const download = async () => {
     downloading.value = true;
     try {
         const { data } = await api.post('/maintenance/backup/ticket');
+        // the browser downloads it by itself: straight to disk, however big it is
         window.location.href = `${process.env.VUE_APP_BACKEND_URL}${data.url}`;
         started.value = true;
         setTimeout(() => { downloading.value = false; emit('changed'); }, 15000);
@@ -203,7 +269,6 @@ const download = async () => {
     }
 };
 
-// ---------------------------------------------------------------- restore
 const upload = async (f) => {
     if (!f) return;
     phase.value = 'uploading';
@@ -223,7 +288,7 @@ const upload = async (f) => {
 };
 
 const startRestore = async () => {
-    if (confirmText.value.trim() !== 'RESTORE') return;
+    if (!confirmed.value) return;
     try {
         await api.post('/maintenance/restore/start', { uploadId: uploadId.value, confirm: 'RESTORE' });
         follow();
@@ -233,21 +298,22 @@ const startRestore = async () => {
 };
 
 const follow = () => {
-    phase.value = 'running';
+    running.value = true;
     progress.value = { running: true, phase: 'checking', message: 'Starting' };
     clearInterval(poll);
     let misses = 0;
+    const finish = (p) => { clearInterval(poll); running.value = false; progress.value = p; };
     poll = setInterval(async () => {
         try {
             const { data } = await api.get('/maintenance/restore/progress');
             misses = 0;
             progress.value = data;
-            if (!data.running) clearInterval(poll);
+            if (!data.running) finish(data);
         } catch (error) {
             // the account itself may not exist in the restored data: the session ends. The restore did run.
             const code = error?.response?.status;
-            if (code === 401 || code === 403) { clearInterval(poll); progress.value = { running: false, phase: 'done', message: 'The backup is restored. Your session has ended: sign in again.' }; return; }
-            if (++misses > 20) { clearInterval(poll); progress.value = { running: false, phase: 'failed', message: 'Lost contact with the server.', error: 'Close this window and reload the page to see how far it got.' }; }
+            if (code === 401 || code === 403) { finish({ running: false, phase: 'done', message: 'The backup is restored. Your session has ended: sign in again.' }); return; }
+            if (++misses > 20) finish({ running: false, phase: 'failed', message: 'Lost contact with the server.', error: 'Close this window and reload the page to see how far it got.' });
         }
     }, 1500);
 };
@@ -261,23 +327,7 @@ onBeforeUnmount(() => clearInterval(poll));
 </script>
 
 <style scoped>
-.md-body { padding: 24px !important; background: #F6F9FC; }
-.md-narrow { max-width: 680px; margin: 0 auto; }
-.md-lead { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #8493AC; font-weight: 700; margin-bottom: 12px; text-align: center; }
-.md-choose { max-width: 820px; margin: 0 auto; padding-top: 12px; }
-.md-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-.md-tile {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left;
-    padding: 20px 22px; border: 1px solid #D6DEEA; border-radius: 14px; background: #fff; cursor: pointer; font-family: inherit;
-    transition: border-color .15s, box-shadow .15s, transform .15s;
-}
-.md-tile:hover:not(:disabled) { border-color: var(--q-primary); box-shadow: 0 6px 18px rgba(32, 72, 136, .12); transform: translateY(-1px); }
-.md-tile:disabled { opacity: .55; cursor: not-allowed; }
-.md-tile-ico { width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: #E5EEFC; color: #204888; }
-.md-tile--warn .md-tile-ico { background: #FFF4DB; color: #8A5B00; }
-.md-tile-title { font-size: 20px; font-weight: 700; color: #16233A; }
-.md-tile-text { font-size: 13px; line-height: 1.5; color: #4C5C79; }
-.md-tile-tag { margin-top: 4px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #8493AC; }
+.md-small { color: #6B7A99; text-transform: none; letter-spacing: 0; font-size: 12px; }
 .md-text { font-size: 13.5px; line-height: 1.6; color: #16233A; }
 .md-hint { font-size: 12px; color: #8493AC; }
 .md-bad { color: #C10015; }

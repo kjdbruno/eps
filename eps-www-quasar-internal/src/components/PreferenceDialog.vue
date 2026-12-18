@@ -10,7 +10,7 @@
                     </div>
                 </div>
                 <q-space />
-                <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
+                <q-btn v-if="!locked" unelevated round flat icon="bi-x-circle" v-close-popup />
             </q-card-section>
 
             <q-card-section class="col rc-split">
@@ -120,6 +120,8 @@ const props = defineProps({
     submitDisabled: { type: Boolean, default: false },
     submitHint: { type: String, default: '' },
     loading: { type: Boolean, default: false },
+    // something is running that must not be interrupted: the close button is not shown
+    locked: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue', 'before-show', 'go', 'step', 'submit']);
 
