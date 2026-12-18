@@ -1,24 +1,18 @@
 <template>
     <div>
-        <q-dialog persistent :model-value="modelValue" class="dialog dialog--wide" @update:model-value="v => emit('update:modelValue', v)" @before-show="onShow">
+        <q-dialog persistent :model-value="modelValue" class="dialog dialog--wide" @update:model-value="v => emit('update:modelValue', v)" @before-show="onShow" @show="chartsReady = true" @hide="chartsReady = false">
             <q-card>
                 <q-card-section class="row items-center no-wrap">
                     <div>
                         <div class="text-caption">citizen CSM report &middot; office detail</div>
                         <div class="text-h5 text-uppercase">{{ FeedbackStore.details?.alias }}</div>
-                        <div class="rc-hero-badges">
-                            <span class="rc-hero-pill rc-hero-pill--on">{{ band.label }}</span>
-                            <span class="rc-hero-pill">{{ FeedbackStore.details?.name }}<q-tooltip>{{ FeedbackStore.details?.name }}</q-tooltip></span>
-                            <span class="rc-hero-pill" v-if="FeedbackStore.year">{{ FeedbackStore.year }}</span>
-                            <span class="rc-hero-pill">{{ formatNumber(totalFeedback || 0) }} report{{ totalFeedback === 1 ? '' : 's' }}</span>
-                        </div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
                 </q-card-section>
 
                 <q-card-section class="col rc-split">
-                    <aside class="rc-side">
+                    <aside class="rc-side rc-side--nav">
                         <template v-for="(n, i) in pages" :key="n.key">
                             <div v-if="i === 1" class="rc-side-title">CSM reports</div>
                             <button type="button" class="rc-side-item" :class="{ 'rc-side-item--on': page === n.key }" @click="page = n.key">
@@ -29,204 +23,155 @@
                         </template>
                     </aside>
 
-                    <div class="rc-main">
-                        <!-- ===== overview: how is this office doing? ===== -->
-                        <template v-if="page === 'summary'">
-                            <div v-if="!totalFeedback" class="rc-block">
-                                <div class="rc-empty">
-                                    <q-icon name="bi-clipboard-data" size="36px" />
-                                    <div class="rc-empty-t">No CSM reports yet</div>
-                                    <div class="rc-empty-d">Nobody has rated this office in {{ FeedbackStore.year }}.</div>
-                                </div>
-                            </div>
-                            <div v-else class="rc-ov">
-                                <!-- the numbers across the top -->
-                                <div class="rc-block rc-ov-sum">
-                                    <div class="rc-block-title">overview</div>
-                                    <div class="rc-tiles">
-                                        <div class="rc-tile"><span class="rc-ico rc-ico--blue"><q-icon name="bi-emoji-smile" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">satisfaction</span><span class="rc-tile-value" :style="{ color: band.color }">{{ formatPercentage(totalRating) }}</span><span class="rc-tile-sub">{{ band.label }}</span></span></div>
-                                        <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-clipboard-data" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">reports</span><span class="rc-tile-value">{{ formatNumber(totalFeedback) }}</span><span class="rc-tile-sub">in {{ FeedbackStore.year }}</span></span></div>
-                                        <div class="rc-tile"><span class="rc-ico rc-ico--purple"><q-icon name="bi-tv" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">how they answered</span><span class="rc-tile-value">{{ kioskCount }} / {{ manualCount }}</span><span class="rc-tile-sub">kiosk / by staff</span></span></div>
-                                        <div class="rc-tile" :class="{ 'rc-tile--warn': poorCount > 0 }"><span class="rc-ico rc-ico--red"><q-icon name="bi-emoji-frown" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">rated poorly</span><span class="rc-tile-value">{{ poorCount }}</span><span class="rc-tile-sub">under 70%</span></span></div>
-                                        <div class="rc-tile"><span class="rc-ico rc-ico--amber"><q-icon name="bi-graph-down-arrow" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">weakest area</span><span class="rc-tile-value">{{ weakestDim ? weakestDim.key.toUpperCase() : '—' }}</span><span class="rc-tile-sub">{{ weakestDim ? weakestDim.value + ' / 5' : 'not rated' }}</span></span></div>
-                                        <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-graph-up-arrow" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">strongest area</span><span class="rc-tile-value">{{ strongestDim ? strongestDim.key.toUpperCase() : '—' }}</span><span class="rc-tile-sub">{{ strongestDim ? strongestDim.value + ' / 5' : 'not rated' }}</span></span></div>
+                    <div class="rc-main rc-detail">
+                        <!-- ===== overview: how is this office doing, and who answered ===== -->
+                        <div v-if="page === 'summary'" class="rc-page">
+                            <div v-if="!totalFeedback" class="rc-pg-main">
+                                <div class="rc-block">
+                                    <div class="rc-empty">
+                                        <q-icon name="bi-clipboard-data" size="36px" />
+                                        <div class="rc-empty-t">No CSM reports yet</div>
+                                        <div class="rc-empty-d">Nobody has rated this office in {{ FeedbackStore.year }}.</div>
                                     </div>
                                 </div>
-
-                                <!-- how the service scored, weakest first -->
-                                <div class="rc-ov-det">
+                            </div>
+                            <template v-else>
+                                <div class="rc-pg-main">
+                                    <!-- the numbers across the top -->
                                     <div class="rc-block">
-                                        <div class="rc-block-title">how the service scored</div>
-                                        <div class="text-caption text-grey q-mb-md">The weakest areas come first, so you know where to improve.</div>
-                                        <div v-for="dim in sqdByNeed" :key="dim.key" class="ov-step">
-                                            <div class="ov-step-top">
-                                                <span class="ov-step-n">{{ dim.key.replace('sqd', '') }}</span>
-                                                <span class="ov-step-label">{{ SQD_SHORT[dim.key] }}<q-tooltip>{{ dim.label }}</q-tooltip></span>
-                                                <span class="ov-step-count">{{ dim.value ? dim.value : '—' }}</span>
-                                                <span class="ov-step-pct">/ 5</span>
-                                            </div>
-                                            <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: ((dim.value || 0) / 5 * 100) + '%', background: sqdColor(dim.value) }"></div></div>
+                                        <div class="rc-block-title">overview</div>
+                                        <div class="rc-tiles">
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--blue"><q-icon name="bi-emoji-smile" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">satisfaction</span><span class="rc-tile-value" :style="{ color: band.color }">{{ formatPercentage(totalRating) }}</span><span class="rc-tile-sub">{{ band.label }}</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-clipboard-data" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">reports</span><span class="rc-tile-value">{{ formatNumber(totalFeedback) }}</span><span class="rc-tile-sub">in {{ FeedbackStore.year }}</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--purple"><q-icon name="bi-tv" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">how they answered</span><span class="rc-tile-value">{{ kioskCount }} / {{ manualCount }}</span><span class="rc-tile-sub">kiosk / by staff</span></span></div>
+                                            <div class="rc-tile" :class="{ 'rc-tile--warn': poorCount > 0 }"><span class="rc-ico rc-ico--red"><q-icon name="bi-emoji-frown" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">rated poorly</span><span class="rc-tile-value">{{ poorCount }}</span><span class="rc-tile-sub">under 70%</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--amber"><q-icon name="bi-graph-down-arrow" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">weakest area</span><span class="rc-tile-value">{{ weakestDim ? weakestDim.key.toUpperCase() : '—' }}</span><span class="rc-tile-sub">{{ weakestDim ? weakestDim.value + ' / 5' : 'not rated' }}</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-graph-up-arrow" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">strongest area</span><span class="rc-tile-value">{{ strongestDim ? strongestDim.key.toUpperCase() : '—' }}</span><span class="rc-tile-sub">{{ strongestDim ? strongestDim.value + ' / 5' : 'not rated' }}</span></span></div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div class="rc-ov-right">
-                                    <!-- where it stands: the four rating bands as a short path -->
-                                    <div class="rc-block rc-ov-stand">
-                                        <div class="rc-block-title">where it stands</div>
-                                        <div class="fi-steps">
-                                            <div
-                                                v-for="(st, i) in bandPath" :key="st.label" class="fi-step"
-                                                :class="{ 'fi-step--done': i < bandIndex, 'fi-step--now': i === bandIndex && bandIndex > 0, 'fi-step--bad': i === bandIndex && bandIndex === 0 }"
-                                            >
-                                                <span class="fi-dot"><q-icon :name="i < bandIndex ? 'bi-check-lg' : (i === bandIndex ? (bandIndex === 0 ? 'bi-x-lg' : 'bi-star-fill') : 'bi-circle')" size="14px" /></span>
-                                                <span class="fi-lbl">{{ st.label }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="text-caption text-grey q-mt-sm">{{ bandHint }}</div>
-                                    </div>
-
-                                    <div class="rc-ov-pair">
-                                        <!-- the facts, plainly -->
-                                        <div class="rc-block rc-ov-glance">
-                                            <div class="rc-block-title">at a glance</div>
-                                            <div class="rc-facts">
-                                                <div class="rc-fact"><span class="rc-ico rc-ico--blue"><q-icon name="bi-building" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">office</span><span class="rc-fact-value">{{ FeedbackStore.details?.name }}</span></span></div>
-                                                <div class="rc-fact"><span class="rc-ico rc-ico--teal"><q-icon name="bi-calendar-check" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">latest report</span><span class="rc-fact-value">{{ latestReport }}</span></span></div>
-                                                <div class="rc-fact"><span class="rc-ico rc-ico--purple"><q-icon name="bi-journal-check" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">know the charter</span><span class="rc-fact-value">{{ charterRates.aware != null ? charterRates.aware + '%' : '—' }}</span></span></div>
-                                                <div class="rc-fact"><span class="rc-ico rc-ico--amber"><q-icon name="bi-eye" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">can see the charter</span><span class="rc-fact-value">{{ charterRates.visible != null ? charterRates.visible + '%' : '—' }}</span></span></div>
-                                            </div>
-                                        </div>
-
-                                        <!-- the spread, not just the average -->
-                                        <div class="rc-block rc-ov-handled">
-                                            <div class="rc-block-title">spread of ratings</div>
-                                            <div v-for="b in bandRows" :key="b.label" class="ov-step">
+                                    <div class="fo-grid fo-grid--top">
+                                        <!-- how the service scored, weakest first -->
+                                        <div class="rc-block">
+                                            <div class="rc-block-title">how the service scored</div>
+                                            <div class="text-caption text-grey q-mb-md">The weakest areas come first, so you know where to improve.</div>
+                                            <div v-for="dim in sqdByNeed" :key="dim.key" class="ov-step">
                                                 <div class="ov-step-top">
-                                                    <span class="ov-dot" :style="{ background: b.color }"></span>
-                                                    <span class="ov-step-label">{{ b.label }}</span>
-                                                    <span class="ov-step-count">{{ b.count }}</span>
-                                                    <span class="ov-step-pct">{{ b.pct }}%</span>
+                                                    <span class="ov-step-n">{{ dim.key.replace('sqd', '') }}</span>
+                                                    <span class="ov-step-label">{{ SQD_SHORT[dim.key] }}<q-tooltip>{{ dim.label }}</q-tooltip></span>
+                                                    <span class="ov-step-count">{{ dim.value ? dim.value : '—' }}</span>
+                                                    <span class="ov-step-pct">/ 5</span>
                                                 </div>
-                                                <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: b.pct + '%', background: b.color }"></div></div>
+                                                <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: ((dim.value || 0) / 5 * 100) + '%', background: sqdColor(dim.value) }"></div></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="fo-col">
+                                            <!-- where it stands: the four rating bands as a short path -->
+                                            <div class="rc-block">
+                                                <div class="rc-block-title">where it stands</div>
+                                                <div class="fi-steps">
+                                                    <div
+                                                        v-for="(st, i) in bandPath" :key="st.label" class="fi-step"
+                                                        :class="{ 'fi-step--done': i < bandIndex, 'fi-step--now': i === bandIndex && bandIndex > 0, 'fi-step--bad': i === bandIndex && bandIndex === 0 }"
+                                                    >
+                                                        <span class="fi-dot"><q-icon :name="i < bandIndex ? 'bi-check-lg' : (i === bandIndex ? (bandIndex === 0 ? 'bi-x-lg' : 'bi-star-fill') : 'bi-circle')" size="14px" /></span>
+                                                        <span class="fi-lbl">{{ st.label }}</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-caption text-grey q-mt-sm">{{ bandHint }}</div>
+                                            </div>
+                                            <div class="rc-block">
+                                                <div class="rc-block-title">reports over the year</div>
+                                                <apexchart type="area" height="170" :options="chartOptions1" :series="series1" />
+                                            </div>
+                                            <div class="rc-block">
+                                                <div class="rc-block-title">satisfaction over the year</div>
+                                                <apexchart type="line" height="170" :options="chartOptionsTrend" :series="seriesTrend" />
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="rc-ov-pair">
-                                        <div class="rc-block">
-                                            <div class="rc-block-title">reports over the year</div>
-                                            <apexchart type="area" height="190" :options="chartOptions1" :series="series1" />
-                                        </div>
-                                        <div class="rc-block">
-                                            <div class="rc-block-title">satisfaction over the year</div>
-                                            <apexchart type="line" height="190" :options="chartOptionsTrend" :series="seriesTrend" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-
-                        <!-- ===== who answered: the figures on the left, what stands out fixed on the right ===== -->
-                        <div v-if="page === 'clients'" class="rc-page">
-                            <div class="rc-pg-head">
-                                <div class="wz-action" style="--wz-bg: #E4F6EA; --wz-fg: #1C8A3B;">
-                                    <div class="wz-action-icon"><q-icon name="bi-people" size="24px" /></div>
-                                    <div class="col" style="min-width: 0;">
-                                        <div class="wz-action-eyebrow">{{ totalFeedback }} report{{ totalFeedback === 1 ? '' : 's' }} in {{ FeedbackStore.year }}</div>
-                                        <div class="wz-action-title">Who answered</div>
-                                        <div class="wz-action-hint">Who the clients were, and how they gave their feedback.</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rc-pg-main">
-                                <div class="fo-grid">
-                                    <div v-for="c in clientCards" :key="c.title" class="rc-block">
-                                        <div class="rc-block-title">{{ c.title }}</div>
-                                        <apexchart v-if="hasData(c.series.value)" type="donut" height="240" :options="c.options.value" :series="c.series.value" />
-                                        <div v-else class="rc-empty rc-empty--sm"><q-icon name="bi-pie-chart" size="28px" /><div class="rc-empty-t">No data</div></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <div class="rc-reply">
-                                        <div class="rc-reply-grow">
-                                            <div class="rc-cap">most of the clients</div>
-                                            <div class="rc-facts">
-                                                <div v-for="f in clientFacts" :key="f.label" class="rc-fact">
-                                                    <span class="rc-ico" :class="'rc-ico--' + f.tone"><q-icon :name="f.icon" size="16px" /></span>
-                                                    <span class="rc-fact-text"><span class="rc-fact-label">{{ f.label }}</span><span class="rc-fact-value">{{ f.value }}</span></span>
+                                    <!-- who answered -->
+                                    <div class="fo-grid">
+                                        <div v-for="c in clientCards" :key="c.title" class="rc-block">
+                                            <div class="rc-block-title">{{ c.title }}</div>
+                                            <apexchart v-if="chartsReady && hasData(c.series.value)" type="donut" height="190" :options="c.options.value" :series="c.series.value" />
+                                            <div v-if="hasData(c.series.value)" class="fo-legend">
+                                                <div v-for="l in c.legend" :key="l.label" class="fo-legend-row">
+                                                    <span class="ov-dot" :style="{ background: l.color }"></span>
+                                                    <span class="fo-legend-l">{{ l.label }}</span>
+                                                    <b>{{ l.count }}</b>
+                                                    <span class="fo-legend-p">{{ l.pct }}%</span>
                                                 </div>
                                             </div>
-                                            <div class="rc-note">Based on the {{ totalFeedback }} report{{ totalFeedback === 1 ? '' : 's' }} of {{ FeedbackStore.year }}. Anyone who left a detail blank is not counted in it.</div>
+                                            <div v-else-if="!hasData(c.series.value)" class="rc-empty rc-empty--sm"><q-icon name="bi-pie-chart" size="28px" /><div class="rc-empty-t">No data</div></div>
+                                            <div v-else class="fo-donut-wait"></div>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- ===== citizen's charter ===== -->
-                        <div v-if="page === 'charter'" class="rc-page">
-                            <div class="rc-pg-head">
-                                <div class="wz-action" style="--wz-bg: #FFF1D6; --wz-fg: #9A6B00;">
-                                    <div class="wz-action-icon"><q-icon name="bi-journal-check" size="24px" /></div>
-                                    <div class="col" style="min-width: 0;">
-                                        <div class="wz-action-eyebrow">CC1 &middot; CC2 &middot; CC3</div>
-                                        <div class="wz-action-title">The citizen's charter</div>
-                                        <div class="wz-action-hint">Do clients know it, can they see it, and does it help them?</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rc-pg-main">
-                                <div class="fo-grid">
-                                    <div v-for="c in charterCards" :key="c.key" class="rc-block">
-                                        <div class="rc-block-title">{{ c.title }}<span class="rc-count">{{ c.key }}</span></div>
-                                        <div class="text-caption text-grey q-mb-sm">{{ c.hint }}</div>
-                                        <apexchart v-if="hasData(c.series.value)" type="donut" height="240" :options="c.options.value" :series="c.series.value" />
-                                        <div v-else class="rc-empty rc-empty--sm"><q-icon name="bi-pie-chart" size="28px" /><div class="rc-empty-t">No data</div></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <div class="rc-reply">
-                                        <div class="rc-reply-grow">
-                                            <div class="rc-cap">how the charter is doing</div>
-                                            <div v-for="m in charterMeters" :key="m.label" class="ov-meter-row">
-                                                <div class="ov-meter-top"><span>{{ m.label }}</span><b>{{ m.value != null ? m.value + '%' : '—' }}</b></div>
-                                                <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: (m.value || 0) + '%', background: m.color }"></div></div>
-                                                <div class="ov-meter-sub">{{ m.sub }}</div>
+                                    <!-- the citizen's charter -->
+                                    <div class="fo-grid">
+                                        <div v-for="c in charterCards" :key="c.key" class="rc-block">
+                                            <div class="rc-block-title">{{ c.title }}<span class="rc-count">{{ c.key }}</span></div>
+                                            <div class="text-caption text-grey q-mb-sm">{{ c.hint }}</div>
+                                            <apexchart v-if="chartsReady && hasData(c.series.value)" type="donut" height="190" :options="c.options.value" :series="c.series.value" />
+                                            <div v-if="hasData(c.series.value)" class="fo-legend">
+                                                <div v-for="l in c.legend" :key="l.label" class="fo-legend-row">
+                                                    <span class="ov-dot" :style="{ background: l.color }"></span>
+                                                    <span class="fo-legend-l">{{ l.label }}</span>
+                                                    <b>{{ l.count }}</b>
+                                                    <span class="fo-legend-p">{{ l.pct }}%</span>
+                                                </div>
                                             </div>
-                                            <div class="rc-note">Visibility and usefulness are counted only among clients who answered them (not applicable is left out).</div>
+                                            <div v-else-if="!hasData(c.series.value)" class="rc-empty rc-empty--sm"><q-icon name="bi-pie-chart" size="28px" /><div class="rc-empty-t">No data</div></div>
+                                            <div v-else class="fo-donut-wait"></div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+
+                                <!-- the right-hand panel, like the one on the feedback window: the short facts -->
+                                <div class="rc-pg-side">
+                                    <div class="rc-panel">
+                                        <div class="rc-cap av-cap">at a glance</div>
+                                        <div class="rc-facts">
+                                            <div class="rc-fact"><span class="rc-ico rc-ico--blue"><q-icon name="bi-building" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">office</span><span class="rc-fact-value">{{ FeedbackStore.details?.name }}</span></span></div>
+                                            <div class="rc-fact"><span class="rc-ico rc-ico--teal"><q-icon name="bi-calendar-check" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">latest report</span><span class="rc-fact-value">{{ latestReport }}</span></span></div>
+                                            <div class="rc-fact"><span class="rc-ico rc-ico--purple"><q-icon name="bi-journal-check" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">know the charter</span><span class="rc-fact-value">{{ charterRates.aware != null ? charterRates.aware + '%' : '—' }}</span></span></div>
+                                            <div class="rc-fact"><span class="rc-ico rc-ico--amber"><q-icon name="bi-eye" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">can see the charter</span><span class="rc-fact-value">{{ charterRates.visible != null ? charterRates.visible + '%' : '—' }}</span></span></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- the spread, not just the average -->
+                                    <div class="rc-panel">
+                                        <div class="rc-cap av-cap">spread of ratings</div>
+                                        <div v-for="b in bandRows" :key="b.label" class="ov-step">
+                                            <div class="ov-step-top">
+                                                <span class="ov-dot" :style="{ background: b.color }"></span>
+                                                <span class="ov-step-label">{{ b.label }}</span>
+                                                <span class="ov-step-count">{{ b.count }}</span>
+                                                <span class="ov-step-pct">{{ b.pct }}%</span>
+                                            </div>
+                                            <div class="cp-meter"><div class="cp-meter-fill" :style="{ width: b.pct + '%', background: b.color }"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
 
-                        <!-- ===== the reports: what they say on the left, the list itself (with its filters) fixed on the right ===== -->
+                        <!-- ===== the reports: the analytics for the ones shown on the left, the saved reports (with their filters) on the right ===== -->
                         <div v-if="page === 'reports'" class="rc-page">
-                            <div class="rc-pg-head">
-                                <div class="wz-action" style="--wz-bg: #E5EEFC; --wz-fg: #204888;">
-                                    <div class="wz-action-icon"><q-icon name="bi-clipboard-data" size="24px" /></div>
-                                    <div class="col" style="min-width: 0;">
-                                        <div class="wz-action-eyebrow">{{ filteredRatings.length }} of {{ ratings.length }} in {{ FeedbackStore.year }}</div>
-                                        <div class="wz-action-title">What the reports say</div>
-                                        <div class="wz-action-hint">It follows the filters on the right. Pick a report in the list to open it.</div>
-                                    </div>
-                                </div>
-                            </div>
-
                             <div class="rc-pg-main">
-                                <div v-if="!filteredRatings.length" class="rc-empty">
-                                    <q-icon name="bi-clipboard-data" size="36px" />
-                                    <div class="rc-empty-t">{{ ratings.length ? 'No reports match' : 'No CSM reports yet' }}</div>
-                                    <div class="rc-empty-d">{{ ratings.length ? 'Change the filters on the right to see more.' : 'Nobody has rated this office in ' + FeedbackStore.year + '.' }}</div>
+                                <div v-if="!filteredRatings.length" class="rc-block">
+                                    <div class="rc-empty">
+                                        <q-icon name="bi-clipboard-data" size="36px" />
+                                        <div class="rc-empty-t">No CSM reports yet</div>
+                                        <div class="rc-empty-d">Nobody has rated this office in {{ FeedbackStore.year }}.</div>
+                                    </div>
                                 </div>
                                 <template v-else>
                                     <div class="rc-block">
-                                        <div class="rc-block-title">the reports shown</div>
+                                        <div class="rc-block-title">the reports shown<span class="rc-count">{{ ratings.length }}</span></div>
                                         <div class="rc-tiles">
                                             <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-clipboard-data" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">reports</span><span class="rc-tile-value">{{ filteredRatings.length }}</span><span class="rc-tile-sub">{{ filteredKiosk }} kiosk / {{ filteredRatings.length - filteredKiosk }} by staff</span></span></div>
                                             <div class="rc-tile"><span class="rc-ico rc-ico--blue"><q-icon name="bi-emoji-smile" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">average</span><span class="rc-tile-value">{{ filteredAverage }}</span><span class="rc-tile-sub">satisfied</span></span></div>
@@ -239,11 +184,11 @@
                                     <div class="fo-grid">
                                         <div class="rc-block">
                                             <div class="rc-block-title">reports per month</div>
-                                            <apexchart type="bar" height="200" :options="monthlyCountOptions" :series="monthlyCountSeries" />
+                                            <apexchart type="bar" height="190" :options="monthlyCountOptions" :series="monthlyCountSeries" />
                                         </div>
                                         <div class="rc-block">
                                             <div class="rc-block-title">average per month</div>
-                                            <apexchart type="line" height="200" :options="monthlyAvgOptions" :series="monthlyAvgSeries" />
+                                            <apexchart type="line" height="190" :options="monthlyAvgOptions" :series="monthlyAvgSeries" />
                                         </div>
                                     </div>
 
@@ -273,70 +218,35 @@
                                             </div>
                                         </div>
                                     </div>
-
-                                    <div class="fo-grid">
-                                        <div v-for="g in worth" :key="g.title" class="rc-block">
-                                            <div class="rc-block-title">{{ g.title }}</div>
-                                            <div class="fo-mini-list">
-                                                <div v-for="dt in g.rows" :key="dt.id" class="fp-office-rating-row" @click="generatePDF(dt.id)">
-                                                    <q-icon :name="dt.entryFrom === 'manual' ? 'bi-file-earmark' : 'bi-tv'" :color="dt.entryFrom === 'manual' ? 'primary' : 'positive'" size="xs" class="q-mr-sm" />
-                                                    <div class="col">
-                                                        <div class="text-caption text-weight-bold text-uppercase">{{ formatDate(dt.date) }}</div>
-                                                        <div class="text-caption text-grey">{{ dt.entryFrom === 'manual' ? 'entered by staff' : formatTime(dt.date) + ' · kiosk' }}</div>
-                                                    </div>
-                                                    <ImpressionBadge v-if="dt.sentiment" :value="dt.sentiment" :why="dt.sentimentReason || ''" class="q-mr-xs" />
-                                                    <span class="fp-office-pill" :style="{ background: ratingPillColor(dt).bg, color: ratingPillColor(dt).text }">{{ formatPercentage(dt.averageSqdPercentage) }}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </template>
                             </div>
 
+                            <!-- the saved reports: the list itself, with the filters that the analytics follow -->
                             <div class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <div class="rc-reply">
-                                        <div class="rc-reply-grow">
-                                            <div class="fo-rail-filters">
-                                                <div class="rc-cap">how it was answered</div>
-                                                <div class="row q-gutter-xs q-mb-md">
-                                                    <q-btn v-for="o in ENTRY_FILTERS" :key="o.key" no-caps unelevated size="sm" :label="o.label + ' · ' + entryCount(o.key)" class="fo-chip" :class="entryFilter === o.key ? 'fo-chip--on' : ''" @click="entryFilter = o.key" />
+                                <div class="rc-panel">
+                                    <div class="rc-cap av-cap">saved reports &middot; latest first<span class="rc-count">{{ savedReports.length }}</span></div>
+                                    <div v-if="savedReports.length" class="rsp-list">
+                                        <div v-for="dt in savedReports" :key="dt.id" class="rsp rsp--click" @click="generatePDF(dt.id)">
+                                            <div class="rsp-head">
+                                                <q-avatar size="34px" color="primary" text-color="white"><q-icon :name="dt.entryFrom === 'manual' ? 'bi-person-lines-fill' : 'bi-tv'" size="16px" /></q-avatar>
+                                                <div class="rsp-who">
+                                                    <div class="rsp-name">{{ formatDate(dt.date) }}</div>
+                                                    <div class="rsp-date">{{ dt.entryFrom === 'manual' ? 'entered by staff' : formatTime(dt.date) + ' · kiosk' }}</div>
                                                 </div>
-                                                <div class="rc-cap">how it was rated</div>
-                                                <div class="row q-gutter-xs">
-                                                    <q-btn v-for="o in BAND_FILTERS" :key="o.key" no-caps unelevated size="sm" :label="o.label + ' · ' + bandCount(o.key)" class="fo-chip" :class="bandFilter === o.key ? 'fo-chip--on' : ''" @click="bandFilter = o.key" />
-                                                </div>
-                                                <div class="row items-center justify-between q-mt-md">
-                                                    <div class="rc-cap" style="margin: 0;">{{ filteredRatings.length }} of {{ ratings.length }} reports</div>
-                                                    <q-btn flat no-caps dense size="sm" color="primary" label="clear filters" :disable="entryFilter === 'all' && bandFilter === 'all'" @click="clearFilters" />
-                                                </div>
+                                                <span class="fp-office-pill" :style="{ background: ratingPillColor(dt).bg, color: ratingPillColor(dt).text }">{{ formatPercentage(dt.averageSqdPercentage) }}</span>
                                             </div>
-                                            <div class="fo-rail-list">
-                                                <div
-                                                    v-for="dt in filteredRatings" :key="dt.id"
-                                                    class="fp-office-rating-row"
-                                                    @click="generatePDF(dt.id)"
-                                                >
-                                                    <q-icon :name="dt.entryFrom === 'manual' ? 'bi-file-earmark' : 'bi-tv'" :color="dt.entryFrom === 'manual' ? 'primary' : 'positive'" size="xs" class="q-mr-sm" />
-                                                    <div class="col">
-                                                        <div class="text-caption text-weight-bold text-uppercase">{{ formatDate(dt.date) }}</div>
-                                                        <div class="text-caption text-grey">{{ dt.entryFrom === 'manual' ? 'entered by staff' : formatTime(dt.date) + ' · kiosk' }}</div>
-                                                    </div>
-                                                    <ImpressionBadge v-if="dt.sentiment" :value="dt.sentiment" :why="dt.sentimentReason || ''" class="q-mr-xs" />
-                                                    <span class="fp-office-pill" :style="{ background: ratingPillColor(dt).bg, color: ratingPillColor(dt).text }">
-                                                        {{ formatPercentage(dt.averageSqdPercentage) }}
-                                                    </span>
-                                                    <q-inner-loading :showing="dt.id == id ? rateLoading : null">
-                                                        <q-spinner-ios size="1.2em" />
-                                                    </q-inner-loading>
-                                                </div>
-                                                <EmptyState
-                                                    v-if="!filteredRatings.length" rail icon="bi-clipboard-data"
-                                                    :title="ratings.length ? 'No reports match' : 'No reports yet'"
-                                                    :hint="ratings.length ? 'Change the filters above.' : 'Nobody has rated this office yet.'"
-                                                />
+                                            <div v-if="dt.sentiment || dt.sentimentReason" class="rsp-body">
+                                                <ImpressionBadge v-if="dt.sentiment" :value="dt.sentiment" :why="dt.sentimentReason || ''" />
+                                                <div v-if="dt.sentimentReason" class="rc-msg q-mt-xs">{{ dt.sentimentReason }}</div>
                                             </div>
+                                            <div class="rsp-foot"><span class="rsp-foot-l">Open the report</span><q-icon name="bi-chevron-right" size="12px" /></div>
+                                            <q-inner-loading :showing="dt.id == id ? rateLoading : null"><q-spinner-ios size="1.2em" /></q-inner-loading>
                                         </div>
+                                    </div>
+                                    <div v-else class="rc-empty">
+                                        <q-icon name="bi-clipboard-data" size="36px" />
+                                        <div class="rc-empty-t">No reports yet</div>
+                                        <div class="rc-empty-d">Nobody has rated this office yet.</div>
                                     </div>
                                 </div>
                             </div>
@@ -366,10 +276,10 @@ const FeedbackStore = useFeedbackStore();
 
 // The pages of this dialog (shown as pills in the header).
 const page = ref('summary');
+// the donuts are drawn once the window has finished opening (drawn mid-animation they came out 3px tall)
+const chartsReady = ref(false);
 const pages = computed(() => [
     { key: 'summary', icon: 'bi-grid-1x2', label: 'overview' },
-    { key: 'clients', icon: 'bi-people', label: 'clients' },
-    { key: 'charter', icon: 'bi-journal-check', label: 'charter' },
     { key: 'reports', icon: 'bi-clipboard-data', label: 'reports', count: ratings.value.length },
 ]);
 const onShow = () => {
@@ -457,18 +367,30 @@ const latestReport = computed(() => {
 });
 
 // ---- the charts as cards, and what stands out in them
+// a donut without apex's own legend (long labels overflowed the card): the legend is listed under it
+const toDonutCard = (c) => {
+    const opts = c.options.value;
+    const counts = (c.series.value || []).map(n => Number(n) || 0);
+    const total = counts.reduce((a, b) => a + b, 0);
+    return {
+        ...c,
+        series: { value: c.series.value },
+        options: { value: { ...opts, legend: { show: false } } },
+        legend: (opts.labels || []).map((label, i) => ({ label, color: (opts.colors || [])[i % (opts.colors || ['#999']).length], count: counts[i] || 0, pct: total ? Math.round((counts[i] || 0) / total * 100) : 0 })),
+    };
+};
 const hasData = (series) => (series || []).some(n => Number(n) > 0);
 const clientCards = computed(() => [
     { title: 'type of client', series: series2, options: chartOptions2 },
     { title: 'sex', series: series3, options: chartOptions3 },
     { title: 'age', series: series4, options: chartOptions4 },
     { title: 'how they answered', series: series5, options: chartOptions5 },
-].map(c => ({ ...c, series: { value: c.series.value }, options: { value: c.options.value } })));
+].map(toDonutCard));
 const charterCards = computed(() => [
     { key: 'CC1', title: 'do they know it', hint: 'awareness', series: series6, options: chartOptions6 },
     { key: 'CC2', title: 'can they see it', hint: 'visibility', series: series7, options: chartOptions7 },
     { key: 'CC3', title: 'does it help', hint: 'usefulness', series: series8, options: chartOptions8 },
-].map(c => ({ ...c, series: { value: c.series.value }, options: { value: c.options.value } })));
+].map(toDonutCard));
 
 const topOf = (series, options) => {
     const counts = (series || []).map(n => Number(n) || 0);
@@ -678,6 +600,7 @@ const bandCount = (key) => ratings.value.filter(r => (key === 'all' || bandOf(r)
 const filteredRatings = computed(() => ratings.value.filter(r =>
     (entryFilter.value === 'all' || entryOf(r) === entryFilter.value) && (bandFilter.value === 'all' || bandOf(r) === bandFilter.value)
 ));
+const savedReports = computed(() => [...ratings.value].sort((x, y) => String(y.date).localeCompare(String(x.date))));
 const filteredAverage = computed(() => {
     const vals = filteredRatings.value.map(r => r.averageSqdPercentage).filter(v => v != null);
     return vals.length ? (vals.reduce((n, v) => n + v, 0) / vals.length).toFixed(1) + '%' : '—';
@@ -1057,7 +980,18 @@ const generatePDF = async (rateId) => {
 .rc-note { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #F6F9FC; font-size: 12px; line-height: 1.5; color: #6B7A99; }
 .fo-chip { background: #FFFFFF; color: #4C5C79; border: 1px solid #DCE4F0; min-height: 26px; padding: 0 12px; font-size: 12px; }
 .fo-chip--on { background: var(--q-primary); color: #FFFFFF; border-color: var(--q-primary); }
-.fo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 14px; }
+.fo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+.fo-grid > .rc-block, .fo-col > .rc-block { margin: 0; }
+.fo-grid--top { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+.fo-donut-wait { height: 190px; }
+.fo-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #E3EAF4; }
+.fo-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #2A3957; }
+.fo-legend-l { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
+.fo-legend-row b { flex: 0 0 auto; }
+.fo-legend-p { flex: 0 0 34px; text-align: right; color: #8493AC; font-size: 11px; }
+.rsp--click { cursor: pointer; position: relative; }
+.rsp--click:hover { border-color: #C5D5F0; }
+.fo-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .fo-dim { padding: 8px 0; border-bottom: 1px solid #EEF2F8; }
 .fo-dim:last-child { border-bottom: 0; }
 .fo-dim-score { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: #16233A; }
@@ -1066,7 +1000,7 @@ const generatePDF = async (rateId) => {
 .fo-rail-filters { padding-bottom: 14px; }
 .fo-rail-list, .fo-mini-list { border: 1px solid #E6ECF5; border-radius: 12px; overflow: hidden; background: #fff; }
 /* only the list scrolls: the filters above it stay where they are */
-.fo-rail-list { max-height: calc(88vh - 400px); min-height: 160px; overflow-y: auto; }
+.fo-rail-list { min-height: 120px; }
 .fo-rail-list .fp-office-rating-row:last-child, .fo-mini-list .fp-office-rating-row:last-child { border-bottom: 0; }
 .fp-office-rating-list {
     display: grid;

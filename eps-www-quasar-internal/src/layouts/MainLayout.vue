@@ -191,7 +191,7 @@ const goToMessages = () => router.push({ name: 'message' });
 // Left-nav badges — feedback/discussion/poll are "new since you last opened that section"
 // (server-tracked per user via NavLastSeen), complaint is a live count of offices still holding
 // an unreceived complaint right now (never clears just by visiting). See NavBadgeController.
-const navBadges = ref({ feedback: 0, complaint: 0, discussion: 0, poll: 0 });
+const navBadges = ref({ feedback: 0, complaint: 0, discussion: 0, poll: 0, backup: null });
 // Sections whose badge clears when opened — complaint deliberately excluded, see above.
 const TIME_BASED_BADGE_SECTIONS = ['feedback', 'discussion', 'poll'];
 
@@ -217,7 +217,7 @@ onMounted(() => {
 });
 
 // the counts beside Feedback, CSM report, Discussion and Survey follow what happens, without a page change
-useLiveRefresh(['complaint', 'feedback', 'discussion', 'poll'], loadNavBadges);
+useLiveRefresh(['complaint', 'feedback', 'discussion', 'poll', 'maintenance'], loadNavBadges);
 
 // Refetch on every navigation — keeps the complaint badge (a live count) current, and re-syncs
 // the other three in case they changed elsewhere (e.g. a socket-pushed update) since mount.

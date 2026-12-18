@@ -10,7 +10,7 @@
                     <q-btn v-if="showAdd" unelevated no-caps size="sm" color="primary" :label="addLabel" @click="emit('add')" />
                 </div>
                 <q-input 
-                    :model-value="search" outlined dense clearable :placeholder="placeholder"
+                    v-if="searchable" :model-value="search" outlined dense clearable :placeholder="placeholder"
                     class="rc-search q-mb-sm" @update:model-value="v => emit('update:search', v || '')"
                 >
                     <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
@@ -44,7 +44,7 @@
             <div class="rc-rail-body">
                 <q-inner-loading :showing="loading" color="primary" />
                 <slot />
-                <EmptyState v-if="!loading && !shown" rail :icon="icon" :title="emptyTitle || `No ${title} found`" hint="Try another search or filter." />
+                <EmptyState v-if="!loading && !shown" rail :icon="icon" :title="emptyTitle || `No ${title} found`" :hint="emptyHint || (searchable ? 'Try another search or filter.' : '')" />
             </div>
         </q-card>
     </div>
@@ -74,6 +74,9 @@ defineProps({
     addLabel: { type: String, default: 'Add' },
     // false for a list with nothing to add (the people on the Messages page)
     showAdd: { type: Boolean, default: true },
+    // false for a list with no search box (and no chips): everything on it is shown
+    searchable: { type: Boolean, default: true },
+    emptyHint: { type: String, default: '' },
     // the word used when the list is empty ("No people found"), when the title does not read well in it
     emptyTitle: { type: String, default: '' },
 });

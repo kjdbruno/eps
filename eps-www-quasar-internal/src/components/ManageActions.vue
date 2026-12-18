@@ -35,6 +35,8 @@ void props;
 </script>
 
 <style scoped>
+.ma { flex: none; }
+.ma .wz-type { flex: none; }
 .ma-more { margin-top: 20px; }
 .ma-more:empty { display: none; }
 .ma .wz-type:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 2px; }

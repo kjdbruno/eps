@@ -57,16 +57,17 @@
 
         <PreferenceDialog
             v-model="PreferenceStore.dialog" eyebrow="canned message preference" :title="isEdit ? 'modify canned message' : 'new canned message'"
-            :pills="pills" :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems"
+            :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems" :issues="saveIssues.issues.value"
             :is-edit="isEdit" :readonly="isEdit && !editing" :lock-hint="!isEdit && !stepDone(page) && page !== 'review'"
-            :submit-label="isEdit ? 'save changes' : 'create message'" :submit-disabled="submitDisabled" :submit-hint="submitHint"
+            submit-label="submit" :submit-disabled="submitDisabled" :submit-hint="submitHint"
             :loading="PreferenceStore.isLoading"
-            @before-show="openDialog(PreferenceStore.canned)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
+            @before-show="saveIssues.clear(); openDialog(PreferenceStore.canned)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
         >
-            <template #side-foot>
-                <button v-if="isEdit && editing" type="button" class="rc-side-item pd-stop" @click="stopEditing">
-                    <q-icon name="bi-arrow-left-circle" />
-                    <span>Stop modifying</span>
+            <template #rail-foot>
+                <button v-if="isEdit && editing" type="button" class="pd-cancel" @click="stopEditing">
+                    <q-icon name="bi-x-circle" size="14px" />
+                    <span>Leave without saving: <b>Cancel</b></span>
+                    <q-icon name="bi-arrow-left-short" size="18px" />
                     <q-tooltip>Go back to the message without saving</q-tooltip>
                 </button>
             </template>
@@ -113,7 +114,7 @@
                     <div class="rc-block">
                         <div class="rc-block-title">what it is for</div>
                         <div class="rc-cap" :class="{ 'rc-cap--bad': errors.title.type }">{{ errors.title.type ? errors.title.message : 'title (the pill offices pick)' }}</div>
-                        <q-input dense v-model="form.title" outlined placeholder="e.g. Site inspection" :error="errors.title.type" no-error-icon hide-bottom-space maxlength="60" />
+                        <q-input dense v-model="form.title" outlined :error="errors.title.type" no-error-icon hide-bottom-space maxlength="60" />
                         <div class="rc-field-foot"><span>A few words that say when to use it.</span><span>{{ form.title.trim().length }} / 60</span></div>
                     </div>
 
@@ -168,6 +169,7 @@ import { usePreferenceStore } from '../stores/preference-store';
 import { Toast } from 'src/boot/sweetalert';
 import PreferenceDialog from './PreferenceDialog.vue';
 import { usePrefWizard } from 'src/composables/usePrefWizard';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 import { toBars } from 'src/utils/prefBars';
 import { CANNED_TOKENS, fillTokens, sampleValues } from 'src/utils/cannedTokens';
 import ManagePanel from 'src/components/ManagePanel.vue';
@@ -244,6 +246,8 @@ const wizard = usePrefWizard({
     stepDone, isEdit, onBlocked: () => validate(),
 });
 const page = wizard.page;
+// what the server refuses on saving goes on its step (and the steps list marks it)
+const saveIssues = useSaveIssues({ order: ORDER, goTo: key => wizard.go(key), pageOf: () => 'details', fallback: 'details', clearOn: () => form });
 const PAGE_INFO = {
     overview: { icon: 'bi-grid', bg: '#E5EEFC', fg: '#204888', title: 'The overview', hint: 'The message as an office sees it.' },
     manage: { icon: 'bi-toggles', bg: '#FCE8E6', fg: '#A52E22', title: 'Manage it', hint: 'Change the message, or switch it on or off.' },
@@ -267,9 +271,6 @@ const reviewFacts = computed(() => [
     { label: 'Title', value: form.title, icon: 'bi-tag', tone: 'amber', page: 'details' },
     { label: 'Message', value: form.message, icon: 'bi-chat-square-text', tone: 'blue', page: 'details', wrap: true },
 ]);
-const pills = computed(() => (isEdit.value && current.value
-    ? [{ label: current.value.isActive ? 'active' : 'inactive', on: true }, { label: `updated ${moment(current.value.updatedAt).fromNow()}` }]
-    : [{ label: 'new', on: true }]));
 const submitDisabled = computed(() => (isEdit.value ? !editing.value || (!!current.value && !current.value.isActive) : page.value !== 'review'));
 const submitHint = computed(() => (isEdit.value ? 'Enable it first.' : 'Go through the steps first: it is created from the review.'));
 // once something was marked wrong, the marks follow what is typed: they clear as it gets fixed
@@ -407,10 +408,8 @@ const save = async () => {
             refused.forEach((e) => {
                 if (errors[e.path]) { errors[e.path].type = true; errors[e.path].message = e.msg; }
             });
-            wizard.go('details');
-            return;
         }
-        toastError(error, 'An error occurred while saving the canned message.');
+        saveIssues.report(error, 'An error occurred while saving the canned message.');
     }
 };
 

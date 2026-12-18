@@ -94,16 +94,17 @@
 
         <PreferenceDialog
             v-model="PreferenceStore.dialog" eyebrow="holiday preference" :title="isEdit ? 'modify holiday' : 'new holiday'"
-            :pills="pills" :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems"
+            :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems" :issues="saveIssues.issues.value"
             :is-edit="isEdit" :readonly="isEdit && !editing" :lock-hint="!isEdit && !stepDone(page) && page !== 'review'"
-            :submit-label="isEdit ? 'save changes' : 'create holiday'" :submit-disabled="submitDisabled" :submit-hint="submitHint"
+            submit-label="submit" :submit-disabled="submitDisabled" :submit-hint="submitHint"
             :loading="PreferenceStore.isLoading"
-            @before-show="openDialog(PreferenceStore.holiday)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
+            @before-show="saveIssues.clear(); openDialog(PreferenceStore.holiday)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
         >
-            <template #side-foot>
-                <button v-if="isEdit && editing" type="button" class="rc-side-item pd-stop" @click="stopEditing">
-                    <q-icon name="bi-arrow-left-circle" />
-                    <span>Stop modifying</span>
+            <template #rail-foot>
+                <button v-if="isEdit && editing" type="button" class="pd-cancel" @click="stopEditing">
+                    <q-icon name="bi-x-circle" size="14px" />
+                    <span>Leave without saving: <b>Cancel</b></span>
+                    <q-icon name="bi-arrow-left-short" size="18px" />
                     <q-tooltip>Go back to the holiday without saving</q-tooltip>
                 </button>
             </template>
@@ -160,7 +161,7 @@
                         </div>
                         <div>
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.name.type }">{{ errors.name.type ? errors.name.message : 'holiday name' }}</div>
-                            <q-input dense v-model="form.name" outlined placeholder="Holiday name" :error="errors.name.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.name" outlined :error="errors.name.type" no-error-icon hide-bottom-space />
                         </div>
                     </div>
                     <div class="rc-cap q-mt-md" :class="{ 'rc-cap--bad': errors.category.type }">{{ errors.category.type ? errors.category.message : 'what kind of day it is' }}</div>
@@ -201,6 +202,7 @@ import { usePreferenceStore } from '../stores/preference-store';
 import { Toast } from 'src/boot/sweetalert';
 import PreferenceDialog from './PreferenceDialog.vue';
 import { usePrefWizard } from 'src/composables/usePrefWizard';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 import { toBars } from 'src/utils/prefBars';
 import PreferenceRail from './PreferenceRail.vue';
 import ManagePanel from 'src/components/ManagePanel.vue';
@@ -321,6 +323,8 @@ const wizard = usePrefWizard({
     stepDone, isEdit, onBlocked: () => validate(),
 });
 const page = wizard.page;
+// what the server refuses on saving goes on its step (and the steps list marks it)
+const saveIssues = useSaveIssues({ order: ORDER, goTo: key => wizard.go(key), pageOf: () => 'details', fallback: 'details', clearOn: () => form });
 const PAGE_INFO = {
     overview: { icon: 'bi-grid', bg: '#E5EEFC', fg: '#204888', title: 'The overview', hint: 'The day, its kind, and the ones around it.' },
     manage: { icon: 'bi-toggles', bg: '#FCE8E6', fg: '#A52E22', title: 'Manage it', hint: 'Change the holiday, or switch it on or off.' },
@@ -346,9 +350,6 @@ const reviewFacts = computed(() => [
     { label: 'Holiday name', value: form.name, icon: 'bi-tag', tone: 'amber', page: 'details' },
     { label: 'Kind of day', value: CATEGORY_LABEL[form.category], icon: 'bi-flag', tone: 'purple', page: 'details' },
 ]);
-const pills = computed(() => (isEdit.value && current.value
-    ? [{ label: current.value.isActive ? 'active' : 'inactive', on: true }, { label: moment(current.value.date).format('MMM DD, YYYY') }, { label: CATEGORY_LABEL[current.value.category] || 'Regular holiday' }]
-    : [{ label: 'new', on: true }]));
 const submitDisabled = computed(() => (isEdit.value ? !editing.value || (!!current.value && !current.value.isActive) : page.value !== 'review'));
 const submitHint = computed(() => (isEdit.value ? 'Enable it first.' : 'Go through the steps first: it is created from the review.'));
 // once something was marked wrong, the marks follow what is typed: they clear as it gets fixed
@@ -481,13 +482,7 @@ const save = async () => {
     } catch (error) {
         console.error('Error saving data:', error);
         PreferenceStore.isLoading = false;
-        Toast.fire({
-            icon: "error",
-            html: `
-                <div class="text-h6 text-bold text-uppercase">error!</div>
-                <div class="text-caption;">${error.response?.data?.message || 'An error occurred while saving the holiday.'}<div>
-            `
-        });
+        saveIssues.report(error, 'An error occurred while saving the holiday.');
     }
 };
 

@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { NavLastSeen, KioskRating, DiscussionComment, DiscussionOffice, PollVote, PollOffice, ComplaintOffice, Staff } = require('../models');
+const { NavLastSeen, KioskRating, DiscussionComment, DiscussionOffice, PollVote, PollOffice, ComplaintOffice, Staff, BackupLog } = require('../models');
 
 // Sections whose badge is "new since you last opened it" — tracked via NavLastSeen.
 const TIME_BASED_SECTIONS = ['feedback', 'discussion', 'poll'];
@@ -81,12 +81,21 @@ exports.getBadges = async (req, res) => {
         if (isScoped) complaintWhere.officeId = officeId;
         const complaintCount = await ComplaintOffice.count({ where: complaintWhere });
 
+        // Backup: the same reminder the Maintenance page shows, for the two roles that can open it (none made in the last 24 hours)
+        let backup = null;
+        if (['super', 'admin'].includes(role)) {
+            const last = await BackupLog.findOne({ where: { kind: 'backup', status: 'ok' }, order: [['id', 'DESC']], raw: true });
+            const at = last ? new Date(last.finishedAt || last.createdAt) : null;
+            if (!at || Date.now() - at.getTime() > 86400e3) backup = { lastAt: at };
+        }
+
         return res.json({
             data: {
                 feedback: feedbackCount,
                 complaint: complaintCount,
                 discussion: discussionCount,
-                poll: pollCount
+                poll: pollCount,
+                backup
             }
         });
     } catch (error) {

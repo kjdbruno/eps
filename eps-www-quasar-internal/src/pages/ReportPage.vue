@@ -3,7 +3,7 @@
         <!-- Only on paper: who this report is from and what it covers. -->
         <div class="rp-print-head">
             <div class="rp-print-title">EPS &middot; {{ activeTabTitle }}</div>
-            <div class="rp-print-sub">{{ year }} &middot; printed {{ printedOn }}</div>
+            <div class="rp-print-sub">{{ periodLabel }} &middot; printed {{ printedOn }}</div>
         </div>
 
         <!-- Pinned to the top while the report scrolls: the year, and the sections of the report. -->
@@ -11,8 +11,9 @@
             <div class="row items-center justify-between rp-header q-mb-md">
                 <div>
                     <div class="rp-eyebrow">reports &middot; {{ activeTabTitle }}</div>
-                    <div class="text-h5">{{ year }}</div>
+                    <div class="text-h5">{{ periodLabel }}</div>
                 </div>
+                <div class="row items-center q-gutter-sm no-wrap">
                 <div class="rp-year-group">
                     <q-btn flat dense round size="sm" icon="bi-chevron-left" @click="stepYear(-1)">
                         <q-tooltip>Previous year</q-tooltip>
@@ -21,6 +22,10 @@
                     <q-btn flat dense round size="sm" icon="bi-chevron-right" :disable="year >= currentYear" @click="stepYear(1)">
                         <q-tooltip>Next year</q-tooltip>
                     </q-btn>
+                </div>
+                <div class="rp-period-group">
+                    <button v-for="p in PERIODS" :key="p.key" type="button" class="rp-period-btn" :class="{ 'rp-period-btn--on': period === p.key }" @click="setPeriod(p.key)">{{ p.label }}</button>
+                </div>
                 </div>
             </div>
             <div class="rp-header">
@@ -37,7 +42,7 @@
 
         <!-- ============================== SUMMARY ============================== -->
         <div v-if="tab === 'summary'">
-            <div class="ov-title">{{ year }} in numbers</div>
+            <div class="ov-title">{{ periodLabel }} in numbers</div>
             <div class="ov-kpi-grid q-mb-lg">
                 <div class="ov-kpi">
                     <div class="ov-kpi-head"><q-icon name="bi-emoji-smile" size="16px" /> citizen satisfaction</div>
@@ -138,7 +143,7 @@
                         </div>
                     </div>
                 </div>
-                <div v-if="!performanceSorted.length" class="ov-empty q-ma-md">no office figures for {{ year }}</div>
+                <div v-if="!performanceSorted.length" class="ov-empty q-ma-md">no office figures for {{ periodLabel }}</div>
             </div>
         </div>
 
@@ -181,7 +186,7 @@
             <div class="ov-title">satisfaction at a glance</div>
             <div class="ov-kpi-grid q-mb-lg">
                 <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-emoji-smile" size="16px" /> CSM score</div><div class="ov-kpi-value">{{ systemCsmAverage }}</div><div class="ov-kpi-sub">system-wide, target 85%</div></div>
-                <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-people" size="16px" /> respondents</div><div class="ov-kpi-value">{{ csm.csm.reduce((n, o) => n + o.totalRespondents, 0) }}</div><div class="ov-kpi-sub">CSM reports in {{ year }}</div></div>
+                <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-people" size="16px" /> respondents</div><div class="ov-kpi-value">{{ csm.csm.reduce((n, o) => n + o.totalRespondents, 0) }}</div><div class="ov-kpi-sub">CSM reports in {{ periodLabel }}</div></div>
                 <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-arrow-down-circle" size="16px" /> weakest area</div><div class="ov-kpi-value rp-kpi-text">{{ lowestSqdLabel }}</div><div class="ov-kpi-sub">lowest-scoring dimension</div></div>
             </div>
 
@@ -206,7 +211,7 @@
                         </div>
                     </div>
                 </div>
-                <div v-if="!csm.csm.length" class="ov-empty q-ma-md">no CSM reports for {{ year }}</div>
+                <div v-if="!csm.csm.length" class="ov-empty q-ma-md">no CSM reports for {{ periodLabel }}</div>
             </div>
 
             <div class="ov-title">feedback and CSM, side by side</div>
@@ -226,7 +231,7 @@
                         </div>
                     </div>
                 </div>
-                <div v-if="!csm.comparison.length" class="ov-empty q-ma-md">nothing to compare for {{ year }}</div>
+                <div v-if="!csm.comparison.length" class="ov-empty q-ma-md">nothing to compare for {{ periodLabel }}</div>
             </div>
         </div>
 
@@ -284,7 +289,7 @@
             <div class="ov-title">activity log</div>
             <div class="ov-card q-pa-none q-mb-lg">
                 <div class="rp-logbar no-print">
-                    <div class="rp-note" style="padding: 0; border: 0;">Every internal action in {{ year }}: feedback handling, and the discussion, survey, office, user, holiday, canned message, client account and CSM report administration. Newest first.</div>
+                    <div class="rp-note" style="padding: 0; border: 0;">Every internal action in {{ periodLabel }}: feedback handling, and the discussion, survey, office, user, holiday, canned message, client account and CSM report administration. Newest first.</div>
                     <div class="row items-center q-col-gutter-sm q-mt-xs">
                         <div class="col">
                             <q-input outlined dense v-model="activitySearch" placeholder="Search description or staff name..." class="rp-search">
@@ -310,7 +315,7 @@
                         </div>
                     </div>
                 </div>
-                <div v-else class="ov-empty q-ma-md">no activity recorded for {{ year }}</div>
+                <div v-else class="ov-empty q-ma-md">no activity recorded for {{ periodLabel }}</div>
             </div>
         </div>
 
@@ -328,7 +333,7 @@
                     <button type="button" class="rp-action" :disabled="exporting" @click="exportPdf">
                         <q-spinner-ios v-if="exporting" size="20px" color="primary" />
                         <q-icon v-else name="bi-file-earmark-pdf" size="20px" />
-                        <span><b>Export as PDF</b><small>Preview the {{ activeTabTitle }} report for {{ year }} and save it.</small></span>
+                        <span><b>Export as PDF</b><small>Preview the {{ activeTabTitle }} report for {{ periodLabel }} and save it.</small></span>
                     </button>
                     <button type="button" class="rp-action" @click="printPage">
                         <q-icon name="bi-printer" size="20px" />
@@ -345,7 +350,7 @@
                     <div class="rc-block-title">this report</div>
                     <div class="rc-kv">
                         <span>Section</span><span class="text-capitalize">{{ activeTabTitle }}</span>
-                        <span>Year</span><span>{{ year }}</span>
+                        <span>Period</span><span>{{ periodLabel }}</span>
                         <span>Prepared</span><span>{{ printedOn }}</span>
                     </div>
                 </div>
@@ -390,8 +395,17 @@ const nextChartColor = () => SHUFFLED_COLORS[_nextColorIdx++ % SHUFFLED_COLORS.l
 
 const currentYear = moment().year();
 const year = ref(currentYear);
+const period = ref('year'); // 'week' | 'month' | 'year': the report covers that last week, month or the whole year
+// the dates the period covers: the same windows the other pages use (for a past year, its last week or month)
+const periodLabel = computed(() => {
+    if (period.value === 'year') return String(year.value);
+    const ref_ = year.value === currentYear ? moment() : moment(`${year.value}-12-31`, 'YYYY-MM-DD');
+    const since = period.value === 'week' ? moment(ref_).startOf('isoWeek') : moment(ref_).startOf('month');
+    return `${since.format('MMM D')} – ${ref_.format('MMM D, YYYY')}`;
+});
 const loading = ref(false);
 
+const PERIODS = [{ key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }, { key: 'year', label: 'Year' }];
 const tabs = [
     { key: 'summary', label: 'summary', icon: 'bi-grid-1x2' },
     { key: 'performance', label: 'offices', icon: 'bi-building' },
@@ -530,7 +544,7 @@ const overallSatisfaction = computed(() => {
 const overallSatisfactionLabel = computed(() => overallSatisfaction.value != null ? `${Math.round(overallSatisfaction.value)}%` : '—');
 
 const loadSummary = async () => {
-    const params = { period: 'year', year: year.value };
+    const params = { period: period.value, year: year.value };
     const [complaintRes, feedbackRes] = await Promise.all([
         api.get('/complaint/analytics', { params }),
         api.get('/feedback/analytics', { params }),
@@ -567,7 +581,7 @@ const officeStats = (o) => [
 ];
 
 const loadPerformance = async () => {
-    const response = await api.get('/report/office-performance', { params: { year: year.value } });
+    const response = await api.get('/report/office-performance', { params: { period: period.value, year: year.value } });
     performance.value = response.data || { data: [], systemReassignmentRate: 0 };
 };
 
@@ -597,7 +611,7 @@ const accountStats = (a) => [
 ];
 
 const loadAccountPerformance = async () => {
-    const response = await api.get('/report/account-performance', { params: { year: year.value } });
+    const response = await api.get('/report/account-performance', { params: { period: period.value, year: year.value } });
     accountPerformance.value = response.data || { data: [] };
 };
 
@@ -623,7 +637,7 @@ const lowestSqdLabel = computed(() => {
 });
 
 const loadCsm = async () => {
-    const response = await api.get('/report/csm', { params: { year: year.value } });
+    const response = await api.get('/report/csm', { params: { period: period.value, year: year.value } });
     csm.value = response.data || { csm: [], comparison: [], sqdLabels: [] };
 };
 
@@ -700,7 +714,7 @@ const applyEngagementCharts = () => {
 };
 
 const loadEngagement = async () => {
-    const params = { period: 'year', year: year.value };
+    const params = { period: period.value, year: year.value };
     const [discussionRes, pollRes] = await Promise.all([
         api.get('/discussion', { params }),
         api.get('/poll', { params: { ...params, guestToken: null } }),
@@ -724,7 +738,7 @@ const cell = (value, tone) => ({ value: value ?? '—', tone });
 const toneFor = (rate) => rate == null ? null : rate >= 80 ? 'good' : rate >= 60 ? 'warn' : 'bad';
 
 const buildExportPayload = () => {
-    const meta = `Year ${year.value}`;
+    const meta = period.value === 'year' ? `Year ${periodLabel.value}` : `${period.value === 'week' ? 'Week' : 'Month'} ${periodLabel.value}`;
 
     if (tab.value === 'summary') {
         return {
@@ -738,7 +752,7 @@ const buildExportPayload = () => {
                 { label: 'surveys created', value: String(pollTotals.value.polls) },
             ],
             sections: [{
-                title: `${year.value} at a glance, by module`,
+                title: `${periodLabel.value} at a glance, by module`,
                 columns: [{ label: 'module' }, { label: 'volume', num: true }, { label: 'engagement', num: true }, { label: 'satisfaction / rate', num: true }],
                 rows: [
                     [cell('Feedback'), cell(`${summary.value.complaint.kpis.totalComplaints ?? 0} filed`), cell(`${summary.value.complaint.kpis.unassignedCount ?? 0} unassigned`), cell(summary.value.complaint.kpis.avgSatisfaction != null ? summary.value.complaint.kpis.avgSatisfaction + ' ★' : '—')],
@@ -760,7 +774,7 @@ const buildExportPayload = () => {
                 { label: 'offices <60% ARTA-compliant', value: String(officesNeedingAttention.value) },
             ],
             sections: [{
-                title: `office performance scorecard · ${year.value}`,
+                title: `office performance scorecard · ${periodLabel.value}`,
                 note: 'Assigned/received/completed counts, average ack & resolution time, ARTA/EODB compliance rate, AI auto-assignment rate, and satisfaction on both citizen channels.',
                 columns: [
                     { label: 'office' }, { label: 'assigned', num: true }, { label: 'received', num: true }, { label: 'completed', num: true },
@@ -792,7 +806,7 @@ const buildExportPayload = () => {
                 { label: 'accounts with a corrected "done"', value: String(accountsWithCorrections.value) },
             ],
             sections: [{
-                title: `account performance scorecard · ${year.value}`,
+                title: `account performance scorecard · ${periodLabel.value}`,
                 note: 'Received/completed/responded counts and average ack/resolution time are per-account (not per-office); satisfaction is on that account\'s own responses; "done" corrections counts how often a supervisor sent their completion mark back.',
                 columns: [
                     { label: 'account' }, { label: 'role' }, { label: 'office' },
@@ -826,7 +840,7 @@ const buildExportPayload = () => {
             ],
             sections: [
                 {
-                    title: `Client Satisfaction Measurement (CSM) by office · ${year.value}`,
+                    title: `Client Satisfaction Measurement (CSM) by office · ${periodLabel.value}`,
                     note: 'The ARTA-mandated 8-dimension CSM survey (SQD0-8), collected via kiosk/manual CSM report entries.',
                     columns: [
                         { label: 'office' }, { label: 'respondents', num: true }, { label: 'overall %', num: true },
@@ -839,7 +853,7 @@ const buildExportPayload = () => {
                     ])
                 },
                 {
-                    title: `Feedback vs. CSM report satisfaction · ${year.value}`,
+                    title: `Feedback vs. CSM report satisfaction · ${periodLabel.value}`,
                     note: 'Two different scales on purpose — feedback responses are rated 1-5 stars by the citizen; CSM reports use the CSM % above.',
                     columns: [{ label: 'office' }, { label: 'feedback satisfaction', num: true }, { label: 'ratings', num: true }, { label: 'CSM satisfaction', num: true }, { label: 'responses', num: true }],
                     rows: csm.value.comparison.map(o => [
@@ -878,7 +892,7 @@ const buildExportPayload = () => {
             { label: 'total activities logged', value: String(activityLog.value.length) },
         ],
         sections: [{
-            title: `internal activity · ${year.value}`,
+            title: `internal activity · ${periodLabel.value}`,
             note: 'Feedback handling plus Discussion/Survey/Office/User/Holiday/CSM report administration, newest first.',
             columns: [{ label: 'when' }, { label: 'module' }, { label: 'action' }, { label: 'description' }, { label: 'by' }],
             rows: filteredActivityLog.value.map(row => [
@@ -970,7 +984,7 @@ const filteredActivityLog = computed(() => {
 });
 
 const loadActivityLog = async () => {
-    const response = await api.get('/report/activity-log', { params: { year: year.value } });
+    const response = await api.get('/report/activity-log', { params: { period: period.value, year: year.value } });
     activityLog.value = response.data.data || [];
 };
 
@@ -990,6 +1004,12 @@ const loadActiveTab = async (opts = {}) => {
     } finally {
         loading.value = false;
     }
+};
+
+const setPeriod = (p) => {
+    if (period.value === p) return;
+    period.value = p;
+    loadActiveTab();
 };
 
 const stepYear = (delta) => {
@@ -1026,6 +1046,9 @@ onMounted(() => {
     padding: 2px 4px;
     gap: 2px;
 }
+.rp-period-group { display: inline-flex; background: #F6F9FC; border: 1px solid #DCE4F0; border-radius: 8px; padding: 2px; gap: 2px; }
+.rp-period-btn { border: 0; background: transparent; color: #4C5C79; min-height: 26px; padding: 0 12px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; }
+.rp-period-btn--on { background: var(--q-primary); color: #fff; }
 .rp-year-value {
     min-width: 44px;
     text-align: center;

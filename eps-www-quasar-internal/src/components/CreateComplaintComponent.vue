@@ -1,188 +1,105 @@
 <template>
-    <q-dialog persistent :model-value="modelValue" class="dialog dialog--wide" @update:model-value="v => emit('update:modelValue', v)" @before-show="init">
-        <q-card>
-            <q-card-section class="row items-center no-wrap">
+    <PreferenceDialog
+        :model-value="modelValue" :eyebrow="isEdit ? 'staff-filed feedback' : 'walk-in or phone report'" :title="isEdit ? (complaint?.referenceNo || 'edit feedback') : 'file feedback'"
+        :pages="pages" :page="page" :info="current" :checks="checks" :problems="problems" :issues="saveIssues.issues.value" :is-edit="isEdit"
+        :lock-hint="!isEdit && !stepDone(page) && page !== 'review'" :show-step="false"
+        submit-label="submit" :loading="loading"
+        @update:model-value="v => emit('update:modelValue', v)" @before-show="init" @go="go" @step="step" @submit="submit"
+    >
+        <!-- ============================== citizen ============================== -->
+        <div v-show="page === 'citizen'" class="rc-block">
+            <div class="rc-block-title">who is it for</div>
+            <div class="cc-grid">
                 <div>
-                    <div class="text-caption">{{ isEdit ? 'staff-filed feedback' : 'walk-in or phone report' }}</div>
-                    <div class="text-h5 text-uppercase">{{ isEdit ? (complaint?.referenceNo || 'edit feedback') : 'file feedback' }}</div>
-                    <div class="rc-hero-badges">
-                        <template v-if="isEdit">
-                            <span class="rc-hero-pill rc-hero-pill--on">{{ complaint?.status }}</span>
-                            <span v-for="co in (complaint?.complaintOffices || []).filter(o => o.isActive)" :key="co.id" class="rc-hero-pill">{{ co.office?.alias || co.office?.name }}</span>
-                            <span class="rc-hero-pill">editing</span>
-                        </template>
-                        <template v-else>
-                            <span class="rc-hero-pill rc-hero-pill--on">new</span>
-                            <span class="rc-hero-pill">account + email sent</span>
-                            <span class="rc-hero-pill">routed automatically</span>
-                        </template>
+                    <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.firstname.type }">{{ FormErrors.firstname.type ? FormErrors.firstname.msg : 'firstname' }}</div>
+                    <q-input dense v-model="firstname" outlined placeholder="Firstname" :error="FormErrors.firstname.type" no-error-icon hide-bottom-space />
+                </div>
+                <div>
+                    <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.lastname.type }">{{ FormErrors.lastname.type ? FormErrors.lastname.msg : 'lastname' }}</div>
+                    <q-input dense v-model="lastname" outlined placeholder="Lastname" :error="FormErrors.lastname.type" no-error-icon hide-bottom-space />
+                </div>
+                <div>
+                    <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.email.type }">{{ FormErrors.email.type ? FormErrors.email.msg : 'email' }}</div>
+                    <q-input dense v-model="email" outlined placeholder="name@example.com" :error="FormErrors.email.type" no-error-icon hide-bottom-space />
+                </div>
+                <div>
+                    <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.contactNo.type }">{{ FormErrors.contactNo.type ? FormErrors.contactNo.msg : 'contact no. (optional)' }}</div>
+                    <q-input dense v-model="contactNo" outlined placeholder="09XXXXXXXXX" :error="FormErrors.contactNo.type" no-error-icon hide-bottom-space />
+                </div>
+            </div>
+            <div class="cc-note">
+                <q-icon name="bi-info-circle" size="16px" />
+                <span v-if="isEdit">Changing the email or contact number updates the citizen's account, which may be shared with other feedback.</span>
+                <span v-else>The citizen gets a temporary account here (unless they already have one), and this email receives the feedback's details, the sign-in details with the default password, a verification code, and the steps to follow its status.</span>
+            </div>
+        </div>
+
+        <!-- ============================== feedback ============================== -->
+        <div v-show="page === 'feedback'" class="rc-block cc-fill">
+            <div class="rc-block-title">what happened</div>
+            <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.complaint.type }">{{ FormErrors.complaint.type ? FormErrors.complaint.msg : 'summary of the feedback' }}</div>
+            <q-input dense
+                v-model="complaintContent" type="textarea" autogrow rows="3" outlined hide-bottom-space class="cc-textarea"
+                placeholder="Describe the concern in the citizen's own words: what, where and since when..." :error="FormErrors.complaint.type" no-error-icon
+            />
+            <div class="rc-field-foot">
+                <span>{{ isEdit ? 'The offices see this exactly as written.' : 'The system reads this and sends it to the right office, so be specific.' }}</span>
+                <span>{{ complaintContent.trim().length }}</span>
+            </div>
+        </div>
+
+        <!-- ============================== evidence ============================== -->
+        <div v-show="page === 'evidence'" class="rc-block">
+            <div class="rc-block-title">photos<span class="rc-count">{{ keptFiles.length + (file?.length || 0) }}</span></div>
+            <template v-if="isEdit && existingFiles.length">
+                <div class="rc-cap">on file now</div>
+                <div class="rc-photos q-mb-md">
+                    <div v-for="f in existingFiles" :key="f.id" class="cc-thumb" :class="{ 'cc-thumb--gone': removedFileIds.includes(f.id) }">
+                        <img v-if="!isPdf(f)" :src="fileSrc(f)" :alt="f.filename || 'photo'" />
+                        <div v-else class="cc-thumb-pdf"><q-icon name="bi-file-earmark-pdf" size="28px" color="primary" /></div>
+                        <q-btn round dense unelevated size="sm" :icon="removedFileIds.includes(f.id) ? 'bi-arrow-counterclockwise' : 'bi-trash3'" :color="removedFileIds.includes(f.id) ? 'primary' : 'negative'" class="cc-thumb-x" @click="toggleRemoveFile(f.id)">
+                            <q-tooltip>{{ removedFileIds.includes(f.id) ? 'Keep it' : 'Remove it' }}</q-tooltip>
+                        </q-btn>
+                        <span v-if="removedFileIds.includes(f.id)" class="cc-thumb-flag">will be removed</span>
                     </div>
                 </div>
-                <q-space />
-                <q-btn unelevated round flat icon="bi-x-circle" @click="() => emit('update:modelValue', false)" />
-            </q-card-section>
+            </template>
 
-            <q-card-section class="col rc-split">
-                <!-- the pages of the form -->
-                <aside class="rc-side">
-                    <template v-for="(n, i) in pages" :key="n.key">
-                        <div v-if="i === 0" class="rc-side-title">{{ isEdit ? 'Editing' : 'Filing' }}</div>
-                        <button
-                            type="button" class="rc-side-item" :class="{ 'rc-side-item--on': page === n.key, 'rc-side-item--locked': !n.open }"
-                            :disabled="!n.open" @click="go(n.key)"
-                        >
-                            <q-icon :name="n.icon" />
-                            <span>{{ n.label }}</span>
-                            <q-icon v-if="!n.open" name="bi-lock-fill" size="12px" class="cc-state" />
-                            <q-icon v-else-if="n.state === 'bad'" name="bi-exclamation-circle-fill" size="14px" class="cc-state cc-state--bad" />
-                            <q-icon v-else-if="n.state === 'ok'" name="bi-check-circle-fill" size="14px" class="cc-state cc-state--ok" />
-                            <b v-else-if="n.count">{{ n.count }}</b>
-                        </button>
-                    </template>
-                </aside>
+            <div class="rc-cap">{{ isEdit ? 'add photos' : 'add photos (optional)' }}</div>
+            <FileDrop v-model="file" :max="5" hint="up to 5 images" />
+        </div>
 
-                <div class="rc-main">
-                    <div class="rc-page rc-page--form">
-                        <div class="rc-pg-head">
-                            <div class="wz-action" :style="{ '--wz-bg': current.bg, '--wz-fg': current.fg }">
-                                <div class="wz-action-icon"><q-icon :name="current.icon" size="24px" /></div>
-                                <div class="col" style="min-width: 0;">
-                                    <div class="wz-action-eyebrow">{{ isEdit ? 'editing' : 'step ' + (pageIndex + 1) + ' of ' + pages.length }}</div>
-                                    <div class="wz-action-title">{{ current.title }}</div>
-                                    <div class="wz-action-hint">{{ current.hint }}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="rc-pg-main">
-                            <!-- ============================== citizen ============================== -->
-                            <div v-show="page === 'citizen'" class="rc-block">
-                                <div class="rc-block-title">who is it for</div>
-                                <div class="cc-grid">
-                                    <div>
-                                        <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.firstname.type }">{{ FormErrors.firstname.type ? FormErrors.firstname.msg : 'firstname' }}</div>
-                                        <q-input dense v-model="firstname" outlined placeholder="Firstname" :error="FormErrors.firstname.type" no-error-icon hide-bottom-space />
-                                    </div>
-                                    <div>
-                                        <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.lastname.type }">{{ FormErrors.lastname.type ? FormErrors.lastname.msg : 'lastname' }}</div>
-                                        <q-input dense v-model="lastname" outlined placeholder="Lastname" :error="FormErrors.lastname.type" no-error-icon hide-bottom-space />
-                                    </div>
-                                    <div>
-                                        <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.email.type }">{{ FormErrors.email.type ? FormErrors.email.msg : 'email' }}</div>
-                                        <q-input dense v-model="email" outlined placeholder="name@example.com" :error="FormErrors.email.type" no-error-icon hide-bottom-space />
-                                    </div>
-                                    <div>
-                                        <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.contactNo.type }">{{ FormErrors.contactNo.type ? FormErrors.contactNo.msg : 'contact no. (optional)' }}</div>
-                                        <q-input dense v-model="contactNo" outlined placeholder="09XXXXXXXXX" :error="FormErrors.contactNo.type" no-error-icon hide-bottom-space />
-                                    </div>
-                                </div>
-                                <div class="cc-note">
-                                    <q-icon name="bi-info-circle" size="16px" />
-                                    <span v-if="isEdit">Changing the email or contact number updates the citizen's account, which may be shared with other feedback.</span>
-                                    <span v-else>The citizen gets a temporary account here (unless they already have one), and this email receives the feedback's details, the sign-in details with the default password, a verification code, and the steps to follow its status.</span>
-                                </div>
-                            </div>
-
-                            <!-- ============================== feedback ============================== -->
-                            <div v-show="page === 'feedback'" class="rc-block cc-fill">
-                                <div class="rc-block-title">what happened</div>
-                                <div class="rc-cap" :class="{ 'rc-cap--bad': FormErrors.complaint.type }">{{ FormErrors.complaint.type ? FormErrors.complaint.msg : 'summary of the feedback' }}</div>
-                                <q-input dense
-                                    v-model="complaintContent" type="textarea" outlined hide-bottom-space class="cc-textarea"
-                                    placeholder="Describe the concern in the citizen's own words: what, where and since when..." :error="FormErrors.complaint.type" no-error-icon
-                                />
-                                <div class="rc-field-foot">
-                                    <span>{{ isEdit ? 'The offices see this exactly as written.' : 'The system reads this and sends it to the right office, so be specific.' }}</span>
-                                    <span>{{ complaintContent.trim().length }}</span>
-                                </div>
-                            </div>
-
-                            <!-- ============================== evidence ============================== -->
-                            <div v-show="page === 'evidence'" class="rc-block">
-                                <div class="rc-block-title">photos<span class="rc-count">{{ keptFiles.length + (file?.length || 0) }}</span></div>
-                                <template v-if="isEdit && existingFiles.length">
-                                    <div class="rc-cap">on file now</div>
-                                    <div class="rc-photos q-mb-md">
-                                        <div v-for="f in existingFiles" :key="f.id" class="cc-thumb" :class="{ 'cc-thumb--gone': removedFileIds.includes(f.id) }">
-                                            <img v-if="!isPdf(f)" :src="fileSrc(f)" :alt="f.filename || 'photo'" />
-                                            <div v-else class="cc-thumb-pdf"><q-icon name="bi-file-earmark-pdf" size="28px" color="primary" /></div>
-                                            <q-btn round dense unelevated size="sm" :icon="removedFileIds.includes(f.id) ? 'bi-arrow-counterclockwise' : 'bi-trash3'" :color="removedFileIds.includes(f.id) ? 'primary' : 'negative'" class="cc-thumb-x" @click="toggleRemoveFile(f.id)">
-                                                <q-tooltip>{{ removedFileIds.includes(f.id) ? 'Keep it' : 'Remove it' }}</q-tooltip>
-                                            </q-btn>
-                                            <span v-if="removedFileIds.includes(f.id)" class="cc-thumb-flag">will be removed</span>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                <div class="rc-cap">{{ isEdit ? 'add photos' : 'add photos (optional)' }}</div>
-                                <FileDrop v-model="file" :max="5" hint="up to 5 images" />
-                            </div>
-
-                            <!-- ============================== review ============================== -->
-                            <div v-if="!isEdit && page === 'review'" class="rc-block">
-                                <div class="rc-block-title">about to be filed</div>
-                                <div class="rc-facts">
-                                    <div v-for="row in reviewFacts" :key="row.label" class="rc-fact" :class="{ 'rc-fact--top': row.wrap }">
-                                        <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
-                                        <span class="rc-fact-text">
-                                            <span class="rc-fact-label">{{ row.label }}</span>
-                                            <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
-                                        </span>
-                                        <q-space />
-                                        <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="rc-pg-foot">
-                            <q-btn flat round size="sm" color="grey-8" icon="bi-arrow-left" :disable="pageIndex === 0" @click="step(-1)"><q-tooltip>Previous step</q-tooltip></q-btn>
-                            <span v-if="!isEdit && !stepDone(page) && page !== 'review'" class="cc-foot-hint"><q-icon name="bi-lock" size="13px" /> Complete this step to open the next one</span>
-                            <q-btn v-if="pageIndex < pages.length - 1" flat round size="sm" color="grey-8" icon="bi-arrow-right" @click="step(1)"><q-tooltip>Next step</q-tooltip></q-btn>
-                        </div>
-
-                        <!-- the rail: what is still missing, and the button that saves -->
-                        <div class="rc-pg-side">
-                            <div class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div class="rc-reply-grow">
-                                        <div class="rc-cap">{{ isEdit ? 'before you save' : 'before it can be filed' }}<span class="rc-count">{{ checks.filter(c => c.ok).length }} / {{ checks.length }}</span></div>
-                                        <ValidationCards :pages="pages" :checks="checks" :page="page" @go="go" />
-                                        <div v-if="isEdit && removedFileIds.length" class="cc-note q-mt-md">
-                                            <q-icon name="bi-trash3" size="16px" />
-                                            <span>{{ removedFileIds.length }} photo(s) will be removed when you save.</span>
-                                        </div>
-                                    </div>
-                                    <div v-if="problems.length" class="rc-problems">
-                                        <div v-for="p in problems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
-                                    </div>
-                                    <q-btn 
-                                        no-caps unelevated color="primary" :icon="isEdit ? 'bi-check2' : 'bi-send'" :label="isEdit ? 'save changes' : 'file feedback'"
-                                        class="rc-send rc-reply-send" :disable="!isEdit && page !== 'review'" :loading="loading" @click="submit"
-                                    >
-                                        <q-tooltip v-if="!isEdit && page !== 'review'">Go through the steps first: it is filed from the review.</q-tooltip>
-                                    </q-btn>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        <!-- ============================== review ============================== -->
+        <div v-if="!isEdit && page === 'review'" class="rc-block">
+            <div class="rc-block-title">about to be filed</div>
+            <div class="rc-facts">
+                <div v-for="row in reviewFacts" :key="row.label" class="rc-fact" :class="{ 'rc-fact--top': row.wrap }">
+                    <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
+                    <span class="rc-fact-text">
+                        <span class="rc-fact-label">{{ row.label }}</span>
+                        <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
+                    </span>
+                    <q-space />
+                    <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
                 </div>
-            </q-card-section>
-
-            <q-inner-loading :showing="loading">
-                <q-spinner-ios color="primary" size="md" />
-                <div class="text-caption text-uppercase text-grey">we're working on it</div>
-            </q-inner-loading>
-        </q-card>
-    </q-dialog>
+            </div>
+        </div>
+        <template #rail>
+            <div v-if="isEdit && removedFileIds.length" class="cc-note">
+                <q-icon name="bi-trash3" size="16px" />
+                <span>{{ removedFileIds.length }} photo(s) will be removed when you save.</span>
+            </div>
+        </template>
+    </PreferenceDialog>
 </template>
 
 <script setup>
-import ValidationCards from 'src/components/ValidationCards.vue';
+import PreferenceDialog from 'src/components/PreferenceDialog.vue';
 import FileDrop from 'src/components/FileDrop.vue';
 import { ref, reactive, computed, watch } from 'vue';
 import { api } from 'src/boot/axios';
 import { Toast } from 'src/boot/sweetalert';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 
 // One dialog for both filing and editing. When `complaint` is passed it runs in edit mode:
 // pre-filled from it, submitting a PATCH instead of a POST. Only ever passed a complaint with
@@ -263,6 +180,15 @@ const pages = computed(() => {
     if (!isEdit.value) base.push({ key: 'review', open: isOpen('review'), icon: 'bi-clipboard-check', label: 'review' });
     return base;
 });
+// what the server refuses on saving goes on its step (the steps list marks it) and the dialog opens the first one
+const FIELD_PAGE = { firstname: 'citizen', lastname: 'citizen', email: 'citizen', contactNo: 'citizen', content: 'feedback', files: 'evidence' };
+const saveIssues = useSaveIssues({
+    order: () => pages.value.map(p => p.key),
+    goTo: key => { page.value = key; },
+    pageOf: field => FIELD_PAGE[field],
+    pageOfText: text => (/name|email|contact|phone/i.test(text) ? 'citizen' : (/content|describe|feedback/i.test(text) ? 'feedback' : (/photo|file|image|upload/i.test(text) ? 'evidence' : null))),
+    clearOn: () => [firstname.value, lastname.value, email.value, contactNo.value, complaintContent.value, file.value],
+});
 const pageState = (errorKeys, complete) => {
     if (errorKeys.some(k => FormErrors[k].type)) return 'bad';
     return complete ? 'ok' : '';
@@ -300,6 +226,7 @@ const reviewFacts = computed(() => [
 ]);
 
 const init = () => {
+    saveIssues.clear();
     page.value = 'citizen';
     firstname.value = existingUser.value?.firstname || '';
     lastname.value = existingUser.value?.lastname || '';
@@ -367,6 +294,7 @@ watch([firstname, lastname, email, contactNo, complaintContent], () => {
 });
 
 const submit = async () => {
+    saveIssues.clear();
     if (!validate()) return;
     loading.value = true;
     try {
@@ -403,10 +331,7 @@ const submit = async () => {
         emit('saved');
     } catch (error) {
         console.error('Error saving complaint:', error);
-        Toast.fire({
-            icon: "error",
-            html: `<div class="text-h6 text-bold text-uppercase">something went wrong</div><div class="text-caption">${error?.response?.data?.message || 'Unable to save this feedback.'}<div>`
-        });
+        saveIssues.report(error, 'Unable to save this feedback.');
     } finally {
         loading.value = false;
     }
@@ -420,7 +345,7 @@ const submit = async () => {
 .cc-note .q-icon { margin-top: 2px; color: #8493AC; }
 .cc-fill :deep(.cc-textarea) { display: flex; }
 .cc-fill :deep(.cc-textarea .q-field__control) { height: auto; }
-.cc-fill :deep(.cc-textarea textarea) { min-height: 280px; resize: vertical; padding: 12px 14px; }
+.cc-fill :deep(.cc-textarea textarea) { min-height: 88px; max-height: 136px; resize: none; padding: 8px 12px; line-height: 24px; }
 
 .cc-state--ok { color: #1C8A3B; }
 .cc-state--bad { color: #C0392B; }

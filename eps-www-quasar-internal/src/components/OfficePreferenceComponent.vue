@@ -73,16 +73,17 @@
 
         <PreferenceDialog
             v-model="PreferenceStore.dialog" eyebrow="office preference" :title="isEdit ? 'modify office' : 'new office'"
-            :pills="pills" :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems"
+            :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems" :issues="saveIssues.issues.value"
             :is-edit="isEdit" :readonly="isEdit && !editing" :lock-hint="!isEdit && !stepDone(page) && page !== 'review'"
-            :submit-label="isEdit ? 'save changes' : 'create office'" :submit-disabled="submitDisabled" :submit-hint="submitHint"
+            submit-label="submit" :submit-disabled="submitDisabled" :submit-hint="submitHint"
             :loading="PreferenceStore.isLoading"
-            @before-show="openDialog(PreferenceStore.office)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
+            @before-show="saveIssues.clear(); openDialog(PreferenceStore.office)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
         >
-            <template #side-foot>
-                <button v-if="isEdit && editing" type="button" class="rc-side-item pd-stop" @click="stopEditing">
-                    <q-icon name="bi-arrow-left-circle" />
-                    <span>Stop modifying</span>
+            <template #rail-foot>
+                <button v-if="isEdit && editing" type="button" class="pd-cancel" @click="stopEditing">
+                    <q-icon name="bi-x-circle" size="14px" />
+                    <span>Leave without saving: <b>Cancel</b></span>
+                    <q-icon name="bi-arrow-left-short" size="18px" />
                     <q-tooltip>Go back to the office without saving</q-tooltip>
                 </button>
             </template>
@@ -227,15 +228,15 @@
                     <div class="pf-grid pf-grid--3">
                         <div class="pf-span-2">
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.name.type }">{{ errors.name.type ? errors.name.message : 'office name' }}</div>
-                            <q-input dense v-model="form.name" outlined placeholder="Office name" :error="errors.name.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.name" outlined :error="errors.name.type" no-error-icon hide-bottom-space />
                         </div>
                         <div>
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.alias.type }">{{ errors.alias.type ? errors.alias.message : 'alias (the short code)' }}</div>
-                            <q-input dense v-model="form.alias" outlined placeholder="e.g. CICTO" :error="errors.alias.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.alias" outlined :error="errors.alias.type" no-error-icon hide-bottom-space />
                         </div>
                         <div class="pf-span-3">
                             <div class="rc-cap" :class="{ 'rc-cap--bad': errors.email.type }">{{ errors.email.type ? errors.email.message : 'office email' }}</div>
-                            <q-input dense v-model="form.email" type="email" outlined placeholder="office@example.com" :error="errors.email.type" no-error-icon hide-bottom-space />
+                            <q-input dense v-model="form.email" type="email" outlined :error="errors.email.type" no-error-icon hide-bottom-space />
                         </div>
                     </div>
                 </div>
@@ -280,6 +281,7 @@ import { usePreferenceStore } from '../stores/preference-store';
 import { Toast } from 'src/boot/sweetalert';
 import PreferenceDialog from './PreferenceDialog.vue';
 import { usePrefWizard } from 'src/composables/usePrefWizard';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 import { toBars } from 'src/utils/prefBars';
 import PreferenceRail from './PreferenceRail.vue';
 import ManagePanel from 'src/components/ManagePanel.vue';
@@ -373,6 +375,8 @@ const startEditing = () => { editing.value = true; wizard.go('details'); };
 const stopEditing = () => { editing.value = false; wizard.go('manage'); };
 const wizard = usePrefWizard({ order: ORDER, stepDone, isEdit, onBlocked: () => validate() });
 const page = wizard.page;
+// what the server refuses on saving goes on its step (and the steps list marks it)
+const saveIssues = useSaveIssues({ order: ORDER, goTo: key => wizard.go(key), pageOf: field => (field === 'mandate' ? 'mandate' : 'details'), fallback: 'details', clearOn: () => form });
 const PAGE_INFO = {
     overview: { icon: 'bi-grid', bg: '#E5EEFC', fg: '#204888', title: 'The overview', hint: 'The office and what it holds at a glance.' },
     staff: { icon: 'bi-people', bg: '#E4F6EA', fg: '#1C8A3B', title: 'Its staff', hint: 'The accounts that belong to this office.' },
@@ -415,9 +419,6 @@ const reviewFacts = computed(() => [
     { label: 'Email', value: form.email, icon: 'bi-envelope', tone: 'red', page: 'details' },
     { label: 'Mandate', value: form.mandate, icon: 'bi-bullseye', tone: 'purple', page: 'mandate', wrap: true },
 ]);
-const pills = computed(() => (isEdit.value && current.value
-    ? [{ label: current.value.isActive ? 'active' : 'inactive', on: true }, { label: current.value.alias || '' }, { label: current.value.mandate ? 'mandate set' : 'no mandate' }].filter(p => p.label)
-    : [{ label: 'new', on: true }]));
 const submitDisabled = computed(() => (isEdit.value ? !editing.value || (!!current.value && !current.value.isActive) : page.value !== 'review'));
 const submitHint = computed(() => (isEdit.value ? 'Enable it first.' : 'Go through the steps first: it is created from the review.'));
 watch(form, () => { if (anyError.value) validate(); }, { deep: true });
@@ -572,13 +573,7 @@ const save = async () => {
     } catch (error) {
         console.error('Error saving data:', error);
         PreferenceStore.isLoading = false;
-        Toast.fire({
-            icon: "error",
-            html: `
-                <div class="text-h6 text-bold text-uppercase">error!</div>
-                <div class="text-caption;">${error.response.data.message || 'An error occurred while saving the office.'}<div>
-            `
-        });
+        saveIssues.report(error, 'An error occurred while saving the office.');
     }
 };
 

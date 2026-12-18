@@ -82,9 +82,8 @@
         <!-- the next batch -->
         <PreferenceDialog
             v-model="sendOpen" eyebrow="client accounts" title="send the account details"
-            :pills="[{ label: `${summary.new + summary.failed} waiting`, on: true }, { label: `${leftToday} left today` }]"
             :pages="ONE_PAGE" page="details" :info="SEND_INFO" :checks="sendChecks" :problems="sendProblems"
-            :is-edit="true" :submit-label="`send to ${willSend} client${willSend === 1 ? '' : 's'}`"
+            :is-edit="true" submit-label="submit"
             :submit-disabled="!!sendProblems.length || !willSend" submit-hint="Fix what is listed first."
             :loading="sending" @go="() => {}" @step="() => {}" @submit="sendBatch"
         >

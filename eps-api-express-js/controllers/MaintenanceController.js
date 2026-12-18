@@ -150,19 +150,21 @@ exports.restoreUpload = async (req, res) => {
 
 exports.restoreStart = async (req, res) => {
     const { uploadId, confirm } = req.body || {};
+    const mode = String((req.body || {}).mode || 'replace');
+    if (mode !== 'replace' && mode !== 'add') return res.status(400).json({ message: 'Choose how to restore: overwrite or add.' });
     const w = waiting.get(String(uploadId || ''));
     if (!w || w.userId !== req.userId) return res.status(404).json({ message: 'That backup file is no longer waiting. Choose it again.' });
     if (String(confirm || '').trim() !== 'RESTORE') return res.status(400).json({ message: 'Type RESTORE to confirm.' });
     waiting.delete(String(uploadId));
     try {
-        await restore.start({ file: w.file, userId: req.userId });
+        await restore.start({ file: w.file, userId: req.userId, mode });
     } catch (error) {
         fs.promises.unlink(w.file).catch(() => {});
         return res.status(error.status || 500).json({ message: error.expose ? error.message : 'The restore could not start.' });
     }
     logActivity({
         module: 'maintenance', entityId: null, action: 'restore', actorId: req.userId, actorRole: req.role,
-        description: `Started restoring a backup made ${w.summary.createdAt}`,
+        description: mode === 'add' ? `Started adding what is missing from a backup made ${w.summary.createdAt}` : `Started restoring (overwrite) a backup made ${w.summary.createdAt}`,
     });
     res.status(202).json({ message: 'The restore has started.' });
 };

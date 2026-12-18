@@ -28,9 +28,21 @@ const SQD_LABELS = [
 // stores UTC: a year's bounds would then be shifted by the server's offset, 8 hours here, and rows near New Year counted in the wrong year.)
 const utc = (date) => (date ? date.toISOString().slice(0, 23).replace('T', ' ') : null);
 
-const yearRange = (year) => year
-    ? { since: moment(`${year}-01-01`).startOf('year').toDate(), until: moment(`${year}-12-31`).endOf('year').toDate() }
-    : null;
+// The window a report covers. A plain year is the whole of that year; { period: 'week' | 'month', year } is the last week or month
+// of it (the current one for the current year), the same windows the Feedback, Discussion and Survey pages use.
+const yearRange = (year) => {
+    if (!year) return null;
+    if (typeof year === 'object') {
+        const r = resolvePeriodRange(year.period, year.year);
+        return { since: r.since, until: r.until };
+    }
+    return { since: moment(`${year}-01-01`).startOf('year').toDate(), until: moment(`${year}-12-31`).endOf('year').toDate() };
+};
+// Reads the window out of a request: ?year=2026 (the whole year), or ?period=week|month&year=2026.
+const windowFromQuery = (query) => {
+    const year = query.year ? parseInt(query.year) : null;
+    return ['week', 'month'].includes(query.period) ? { period: query.period, year } : year;
+};
 
 // One row per office with everything both response reports need, counted by the DATABASE (GROUP BY) instead of reading every
 // assignment into memory and looping over it: at 100,000+ assignments the old way took seconds and a lot of memory.
@@ -90,7 +102,7 @@ exports.getResponseTimeReport = async (req, res) => {
     }
 
     const officeId = req.query.office ? parseInt(req.query.office) : null;
-    const year = req.query.year ? parseInt(req.query.year) : null;
+    const year = windowFromQuery(req.query);
 
     try {
         const [stats, offices] = await Promise.all([
@@ -185,7 +197,7 @@ exports.getOfficePerformanceReport = async (req, res) => {
     if (!['super', 'admin', 'monitoring'].includes(req.role)) {
         return res.status(403).json({ message: 'You do not have access to this report.' });
     }
-    const year = req.query.year ? parseInt(req.query.year) : null;
+    const year = windowFromQuery(req.query);
 
     try {
         const offices = await Office.findAll({ attributes: ['id', 'name', 'alias'], order: [['name', 'ASC']] });
@@ -558,7 +570,7 @@ exports.getAccountPerformanceReport = async (req, res) => {
     if (!['super', 'admin', 'monitoring'].includes(req.role)) {
         return res.status(403).json({ message: 'You do not have access to this report.' });
     }
-    const year = req.query.year ? parseInt(req.query.year) : null;
+    const year = windowFromQuery(req.query);
     const range = yearRange(year);
     // Filters by the ACTION's own timestamp (when this account actually received/completed/was
     // rated/was corrected), not the office assignment's createdAt like getOfficePerformanceReport
@@ -686,7 +698,7 @@ exports.getCsmReport = async (req, res) => {
     if (!['super', 'admin', 'monitoring'].includes(req.role)) {
         return res.status(403).json({ message: 'You do not have access to this report.' });
     }
-    const year = req.query.year ? parseInt(req.query.year) : null;
+    const year = windowFromQuery(req.query);
 
     try {
         const offices = await Office.findAll({ attributes: ['id', 'name', 'alias'], order: [['name', 'ASC']] });
@@ -826,7 +838,7 @@ exports.getActivityLog = async (req, res) => {
         return res.status(403).json({ message: 'You do not have access to this report.' });
     }
 
-    const range = yearRange(req.query.year);
+    const range = yearRange(windowFromQuery(req.query));
     const where = range ? { createdAt: { [Op.between]: [range.since, range.until] } } : {};
 
     try {

@@ -81,17 +81,18 @@
 
         <PreferenceDialog
             v-model="PreferenceStore.dialog" eyebrow="user preference" :title="isEdit ? 'modify user' : 'new user'"
-            :pills="pills" :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems"
+            :pages="pages" :page="page" :info="PAGE_INFO[page]" :checks="checks" :problems="problems" :issues="saveIssues.issues.value"
             :is-edit="isEdit" :readonly="isEdit && !editing" :lock-hint="!isEdit && !stepDone(page) && page !== 'review'"
-            :submit-label="isEdit ? 'save changes' : 'create user'" :submit-disabled="submitDisabled" :submit-hint="submitHint"
+            submit-label="submit" :submit-disabled="submitDisabled" :submit-hint="submitHint"
             :loading="PreferenceStore.isLoading"
-            @before-show="openDialog(PreferenceStore.user)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
+            @before-show="saveIssues.clear(); openDialog(PreferenceStore.user)" @go="wizard.go" @step="wizard.stepBy" @submit="save()"
         >
             <!-- ======================= OVERVIEW: the account and every module at a glance ======================= -->
-            <template #side-foot>
-                <button v-if="isEdit && editing" type="button" class="rc-side-item pd-stop" @click="stopEditing">
-                    <q-icon name="bi-arrow-left-circle" />
-                    <span>Stop modifying</span>
+            <template #rail-foot>
+                <button v-if="isEdit && editing" type="button" class="pd-cancel" @click="stopEditing">
+                    <q-icon name="bi-x-circle" size="14px" />
+                    <span>Leave without saving: <b>Cancel</b></span>
+                    <q-icon name="bi-arrow-left-short" size="18px" />
                     <q-tooltip>Go back to the account without saving</q-tooltip>
                 </button>
             </template>
@@ -270,25 +271,25 @@
                         <div class="pf-grid pf-grid--2">
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.firstname.type }">{{ errors.firstname.type ? errors.firstname.message : 'first name' }}</div>
-                                <q-input dense v-model="form.firstname" outlined placeholder="First name" :error="errors.firstname.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.firstname" outlined :error="errors.firstname.type" no-error-icon hide-bottom-space />
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.lastname.type }">{{ errors.lastname.type ? errors.lastname.message : 'last name' }}</div>
-                                <q-input dense v-model="form.lastname" outlined placeholder="Last name" :error="errors.lastname.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.lastname" outlined :error="errors.lastname.type" no-error-icon hide-bottom-space />
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.username.type }">{{ errors.username.type ? errors.username.message : 'username' }}</div>
-                                <q-input dense v-model="form.username" outlined placeholder="Username" :error="errors.username.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.username" outlined :error="errors.username.type" no-error-icon hide-bottom-space />
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.phoneNo.type }">{{ errors.phoneNo.type ? errors.phoneNo.message : 'contact number (PH mobile)' }}</div>
-                                <q-input dense v-model="form.phoneNo" outlined placeholder="09171234567" inputmode="tel" maxlength="16" :error="errors.phoneNo.type" no-error-icon hide-bottom-space>
+                                <q-input dense v-model="form.phoneNo" outlined inputmode="tel" maxlength="16" :error="errors.phoneNo.type" no-error-icon hide-bottom-space>
                                     <template #prepend><q-icon name="bi-telephone" size="16px" /></template>
                                 </q-input>
                             </div>
                             <div>
                                 <div class="rc-cap" :class="{ 'rc-cap--bad': errors.password.type }">{{ errors.password.type ? errors.password.message : (isEdit ? 'password (leave blank to keep it)' : 'password') }}</div>
-                                <q-input dense v-model="form.password" type="password" outlined placeholder="Password" :error="errors.password.type" no-error-icon hide-bottom-space />
+                                <q-input dense v-model="form.password" type="password" outlined :error="errors.password.type" no-error-icon hide-bottom-space />
                             </div>
                         </div>
                     </div>
@@ -352,6 +353,7 @@ import { usePreferenceStore } from '../stores/preference-store';
 import { Toast } from 'src/boot/sweetalert';
 import PreferenceDialog from './PreferenceDialog.vue';
 import { usePrefWizard } from 'src/composables/usePrefWizard';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 import { toBars } from 'src/utils/prefBars';
 import PreferenceRail from './PreferenceRail.vue';
 import FileDrop from 'src/components/FileDrop.vue';
@@ -511,6 +513,8 @@ const startEditing = () => { editing.value = true; wizard.go('account'); };
 const stopEditing = () => { editing.value = false; wizard.go('manage'); };
 const wizard = usePrefWizard({ order: ORDER, stepDone, isEdit, onBlocked: () => validate() });
 const page = wizard.page;
+// what the server refuses on saving goes on its step (and the steps list marks it)
+const saveIssues = useSaveIssues({ order: ORDER, goTo: key => wizard.go(key), pageOf: field => (['role', 'officeId'].includes(field) ? 'access' : 'account'), fallback: 'account', clearOn: () => form });
 const ROLE_NOTES = {
     workstation: 'Works on what is assigned to its own office: receives, replies, hands over, marks its part done.',
     admin: 'A supervisor: routes, completes, cancels and reopens feedback, and runs discussions and surveys.',
@@ -565,9 +569,6 @@ const reviewFacts = computed(() => [
     { label: 'Office', value: officeOptions.value.find(o => o.value === form.officeId)?.label || '', icon: 'bi-building', tone: 'red', page: 'access' },
     { label: 'Photo', value: form.avatar ? 'uploaded' : '', icon: 'bi-camera', tone: 'teal', page: 'account' },
 ]);
-const pills = computed(() => (isEdit.value && current.value
-    ? [{ label: current.value.isActive ? 'active' : 'inactive', on: true }, { label: current.value.role }, { label: current.value.office || 'no office' }].filter(p => p.label)
-    : [{ label: 'new', on: true }]));
 const submitDisabled = computed(() => (isEdit.value ? !editing.value || (!!current.value && !current.value.isActive) : page.value !== 'review'));
 const submitHint = computed(() => (isEdit.value ? 'Enable it first.' : 'Go through the steps first: it is created from the review.'));
 watch(form, () => { if (accountError.value || accessError.value) validate(); }, { deep: true });
@@ -794,14 +795,7 @@ const save = async () => {
         });
     } catch (error) {
         console.error('Error saving data:', error);
-        const message = error.response?.data?.errors?.[0]?.msg || error.response?.data?.error || 'An error occurred while saving the user.';
-        Toast.fire({
-            icon: "error",
-            html: `
-                <div class="text-h6 text-bold text-uppercase">error!</div>
-                <div class="text-caption;">${message}<div>
-            `
-        });
+        saveIssues.report(error, 'An error occurred while saving the user.');
     } finally {
         PreferenceStore.isLoading = false;
     }

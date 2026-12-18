@@ -1,14 +1,6 @@
 <template>
     <div class="rc-shell">
         <div class="rc-main">
-            <!-- the reminder, as a bar -->
-            <q-banner v-if="status && status.overdue" rounded class="mt-banner q-mb-md">
-                <template #avatar><q-icon name="bi-exclamation-triangle" color="warning" /></template>
-                <span v-if="status.lastBackup">The last backup was made {{ ago(status.lastBackup.at) }}.</span>
-                <span v-else>No backup has been made yet.</span>
-                Press Add to make a new one, and keep it away from this server too.
-            </q-banner>
-
             <div class="ov-title">what is in the system</div>
             <div class="ov-kpi-grid q-mb-lg">
                 <div class="ov-kpi">
@@ -53,16 +45,34 @@
                     <div class="mt-how"><q-icon name="bi-envelope-check" size="16px" /><span>Emails are sent in the background and tried again when the mail server does not answer.</span></div>
                 </div>
             </div>
+            <!-- the reminder, at the bottom: no backup in the last 24 hours -->
+            <div v-if="status && status.overdue" class="mt-warn">
+                <div class="mt-warn-ico"><q-icon name="bi-shield-exclamation" size="34px" /></div>
+                <div class="mt-warn-body">
+                    <div class="mt-warn-eyebrow">needs your attention</div>
+                    <div class="mt-warn-title">{{ status.lastBackup ? 'The data has not been backed up today' : 'The data has never been backed up' }}</div>
+                    <div class="mt-warn-text">
+                        <template v-if="status.lastBackup">The last backup was made {{ ago(status.lastBackup.at) }}.</template>
+                        <template v-else>No backup has been made yet.</template>
+                        If something goes wrong with this server, anything since then cannot be brought back.
+                    </div>
+                    <div class="mt-warn-steps">
+                        <span><b>1</b> Press Add</span>
+                        <q-icon name="bi-chevron-right" size="12px" />
+                        <span><b>2</b> Download the zip file</span>
+                        <q-icon name="bi-chevron-right" size="12px" />
+                        <span><b>3</b> Keep it away from this server</span>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <PreferenceRail
-            title="backups" :shown="filteredRows.length" :total="rows.length"
-            v-model:search="search" placeholder="Search who did it..."
-            :filters="KIND_FILTERS" v-model:filter="kindFilter" filters-label="kind"
+            title="backups" :shown="rows.length" :total="rows.length" :searchable="false" empty-hint="Backups and restores show here once they are made."
             :loading="loading" icon="bi-hdd-stack" empty-title="Nothing done yet" @add="dialog = true"
         >
             <div
-                v-for="h in filteredRows" :key="h.id" class="rc-item"
+                v-for="h in rows" :key="h.id" class="rc-item"
                 :style="{ borderLeftColor: h.status === 'ok' ? 'var(--q-positive)' : h.status === 'failed' ? 'var(--q-negative)' : '#C6C9CF' }"
             >
                 <div class="row items-center justify-between no-wrap">
@@ -96,18 +106,6 @@ const status = ref(null);
 const rows = ref([]);
 const loading = ref(false);
 const dialog = ref(false);
-const search = ref('');
-const kindFilter = ref('all');
-const KIND_FILTERS = [
-    { value: 'all', label: 'All' },
-    { value: 'backup', label: 'Backups' },
-    { value: 'restore', label: 'Restores' },
-];
-
-const filteredRows = computed(() => {
-    const q = search.value.trim().toLowerCase();
-    return rows.value.filter(r => (kindFilter.value === 'all' || r.kind === kindFilter.value) && (!q || String(r.by || '').toLowerCase().includes(q)));
-});
 
 const number = (n) => Number(n || 0).toLocaleString();
 const size = (b) => {
@@ -150,7 +148,14 @@ onMounted(async () => { loading.value = true; await load(); loading.value = fals
 </script>
 
 <style scoped>
-.mt-banner { background: #FFF8E0; color: #6B4E00; border: 1px solid #F5DD8A; }
+.mt-warn { display: flex; align-items: center; gap: 20px; padding: 22px 24px; border: 1px solid #F3D98B; border-left: 6px solid #E0A100; border-radius: 16px; background: linear-gradient(100deg, #FFF6D9 0%, #FFFBEE 70%); }
+.mt-warn-ico { flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 18px; background: #FFE7A3; color: #9A6B00; }
+.mt-warn-body { flex: 1; min-width: 0; }
+.mt-warn-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #B26A00; }
+.mt-warn-title { margin-top: 2px; font-size: 19px; font-weight: 800; color: #4A3500; }
+.mt-warn-text { margin-top: 4px; font-size: 14px; line-height: 1.55; color: #6B4E00; }
+.mt-warn-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; font-size: 12.5px; color: #6B4E00; }
+.mt-warn-steps b { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%; background: #E0A100; color: #fff; font-size: 11px; }
 .mt-small { font-size: 20px; margin-top: 10px; }
 .mt-bad { color: #C10015; }
 .mt-how { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: #16233A; margin-bottom: 12px; }

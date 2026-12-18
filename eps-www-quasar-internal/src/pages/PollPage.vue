@@ -195,15 +195,15 @@
                             @click="openDetail(p)"
                         >
                             <div class="row items-center justify-between no-wrap">
-                                <div class="text-body2 text-weight-bold ellipsis">{{ p.question }}</div>
-                                <div class="text-caption text-grey q-ml-sm">
-                                    <q-icon name="bi-bar-chart" size="xs" class="q-mr-xs" />{{ p.totalVotes }}
-                                </div>
+                                <div class="text-caption text-weight-bold text-uppercase"><q-icon name="bi-bar-chart" size="12px" class="q-mr-xs" />{{ p.totalVotes || 0 }} {{ p.totalVotes === 1 ? 'response' : 'responses' }}</div>
+                                <div class="text-caption text-grey">{{ moment(p.createdAt).fromNow() }}</div>
                             </div>
+                            <div class="text-body2 text-weight-medium q-mt-xs pp-title">{{ p.question }}</div>
                             <div class="row items-center q-gutter-xs q-mt-xs">
                                 <span class="pp-pill" :style="statusPillStyle(p)">{{ p.status === 'open' && p.isExpired ? 'expired' : p.status }}</span>
                                 <span class="pp-pill pp-pill--office" v-for="o in p.offices" :key="o.id">{{ o.alias || o.name }}</span>
-                                <span class="pp-pill pp-pill--office" v-if="!p.offices?.length">unassigned</span>
+                                <span class="pp-pill pp-pill--warn" v-if="!p.offices?.length"><q-icon name="bi-diagram-3" size="11px" /> needs an office</span>
+                                <span v-if="p.status === 'open' && p.expiresAt" class="text-caption text-grey pp-ends">ends {{ moment(p.expiresAt).format('MMM DD') }}</span>
                             </div>
                         </div>
                         <div v-if="loading" class="pp-list-empty">
@@ -227,173 +227,105 @@
         </div>
 
         <!-- Create survey -->
-        <q-dialog v-model="createDialog" persistent class="dialog dialog--wide">
-            <q-card>
-                <q-card-section class="row items-center no-wrap">
-                    <div>
-                        <div class="text-caption">public survey &middot; started by staff</div>
-                        <div class="text-h5 text-uppercase">new survey</div>
-                        <div class="rc-hero-badges">
-                            <span class="rc-hero-pill rc-hero-pill--on">new</span>
-                            <span class="rc-hero-pill">routed to the offices automatically</span>
+        <PreferenceDialog
+            v-model="createDialog" eyebrow="public survey · started by staff" title="new survey"
+            :pages="pages" :page="page" :info="current" :checks="checks" :problems="formError ? [formError] : []" :issues="saveIssues.issues.value"
+            :lock-hint="!stepDone(page) && page !== 'review'" submit-label="submit" :loading="saving" :show-step="false"
+            @go="go" @step="stepBy" @submit="createPoll"
+        >
+                <div v-show="page === 'about'" class="rc-block cc-fill">
+                    <div class="rc-block-title">about the survey</div>
+                    <div class="rc-cap" :class="{ 'rc-cap--bad': showErrors && !form.question.trim() }">{{ showErrors && !form.question.trim() ? 'a title is required' : 'title' }}</div>
+                    <q-input dense v-model="form.question" outlined placeholder="What is this survey about?" :error="showErrors && !form.question.trim()" no-error-icon hide-bottom-space />
+                    <div class="rc-cap q-mt-md">description (optional)</div>
+                    <q-input dense v-model="form.description" type="textarea" autogrow rows="3" outlined hide-bottom-space class="cc-textarea" placeholder="Say why you are asking, and what the answers will be used for..." />
+                    <div class="rc-field-foot"><span>The title, description and questions decide which office it is sent to.</span><span>{{ form.description.trim().length }}</span></div>
+                </div>
+
+                <div v-show="page === 'questions'">
+                    <div class="rc-block-title">the questions<span class="rc-count">{{ form.questions.length }}</span></div>
+                    <div v-for="(q, qi) in form.questions" :key="q.key" class="sv-q" :class="{ 'sv-q--bad': showErrors && qProblem(q) }">
+                        <div class="sv-q-head">
+                            <span class="sv-q-n">{{ qi + 1 }}</span>
+                            <q-input v-model="q.prompt" outlined dense class="col" :placeholder="`Question ${qi + 1}`" :error="showErrors && !q.prompt.trim()" no-error-icon hide-bottom-space />
+                            <div class="sv-q-acts">
+                                <q-btn flat round dense size="sm" icon="bi-arrow-up" color="grey-8" :disable="qi === 0" @click="moveQuestion(qi, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-arrow-down" color="grey-8" :disable="qi === form.questions.length - 1" @click="moveQuestion(qi, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-copy" color="grey-8" @click="duplicateQuestion(qi)"><q-tooltip>Duplicate</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-trash3" color="grey-8" :disable="form.questions.length === 1" @click="form.questions.splice(qi, 1)"><q-tooltip>Delete the question</q-tooltip></q-btn>
+                            </div>
                         </div>
+                        <div class="sv-q-sub">
+                            <div class="sv-types">
+                                <q-btn
+                                    v-for="t in Q_TYPES" :key="t.value" no-caps unelevated size="sm" :icon="t.icon" :label="t.label"
+                                    class="pp-chip" :class="q.type === t.value ? 'pp-chip--active' : ''" @click="setType(q, t.value)"
+                                ><q-tooltip>{{ t.hint }}</q-tooltip></q-btn>
+                            </div>
+                            <q-toggle v-model="q.required" dense label="Required" />
+                        </div>
+
+                        <div class="sv-q-body">
+                            <q-input v-if="q.type === 'short'" disable outlined dense placeholder="Short answer: one line of text" />
+                            <q-input dense v-else-if="q.type === 'paragraph'" disable outlined type="textarea" rows="3" placeholder="Paragraph: a longer answer" />
+                            <template v-else>
+                                <div v-for="(o, oi) in q.options" :key="oi" class="sv-opt">
+                                    <q-icon :name="q.type === 'radio' ? 'bi-circle' : 'bi-square'" size="16px" class="sv-opt-ico" />
+                                    <q-input v-model="q.options[oi]" outlined dense class="col" :placeholder="`Choice ${oi + 1}`" hide-bottom-space />
+                                    <q-btn v-if="q.options.length > 2" flat round dense size="sm" icon="bi-x-lg" color="grey-7" @click="q.options.splice(oi, 1)"><q-tooltip>Remove the choice</q-tooltip></q-btn>
+                                </div>
+                                <q-btn flat no-caps size="sm" color="primary" icon="bi-plus-circle" label="add a choice" :disable="q.options.length >= 20" @click="q.options.push('')" />
+                            </template>
+                        </div>
+
+                        <div v-if="showErrors && qProblem(q)" class="sv-q-err"><q-icon name="bi-exclamation-circle" size="14px" /> {{ qProblem(q) }}</div>
                     </div>
-                    <q-space />
-                    <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
-                </q-card-section>
 
-                <q-card-section class="col rc-split">
-                    <aside class="rc-side">
-                        <template v-for="(n, i) in pages" :key="n.key">
-                            <div v-if="i === 0" class="rc-side-title">Creating</div>
-                            <button
-                                type="button" class="rc-side-item" :class="{ 'rc-side-item--on': page === n.key, 'rc-side-item--locked': !n.open }"
-                                :disabled="!n.open" @click="go(n.key)"
-                            >
-                                <q-icon :name="n.icon" />
-                                <span>{{ n.label }}</span>
-                                <q-icon v-if="!n.open" name="bi-lock-fill" size="12px" class="cc-state" />
-                                <q-icon v-else-if="n.state === 'bad'" name="bi-exclamation-circle-fill" size="14px" class="cc-state cc-state--bad" />
-                                <q-icon v-else-if="n.state === 'ok'" name="bi-check-circle-fill" size="14px" class="cc-state cc-state--ok" />
-                            </button>
-                        </template>
-                    </aside>
-
-                    <div class="rc-main">
-                        <div class="rc-page rc-page--form">
-                            <div class="rc-pg-head">
-                                <div class="wz-action" :style="{ '--wz-bg': current.bg, '--wz-fg': current.fg }">
-                                    <div class="wz-action-icon"><q-icon :name="current.icon" size="24px" /></div>
-                                    <div class="col" style="min-width: 0;">
-                                        <div class="wz-action-eyebrow">step {{ pageIndex + 1 }} of {{ pages.length }}</div>
-                                        <div class="wz-action-title">{{ current.title }}</div>
-                                        <div class="wz-action-hint">{{ current.hint }}</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="rc-pg-main">
-                                <div v-show="page === 'about'" class="rc-block">
-                                    <div class="rc-block-title">about the survey</div>
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': showErrors && !form.question.trim() }">{{ showErrors && !form.question.trim() ? 'a title is required' : 'title' }}</div>
-                                    <q-input dense v-model="form.question" outlined placeholder="What is this survey about?" :error="showErrors && !form.question.trim()" no-error-icon hide-bottom-space />
-                                    <div class="rc-cap q-mt-md">description (optional)</div>
-                                    <q-input dense v-model="form.description" type="textarea" outlined rows="6" hide-bottom-space placeholder="Say why you are asking, and what the answers will be used for..." />
-                                    <div class="rc-field-foot"><span>The title, description and questions decide which office it is sent to.</span><span>{{ form.description.trim().length }}</span></div>
-                                </div>
-
-                                <div v-show="page === 'questions'">
-                                    <div v-for="(q, qi) in form.questions" :key="q.key" class="sv-q" :class="{ 'sv-q--bad': showErrors && qProblem(q) }">
-                                        <div class="sv-q-head">
-                                            <span class="sv-q-n">{{ qi + 1 }}</span>
-                                            <q-input v-model="q.prompt" outlined dense class="col" :placeholder="`Question ${qi + 1}`" :error="showErrors && !q.prompt.trim()" no-error-icon hide-bottom-space />
-                                        </div>
-                                        <div class="sv-types">
-                                            <q-btn
-                                                v-for="t in Q_TYPES" :key="t.value" no-caps unelevated size="sm" :icon="t.icon" :label="t.label"
-                                                class="pp-chip" :class="q.type === t.value ? 'pp-chip--active' : ''" @click="setType(q, t.value)"
-                                            ><q-tooltip>{{ t.hint }}</q-tooltip></q-btn>
-                                        </div>
-
-                                        <div class="sv-q-body">
-                                            <q-input v-if="q.type === 'short'" disable outlined dense placeholder="Short answer: one line of text" />
-                                            <q-input dense v-else-if="q.type === 'paragraph'" disable outlined type="textarea" rows="3" placeholder="Paragraph: a longer answer" />
-                                            <template v-else>
-                                                <div v-for="(o, oi) in q.options" :key="oi" class="sv-opt">
-                                                    <q-icon :name="q.type === 'radio' ? 'bi-circle' : 'bi-square'" size="16px" class="sv-opt-ico" />
-                                                    <q-input v-model="q.options[oi]" outlined dense class="col" :placeholder="`Choice ${oi + 1}`" hide-bottom-space />
-                                                    <q-btn v-if="q.options.length > 2" flat round dense size="sm" icon="bi-x-lg" color="grey-7" @click="q.options.splice(oi, 1)"><q-tooltip>Remove the choice</q-tooltip></q-btn>
-                                                </div>
-                                                <q-btn flat no-caps size="sm" color="primary" icon="bi-plus-circle" label="add a choice" :disable="q.options.length >= 20" @click="q.options.push('')" />
-                                            </template>
-                                        </div>
-
-                                        <div v-if="showErrors && qProblem(q)" class="sv-q-err"><q-icon name="bi-exclamation-circle" size="14px" /> {{ qProblem(q) }}</div>
-
-                                        <div class="sv-q-foot">
-                                            <q-toggle v-model="q.required" dense label="Required" />
-                                            <q-space />
-                                            <q-btn flat round dense size="sm" icon="bi-arrow-up" color="grey-8" :disable="qi === 0" @click="moveQuestion(qi, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
-                                            <q-btn flat round dense size="sm" icon="bi-arrow-down" color="grey-8" :disable="qi === form.questions.length - 1" @click="moveQuestion(qi, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
-                                            <q-btn flat round dense size="sm" icon="bi-copy" color="grey-8" @click="duplicateQuestion(qi)"><q-tooltip>Duplicate</q-tooltip></q-btn>
-                                            <q-btn flat round dense size="sm" icon="bi-trash3" color="grey-8" :disable="form.questions.length === 1" @click="form.questions.splice(qi, 1)"><q-tooltip>Delete the question</q-tooltip></q-btn>
-                                        </div>
-                                    </div>
-
-                                    <div class="sv-add">
-                                        <span class="sv-add-cap">add a question</span>
-                                        <q-btn v-for="t in Q_TYPES" :key="t.value" no-caps unelevated size="sm" :icon="t.icon" :label="t.label" class="pp-chip" :disable="form.questions.length >= 50" @click="addQuestion(t.value)" />
-                                    </div>
-                                </div>
-                                <div v-show="page === 'schedule'" class="rc-block">
-                                    <div class="rc-block-title">when it ends<span class="rc-count">optional</span></div>
-                                    <div class="rc-cap">pick the last day it takes responses, or leave it open</div>
-                                    <DateInput v-model="form.expiresAt" :options="futureDateOptions" clearable placeholder="No end date" style="max-width: 340px;" />
-                                    <div class="row items-center q-mt-sm">
-                                        <q-btn flat no-caps size="sm" color="primary" icon="bi-x-circle" label="no end date" :disable="!form.expiresAt" @click="form.expiresAt = ''" />
-                                        <span class="text-caption text-grey q-ml-sm">{{ form.expiresAt ? 'Closes after ' + moment(form.expiresAt, 'YYYY-MM-DD').format('MMMM DD, YYYY') : 'It stays open until a supervisor closes it.' }}</span>
-                                    </div>
-                                </div>
-                                <div v-if="page === 'review'">
-                                    <div class="rc-block">
-                                        <div class="rc-block-title">about to be created</div>
-                                        <div class="rc-facts">
-                                            <div v-for="row in reviewFacts" :key="row.label" class="rc-fact" :class="{ 'rc-fact--top': row.wrap }">
-                                                <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
-                                                <span class="rc-fact-text">
-                                                    <span class="rc-fact-label">{{ row.label }}</span>
-                                                    <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
-                                                </span>
-                                                <q-space />
-                                                <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="rc-block">
-                                        <div class="rc-block-title">the questions<span class="rc-count">{{ form.questions.length }}</span></div>
-                                        <div v-for="(q, qi) in form.questions" :key="q.key" class="sv-prev">
-                                            <span class="sv-q-n">{{ qi + 1 }}</span>
-                                            <div class="col" style="min-width: 0;">
-                                                <div class="sv-prev-t">{{ q.prompt }}<span v-if="q.required" class="sv-req">*</span></div>
-                                                <div class="sv-prev-d"><q-icon :name="typeOf(q.type).icon" size="13px" /> {{ typeOf(q.type).label }}<template v-if="q.type === 'radio' || q.type === 'checkbox'"> &middot; {{ q.options.filter(o => o.trim()).join(', ') }}</template></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="rc-pg-foot">
-                                <q-btn flat round size="sm" color="grey-8" icon="bi-arrow-left" :disable="pageIndex === 0" @click="stepBy(-1)"><q-tooltip>Previous step</q-tooltip></q-btn>
-                                <span v-if="!stepDone(page) && page !== 'review'" class="cc-foot-hint"><q-icon name="bi-lock" size="13px" /> Complete this step to open the next one</span>
-                                <q-btn v-if="pageIndex < pages.length - 1" flat round size="sm" color="grey-8" icon="bi-arrow-right" @click="stepBy(1)"><q-tooltip>Next step</q-tooltip></q-btn>
-                            </div>
-
-                            <div class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <div class="rc-reply">
-                                        <div class="rc-reply-grow">
-                                            <div class="rc-cap">before it can be created<span class="rc-count">{{ checks.filter(c => c.ok).length }} / {{ checks.length }}</span></div>
-                                            <ValidationCards :pages="pages" :checks="checks" :page="page" @go="go" />
-                                            <div class="cc-note">
-                                                <q-icon name="bi-info-circle" size="16px" />
-                                                <span>It is sent to the office(s) whose mandate it concerns, from what is written. You can change that afterwards under Manage.</span>
-                                            </div>
-                                        </div>
-                                        <div v-if="formError" class="rc-problems"><div><q-icon name="bi-exclamation-circle" size="14px" /> {{ formError }}</div></div>
-                                        <q-btn 
-                                            no-caps unelevated color="primary" icon="bi-send" label="create survey"
-                                            class="rc-send rc-reply-send" :disable="page !== 'review'" :loading="saving" @click="createPoll"
-                                        >
-                                            <q-tooltip v-if="page !== 'review'">Go through the steps first: it is created from the review.</q-tooltip>
-                                        </q-btn>
-                                    </div>
-                                </div>
+                    <div class="sv-add">
+                        <span class="sv-add-cap">add a question</span>
+                        <q-btn v-for="t in Q_TYPES" :key="t.value" no-caps unelevated size="sm" :icon="t.icon" :label="t.label" class="pp-chip" :disable="form.questions.length >= 50" @click="addQuestion(t.value)" />
+                    </div>
+                </div>
+                <div v-show="page === 'schedule'" class="rc-block">
+                    <div class="rc-block-title">when it ends<span class="rc-count">optional</span></div>
+                    <div class="rc-cap">pick the last day it takes responses, or leave it open</div>
+                    <DateInput v-model="form.expiresAt" :options="futureDateOptions" clearable placeholder="No end date" style="max-width: 340px;" />
+                    <div class="row items-center q-mt-sm">
+                        <q-btn flat no-caps size="sm" color="primary" icon="bi-x-circle" label="no end date" :disable="!form.expiresAt" @click="form.expiresAt = ''" />
+                        <span class="text-caption text-grey q-ml-sm">{{ form.expiresAt ? 'Closes after ' + moment(form.expiresAt, 'YYYY-MM-DD').format('MMMM DD, YYYY') : 'It stays open until a supervisor closes it.' }}</span>
+                    </div>
+                </div>
+                <div v-if="page === 'review'">
+                    <div class="rc-block">
+                        <div class="rc-block-title">about to be created</div>
+                        <div class="rc-facts">
+                            <div v-for="row in reviewFacts" :key="row.label" class="rc-fact" :class="{ 'rc-fact--top': row.wrap }">
+                                <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
+                                <span class="rc-fact-text">
+                                    <span class="rc-fact-label">{{ row.label }}</span>
+                                    <span class="rc-fact-value" :class="{ 'rc-fact-value--wrap': row.wrap }">{{ row.value || 'Not given' }}</span>
+                                </span>
+                                <q-space />
+                                <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
                             </div>
                         </div>
                     </div>
-                </q-card-section>
-            </q-card>
-        </q-dialog>
+                    <div class="rc-block">
+                        <div class="rc-block-title">the questions<span class="rc-count">{{ form.questions.length }}</span></div>
+                        <div v-for="(q, qi) in form.questions" :key="q.key" class="sv-prev">
+                            <span class="sv-q-n">{{ qi + 1 }}</span>
+                            <div class="col" style="min-width: 0;">
+                                <div class="sv-prev-t">{{ q.prompt }}<span v-if="q.required" class="sv-req">*</span></div>
+                                <div class="sv-prev-d"><q-icon :name="typeOf(q.type).icon" size="13px" /> {{ typeOf(q.type).label }}<template v-if="q.type === 'radio' || q.type === 'checkbox'"> &middot; {{ q.options.filter(o => o.trim()).join(', ') }}</template></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <div v-if="page === 'review'" class="cc-note">
+                <q-icon name="bi-info-circle" size="16px" />
+                <span>It is sent to the office(s) whose mandate it concerns, from what is written. You can change that afterwards under Manage.</span>
+            </div>
+        </PreferenceDialog>
 
         <!-- Detail -->
         <q-dialog v-model="detailDialog" persistent class="dialog dialog--wide">
@@ -401,20 +333,14 @@
                 <q-card-section class="row items-center no-wrap">
                     <div>
                         <div class="text-caption">public survey &middot; survey detail</div>
-                        <div class="text-h5">{{ selected?.question }}</div>
-                        <div class="rc-hero-badges">
-                            <span class="rc-hero-pill rc-hero-pill--on">{{ statusText }}</span>
-                            <span v-for="o in selected?.offices || []" :key="o.id" class="rc-hero-pill">{{ o.alias || o.name }}<q-tooltip>{{ o.name }}</q-tooltip></span>
-                            <span v-if="selected?.expiresAt" class="rc-hero-pill">ends {{ moment(selected.expiresAt).format('MMM DD, YYYY') }}</span>
-                            <span class="rc-hero-pill">{{ respTotal }} {{ respTotal === 1 ? 'response' : 'responses' }}</span>
-                        </div>
+                        <div class="text-h5 text-capitalize">{{ selected?.question }}</div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
                 </q-card-section>
 
                 <q-card-section class="col rc-split">
-                    <aside class="rc-side">
+                    <aside class="rc-side rc-side--nav">
                         <template v-for="(n, i) in detailNavs" :key="n.tab">
                             <div v-if="i === 1" class="rc-side-title">Survey</div>
                             <button type="button" class="rc-side-item" :class="{ 'rc-side-item--on': detailTab === n.tab }" @click="detailTab = n.tab">
@@ -425,101 +351,98 @@
                         </template>
                     </aside>
 
-                    <div class="rc-main">
-                        <!-- ===== overview ===== -->
-                        <div v-if="detailTab === 'overview'" class="rc-ov">
-                            <div class="rc-block rc-ov-sum">
-                                <div class="rc-block-title">overview</div>
-                                <div class="rc-tiles">
-                                    <div class="rc-tile"><span class="rc-ico rc-ico--blue"><q-icon name="bi-flag" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">status</span><span class="rc-tile-value text-uppercase">{{ statusText }}</span><span class="rc-tile-sub">{{ statusSub }}</span></span></div>
-                                    <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-calendar-check" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">opened</span><span class="rc-tile-value">{{ selected?.createdAt ? moment(selected.createdAt).fromNow() : '—' }}</span><span class="rc-tile-sub">{{ selected?.createdAt ? moment(selected.createdAt).format('MMM DD, YYYY') : '' }}</span></span></div>
-                                    <div class="rc-tile"><span class="rc-ico rc-ico--purple"><q-icon name="bi-diagram-3" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">handled by</span><span class="rc-tile-value">{{ selected?.offices?.length || 0 }} {{ (selected?.offices?.length || 0) === 1 ? 'office' : 'offices' }}</span><span class="rc-tile-sub">{{ (selected?.offices || []).map(o => o.alias || o.name).join(', ') || 'not assigned yet' }}</span></span></div>
-                                    <div class="rc-tile" :class="{ 'rc-tile--warn': selected?.isExpired }"><span class="rc-ico rc-ico--amber"><q-icon name="bi-hourglass-split" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">ends</span><span class="rc-tile-value">{{ selected?.expiresAt ? moment(selected.expiresAt).fromNow() : 'no end date' }}</span><span class="rc-tile-sub">{{ selected?.expiresAt ? moment(selected.expiresAt).format('MMM DD, YYYY') : 'open until closed' }}</span></span></div>
-                                    <div class="rc-tile"><span class="rc-ico rc-ico--red"><q-icon name="bi-ui-checks" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">responses</span><span class="rc-tile-value">{{ respTotal }}</span><span class="rc-tile-sub">{{ lastRespLine }}</span></span></div>
-                                </div>
-                            </div>
-
-                            <div class="rc-ov-det">
-                                <div class="rc-block">
-                                    <div class="rc-block-title">about the survey</div>
-                                    <div class="row items-center no-wrap q-mb-sm">
-                                        <q-avatar size="40px" color="primary" text-color="white">{{ creatorInitials }}</q-avatar>
-                                        <div class="q-ml-sm">
-                                            <div class="text-weight-bold text-capitalize">{{ creatorName(selected) }}</div>
-                                            <div class="text-caption text-grey">created it {{ selected?.createdAt ? moment(selected.createdAt).fromNow() : '' }}</div>
+                    <div class="rc-main rc-detail">
+                        <!-- ===== overview: the same page as the feedback window ===== -->
+                        <div v-if="detailTab === 'overview'" class="rc-page rc-page--details">
+                            <div class="rc-pg-main">
+                                <div class="dv">
+                                    <div class="rc-block dv-top">
+                                        <div class="rc-block-title">overview</div>
+                                        <div class="dv-tiles">
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--blue"><q-icon name="bi-flag" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">status</span><span class="rc-tile-value text-uppercase">{{ statusText }}</span><span class="rc-tile-sub">{{ statusSub }}</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--teal"><q-icon name="bi-calendar-check" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">opened</span><span class="rc-tile-value">{{ selected?.createdAt ? moment(selected.createdAt).fromNow() : '—' }}</span><span class="rc-tile-sub">{{ selected?.createdAt ? moment(selected.createdAt).format('MMM DD, YYYY') : '' }}</span></span></div>
+                                            <div class="rc-tile" :class="{ 'rc-tile--warn': selected?.isExpired }"><span class="rc-ico rc-ico--amber"><q-icon name="bi-hourglass-split" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">ends</span><span class="rc-tile-value">{{ selected?.expiresAt ? moment(selected.expiresAt).fromNow() : 'no end date' }}</span><span class="rc-tile-sub">{{ selected?.expiresAt ? moment(selected.expiresAt).format('MMM DD, YYYY') : 'open until closed' }}</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--purple"><q-icon name="bi-diagram-3" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">handled by</span><span class="rc-tile-value">{{ selected?.offices?.length || 0 }} {{ (selected?.offices?.length || 0) === 1 ? 'office' : 'offices' }}</span><span class="rc-tile-sub">{{ (selected?.offices || []).map(o => o.alias || o.name).join(', ') || 'not assigned yet' }}</span></span></div>
+                                            <div class="rc-tile"><span class="rc-ico rc-ico--red"><q-icon name="bi-ui-checks" size="18px" /></span><span class="rc-tile-text"><span class="rc-tile-label">responses</span><span class="rc-tile-value">{{ respTotal }}</span><span class="rc-tile-sub">{{ lastRespLine }}</span></span></div>
                                         </div>
-                                    </div>
-                                    <read-more v-if="selected?.description" :rows="6" moreText="See More" lessText="See Less">{{ selected.description }}</read-more>
-                                    <div v-else class="text-caption text-grey">No description was left.</div>
-                                </div>
-                                <div class="rc-block">
-                                    <div class="rc-block-title">the questions<span class="rc-count">{{ selected?.questions?.length || 0 }}</span></div>
-                                    <div v-for="(q, qi) in selected?.questions || []" :key="q.id" class="sv-prev">
-                                        <span class="sv-q-n">{{ qi + 1 }}</span>
-                                        <div class="col" style="min-width: 0;">
-                                            <div class="sv-prev-t">{{ q.prompt }}<span v-if="q.required" class="sv-req">*</span></div>
-                                            <div class="sv-prev-d"><q-icon :name="typeOf(q.type).icon" size="13px" /> {{ typeOf(q.type).label }} &middot; answered by {{ q.answered }} of {{ respTotal }}</div>
-                                        </div>
-                                    </div>
-                                    <div v-if="!selected?.questions?.length" class="rc-empty rc-empty--sm"><q-icon name="bi-ui-checks" size="28px" /><div class="rc-empty-t">No questions</div></div>
-                                </div>
-                            </div>
-
-                            <div class="rc-ov-right">
-                                <div class="rc-block rc-ov-stand">
-                                    <div class="rc-block-title">where it stands</div>
-                                    <div class="fi-steps">
-                                        <div v-for="st in progressSteps" :key="st.label" class="fi-step" :class="{ 'fi-step--done': st.state === 'done', 'fi-step--now': st.state === 'now', 'fi-step--bad': st.state === 'bad' }">
-                                            <span class="fi-dot"><q-icon :name="st.state === 'done' ? 'bi-check-lg' : (st.state === 'bad' ? 'bi-x-lg' : st.icon)" size="14px" /></span>
-                                            <span class="fi-lbl">{{ st.label }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="text-caption text-grey q-mt-sm">{{ actionsHint }}</div>
-                                </div>
-
-                                <div class="rc-ov-pair">
-                                    <div class="rc-block rc-ov-glance">
-                                        <div class="rc-block-title">at a glance</div>
-                                        <div class="rc-facts">
-                                            <div class="rc-fact"><span class="rc-ico rc-ico--blue"><q-icon name="bi-person" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">opened by</span><span class="rc-fact-value text-capitalize">{{ creatorName(selected) }}</span></span></div>
-                                            <div class="rc-fact"><span class="rc-ico rc-ico--teal"><q-icon name="bi-calendar-check" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">opened</span><span class="rc-fact-value">{{ formatDate(selected?.createdAt) }}</span></span></div>
-                                            <div class="rc-fact"><span class="rc-ico rc-ico--amber"><q-icon name="bi-calendar-event" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">ends</span><span class="rc-fact-value">{{ selected?.expiresAt ? formatDate(selected.expiresAt) : 'No end date' }}</span></span></div>
-                                            <div class="rc-fact"><span class="rc-ico rc-ico--purple"><q-icon name="bi-ui-checks" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">responses</span><span class="rc-fact-value">{{ respTotal }}</span></span></div>
-                                        </div>
-                                    </div>
-
-                                    <div class="rc-block rc-ov-handled">
-                                        <div class="rc-block-title">handled by<span class="rc-count">{{ selected?.offices?.length || 0 }}</span></div>
-                                        <div v-if="selected?.offices?.length" class="rc-offs">
-                                            <div v-for="o in selected.offices" :key="o.id" class="rc-off">
-                                                <div class="rc-off-top">
-                                                    <span class="rc-code rc-code--solid rc-off-code">{{ o.alias || o.name }}<q-tooltip>{{ o.name }}</q-tooltip></span>
+                                        <div class="dv-path">
+                                            <div class="fi-steps">
+                                                <div v-for="st in progressSteps" :key="st.label" class="fi-step" :class="{ 'fi-step--done': st.state === 'done', 'fi-step--now': st.state === 'now', 'fi-step--bad': st.state === 'bad' }">
+                                                    <span class="fi-dot"><q-icon :name="st.state === 'done' ? 'bi-check-lg' : (st.state === 'bad' ? 'bi-x-lg' : st.icon)" size="14px" /></span>
+                                                    <span class="fi-lbl">{{ st.label }}</span>
                                                 </div>
-                                                <div v-if="o.reason || o.assignmentReason" class="rc-off-why"><q-icon name="bi-robot" size="13px" /><span>{{ o.reason || o.assignmentReason }}</span></div>
+                                            </div>
+                                            <div class="dv-remark" v-if="actionsHint">
+                                                <q-icon name="bi-info-circle-fill" size="14px" />
+                                                <span>{{ actionsHint }}</span>
                                             </div>
                                         </div>
-                                        <div v-else class="rc-empty rc-empty--sm">
-                                            <q-icon name="bi-diagram-3" size="28px" />
-                                            <div class="rc-empty-t">Not assigned yet</div>
+                                    </div>
+
+                                    <div class="dv-cols">
+                                        <div class="dv-col">
+                                            <div class="rc-block dv-report">
+                                                <div class="rc-block-title">about the survey</div>
+                                                <div class="row items-center no-wrap q-mb-sm">
+                                                    <q-avatar size="40px" color="primary" text-color="white">{{ creatorInitials }}</q-avatar>
+                                                    <div class="q-ml-sm">
+                                                        <div class="text-weight-bold text-capitalize">{{ creatorName(selected) }}</div>
+                                                        <div class="text-caption text-grey">created it {{ selected?.createdAt ? moment(selected.createdAt).fromNow() : '' }}</div>
+                                                    </div>
+                                                </div>
+                                                <read-more v-if="selected?.description" :rows="4" moreText="See More" lessText="See Less">{{ selected.description }}</read-more>
+                                                <div v-else class="text-caption text-grey">No description was left.</div>
+                                            </div>
+                                            <div class="rc-block">
+                                                <div class="rc-block-title">the questions<span class="rc-count">{{ selected?.questions?.length || 0 }}</span></div>
+                                                <div v-for="(q, qi) in selected?.questions || []" :key="q.id" class="sv-prev">
+                                                    <span class="sv-q-n">{{ qi + 1 }}</span>
+                                                    <div class="col" style="min-width: 0;">
+                                                        <div class="sv-prev-t">{{ q.prompt }}<span v-if="q.required" class="sv-req">*</span></div>
+                                                        <div class="sv-prev-d"><q-icon :name="typeOf(q.type).icon" size="13px" /> {{ typeOf(q.type).label }} &middot; answered by {{ q.answered }} of {{ respTotal }}</div>
+                                                    </div>
+                                                </div>
+                                                <div v-if="!selected?.questions?.length" class="rc-empty rc-empty--sm"><q-icon name="bi-ui-checks" size="28px" /><div class="rc-empty-t">No questions</div></div>
+                                            </div>
                                         </div>
+                                        <div class="dv-col">
+                                            <div class="rc-block dv-details">
+                                                <div class="rc-block-title">details</div>
+                                                <div class="rc-facts">
+                                                    <div class="rc-fact dv-fact"><span class="rc-ico rc-ico--blue"><q-icon name="bi-person" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">opened by</span><span class="rc-fact-value text-capitalize">{{ creatorName(selected) }}</span></span></div>
+                                                    <div class="rc-fact dv-fact"><span class="rc-ico rc-ico--teal"><q-icon name="bi-calendar-check" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">opened</span><span class="rc-fact-value">{{ formatDate(selected?.createdAt) }}</span></span></div>
+                                                    <div class="rc-fact dv-fact"><span class="rc-ico rc-ico--amber"><q-icon name="bi-calendar-event" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">ends</span><span class="rc-fact-value">{{ selected?.expiresAt ? formatDate(selected.expiresAt) : 'No end date' }}</span></span></div>
+                                                    <div class="rc-fact dv-fact"><span class="rc-ico rc-ico--purple"><q-icon name="bi-ui-checks" size="16px" /></span><span class="rc-fact-text"><span class="rc-fact-label">responses</span><span class="rc-fact-value">{{ respTotal }}</span></span></div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- the right-hand panel, like the feedback window: who is handling it -->
+                            <div class="rc-pg-side">
+                                <div class="rc-panel">
+                                    <div class="rc-cap av-cap">handled by<span class="rc-count">{{ selected?.offices?.length || 0 }}</span></div>
+                                    <div v-if="selected?.offices?.length" class="dv-offs">
+                                        <div v-for="o in selected.offices" :key="o.id" class="dv-off">
+                                            <div class="dv-off-top">
+                                                <span class="rc-code rc-code--solid rc-off-code">{{ o.alias || o.name }}</span>
+                                                <q-space /><span class="dv-off-name">{{ o.name }}</span>
+                                            </div>
+                                            <div v-if="o.reason || o.assignmentReason" class="rc-off-why"><q-icon name="bi-robot" size="13px" /><span>{{ o.reason || o.assignmentReason }}</span></div>
+                                        </div>
+                                    </div>
+                                    <div v-else class="rc-empty rc-empty--sm">
+                                        <q-icon name="bi-diagram-3" size="28px" />
+                                        <div class="rc-empty-t">Not assigned yet</div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- ===== results: every question on the left, what the numbers say fixed on the right ===== -->
+                        <!-- ===== results: every question on the left, what the numbers say on the right ===== -->
                         <div v-if="detailTab === 'results'" class="rc-page">
-                            <div class="rc-pg-head">
-                                <div class="wz-action" style="--wz-bg: #FFF1D6; --wz-fg: #9A6B00;">
-                                    <div class="wz-action-icon"><q-icon name="bi-bar-chart" size="24px" /></div>
-                                    <div class="col" style="min-width: 0;">
-                                        <div class="wz-action-eyebrow">{{ respTotal }} response{{ respTotal === 1 ? '' : 's' }}</div>
-                                        <div class="wz-action-title">Results</div>
-                                        <div class="wz-action-hint">What residents answered, question by question.</div>
-                                    </div>
-                                    <span class="wz-action-now">{{ statusText }}</span>
-                                </div>
-                            </div>
                             <div class="rc-pg-main">
                                 <div v-for="(q, qi) in questionResults" :key="q.id" :id="'sq-' + q.id" class="rc-block">
                                     <div class="sv-res-head">
@@ -554,34 +477,37 @@
                                 <div v-if="!questionResults.length" class="rc-empty"><q-icon name="bi-ui-checks" size="36px" /><div class="rc-empty-t">No questions</div></div>
                             </div>
                             <div class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <div class="rc-reply">
-                                        <div class="rc-reply-grow">
-                                            <div class="rc-cap">what the numbers say</div>
-                                            <div class="rc-facts">
-                                                <div v-for="f in resultFacts" :key="f.label" class="rc-fact">
-                                                    <span class="rc-ico" :class="'rc-ico--' + f.tone"><q-icon :name="f.icon" size="16px" /></span>
-                                                    <span class="rc-fact-text"><span class="rc-fact-label">{{ f.label }}</span><span class="rc-fact-value">{{ f.value }}</span></span>
-                                                </div>
-                                            </div>
-                                            <div class="rc-cap q-mt-lg">jump to a question</div>
-                                            <div class="sv-jump">
-                                                <button v-for="(q, qi) in questionResults" :key="q.id" type="button" class="sv-jump-i" @click="jumpTo(q.id)">
-                                                    <span class="sv-q-n">{{ qi + 1 }}</span><span class="sv-jump-t">{{ q.prompt }}</span>
-                                                </button>
-                                            </div>
+                                <div class="rc-panel">
+                                    <div class="rc-cap av-cap">what the numbers say</div>
+                                    <div class="rc-facts">
+                                        <div v-for="f in resultFacts" :key="f.label" class="rc-fact">
+                                            <span class="rc-ico" :class="'rc-ico--' + f.tone"><q-icon :name="f.icon" size="16px" /></span>
+                                            <span class="rc-fact-text"><span class="rc-fact-label">{{ f.label }}</span><span class="rc-fact-value">{{ f.value }}</span></span>
                                         </div>
+                                    </div>
+                                </div>
+                                <div class="rc-panel">
+                                    <div class="rc-cap av-cap">jump to a question<span class="rc-count">{{ questionResults.length }}</span></div>
+                                    <div class="sv-jump">
+                                        <button v-for="(q, qi) in questionResults" :key="q.id" type="button" class="sv-jump-i" @click="jumpTo(q.id)">
+                                            <span class="sv-q-n">{{ qi + 1 }}</span><span class="sv-jump-t">{{ q.prompt }}</span>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- ===== manage: what to do, then the form with its button fixed on the right ===== -->
+                        <!-- ===== manage: the same pages as the feedback window ===== -->
                         <div v-if="detailTab === 'manage' && isSupervisor" class="rc-page rc-page--manage">
-                            <div class="rc-pg-head">
-                                <div v-if="!manageType">
-                                    <div class="wz-title">What would you like to do with this survey?</div>
-                                    <div class="wz-sub">Pick one. Nothing changes until you confirm it.</div>
+                            <div v-if="manageType" id="cd-foot" class="rc-pg-foot">
+                                <q-btn flat no-caps color="grey-8" label="Cancel" @click="manageType = null"><q-tooltip>Leave this and go back to the choices</q-tooltip></q-btn>
+                                <q-space />
+                            </div>
+
+                            <!-- what to do -->
+                            <div v-if="!manageType" class="rc-pg-main">
+                                <div class="rc-block">
+                                    <div class="rc-block-title">what would you like to do with this survey?<span class="rc-block-note">Nothing changes until you confirm it. Every change is logged under the trail.</span></div>
                                     <div class="wz-types">
                                         <div v-for="t in manageTypes" :key="t.value" class="wz-type" @click="manageType = t.value">
                                             <div class="wz-type-icon" :style="{ background: t.bg, color: t.color }"><q-icon :name="t.icon" size="20px" /></div>
@@ -592,48 +518,32 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div v-else class="wz-action" :style="{ '--wz-bg': manageMeta?.bg, '--wz-fg': manageMeta?.color }">
-                                    <div class="wz-action-icon"><q-icon :name="manageMeta?.icon" size="24px" /></div>
-                                    <div class="col" style="min-width: 0;">
-                                        <div class="wz-action-eyebrow">you are about to</div>
-                                        <div class="wz-action-title">{{ manageMeta?.label }}</div>
-                                        <div class="wz-action-hint">{{ manageMeta?.hint }}</div>
-                                    </div>
-                                    <span class="wz-action-now">now {{ statusText }}</span>
-                                </div>
                             </div>
 
                             <div v-if="manageType" class="rc-pg-main">
                                 <!-- assign the offices -->
-                                <div v-if="manageType === 'assign'" class="rc-block">
-                                    <div class="row items-center q-mb-xs">
-                                        <div class="rc-block-title" style="margin-bottom: 0;">the offices that handle it</div>
-                                    </div>
+                                <div v-if="manageType === 'assign'" class="rc-block rc-m-assign">
+                                    <div class="rc-block-title">assignment <span class="text-lowercase" style="font-weight: 600; letter-spacing: 0;">&middot; pick every office that should handle this</span></div>
                                     <AiAssistCard
-                                        class="q-mb-md" :loading="suggestLoading" :title="suggestionsChecked ? 'Suggest the offices again' : 'Suggest the offices with AI'"
+                                        compact class="q-mb-sm" :loading="suggestLoading" :title="suggestionsChecked ? 'Suggest the offices again' : 'Suggest the offices with AI'"
                                         sub="Matches this survey to each office's mandate" busy-title="Reading the mandates..." @click="loadSuggestions"
                                     />
                                     <div class="text-caption text-grey q-mb-sm" v-if="suggestionsChecked && !suggestions.length">
                                         No confident suggestion: the AI could not match this survey to any office's mandate.
                                     </div>
-                                    <div class="row items-center q-gutter-xs q-mb-md">
-                                        <q-btn
-                                            v-for="o in officeOptions" :key="o.value" no-caps unelevated size="sm" :label="o.label"
-                                            class="pp-chip" :class="selectedOfficeIds.includes(o.value) ? 'pp-chip--active' : ''" @click="toggleOffice(o.value)"
+                                    <div class="rc-codes">
+                                        <button
+                                            v-for="o in officeOptions" :key="o.value" type="button"
+                                            class="rc-codepill" :class="{ 'rc-codepill--on': selectedOfficeIds.includes(o.value) }"
+                                            @click="toggleOffice(o.value)"
                                         >
-                                            <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" :color="selectedOfficeIds.includes(o.value) ? 'white' : 'amber-8'" size="0.8em" class="q-ml-xs"><q-tooltip>AI-suggested</q-tooltip></q-icon>
-                                        </q-btn>
+                                            <q-icon v-if="selectedOfficeIds.includes(o.value)" name="bi-check-lg" size="13px" />
+                                            <span>{{ o.label }}</span>
+                                            <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" size="12px" class="rc-codepill-ai" />
+                                            <q-tooltip>{{ o.name || o.label }}<template v-if="suggestedOfficeIds.has(o.value)"> &middot; AI-suggested</template></q-tooltip>
+                                        </button>
                                     </div>
-                                    <div v-if="officesWithReason.length" class="rc-offs">
-                                        <div v-for="o in officesWithReason" :key="o.value" class="rc-off">
-                                            <div class="rc-off-top">
-                                                <span class="rc-code rc-code--solid rc-off-code">{{ o.label }}</span>
-                                                <q-space />
-                                                <q-icon v-if="selectedOfficeIds.includes(o.value)" name="bi-check-circle-fill" color="primary" size="xs" />
-                                            </div>
-                                            <div class="rc-off-why"><q-icon name="bi-robot" size="13px" /><span>{{ reasonsByOffice[o.value] }}</span></div>
-                                        </div>
-                                    </div>
+                                    <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :loading="reassignLoading" @click="submitReassign" /></Teleport>
                                 </div>
 
                                 <!-- close or reopen -->
@@ -645,12 +555,11 @@
                                             <div><b>{{ e.title }}</b><span>{{ e.text }}</span></div>
                                         </div>
                                     </div>
+                                    <Teleport defer to="#cd-foot"><q-btn no-caps unelevated :color="statusAction === 'close' ? 'negative' : 'positive'" class="rc-send rc-reply-send" label="submit" :loading="statusLoading" @click="toggleStatus(statusAction)" /></Teleport>
                                 </div>
                             </div>
-                            <div v-if="manageType" class="rc-pg-foot">
-                                <q-btn flat round size="sm" color="grey-8" icon="bi-arrow-left" @click="manageType = null"><q-tooltip>Back to the choices</q-tooltip></q-btn>
-                            </div>
-                            <!-- Manage, before an action is picked: the details and the history of the survey, like every other Manage -->
+
+                            <!-- the right-hand panel: the trail before a choice, what the choice touches after it -->
                             <div v-if="!manageType" class="rc-pg-side">
                                 <div class="rc-panel rc-panel--fill">
                                     <RecordTrail
@@ -659,36 +568,47 @@
                                     />
                                 </div>
                             </div>
-                            <div v-if="manageType" class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <div class="rc-reply">
-                                        <div class="rc-reply-grow">
-                                            <template v-if="manageType === 'assign'">
-                                                <div class="rc-cap">handled by now</div>
-                                                <div class="row q-gutter-xs q-mb-lg">
-                                                    <span v-for="o in selected?.offices || []" :key="o.id" class="rc-code rc-code--solid rc-off-code">{{ o.alias || o.name }}</span>
-                                                    <span v-if="!selected?.offices?.length" class="text-caption text-grey">No office yet.</span>
-                                                </div>
-                                                <div class="rc-cap">after saving<span class="rc-count">{{ selectedOfficeIds.length }}</span></div>
-                                                <div class="row q-gutter-xs">
-                                                    <span v-for="o in officeOptions.filter(x => selectedOfficeIds.includes(x.value))" :key="o.value" class="rc-code rc-code--solid rc-off-code">{{ o.label }}</span>
-                                                    <span v-if="!selectedOfficeIds.length" class="text-caption text-grey">No office: it will be unassigned.</span>
-                                                </div>
-                                            </template>
-                                            <template v-else>
-                                                <div class="rc-cap">now</div>
-                                                <div class="text-body2 q-mb-md">{{ actionsHint }}</div>
-                                            </template>
+                            <div v-else class="rc-pg-side">
+                                <div v-if="manageType === 'assign'" class="rc-panel">
+                                    <div class="rc-cap av-cap">handled by now<span class="rc-count">{{ selected?.offices?.length || 0 }}</span></div>
+                                    <div v-if="!selected?.offices?.length" class="rt-empty">
+                                        <q-icon name="bi-diagram-3" size="26px" />
+                                        <b>No office yet</b>
+                                        <span>No office is handling this at the moment.</span>
+                                    </div>
+                                    <div v-else class="rc-chosen">
+                                        <span v-for="o in selected.offices" :key="o.id" class="rc-code rc-code--solid rc-off-code">{{ o.alias || o.name }}</span>
+                                    </div>
+                                </div>
+                                <div v-if="manageType === 'assign'" class="rc-panel">
+                                    <div class="rc-cap av-cap">after saving<span class="rc-count">{{ selectedOfficeIds.length }}</span></div>
+                                    <div v-if="!selectedOfficeIds.length" class="rt-empty">
+                                        <q-icon name="bi-diagram-3" size="26px" />
+                                        <b>No office chosen</b>
+                                        <span>The offices you pick will be listed here. With none, it is unassigned.</span>
+                                    </div>
+                                    <template v-else>
+                                        <div class="rc-chosen">
+                                            <span v-for="o in officeOptions.filter(x => selectedOfficeIds.includes(x.value))" :key="o.value" class="rc-chip-sel">
+                                                <span>{{ o.label }}</span>
+                                                <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" size="11px" class="rc-chip-ai" />
+                                                <button type="button" class="rc-chip-x" @click="toggleOffice(o.value)"><q-icon name="bi-x-lg" size="10px" /></button>
+                                            </span>
                                         </div>
-                                        <q-btn 
-                                            v-if="manageType === 'assign'" no-caps unelevated color="primary" icon="bi-check2"
-                                            :label="selectedOfficeIds.length ? `save assignment (${selectedOfficeIds.length})` : 'unassign'"
-                                            class="rc-send rc-reply-send" :loading="reassignLoading" @click="submitReassign"
-                                        />
-                                        <q-btn 
-                                            v-else no-caps unelevated :color="statusAction === 'close' ? 'negative' : 'positive'" :icon="statusAction === 'close' ? 'bi-lock' : 'bi-unlock'"
-                                            :label="statusAction === 'close' ? 'close survey' : 'reopen survey'" class="rc-send rc-reply-send" :loading="statusLoading" @click="toggleStatus(statusAction)"
-                                        />
+                                        <div v-for="o in officesWithReason.filter(x => selectedOfficeIds.includes(x.value))" :key="'why' + o.value" class="rc-why">
+                                            <span class="rc-code">{{ o.label }}</span>
+                                            <span>{{ reasonsByOffice[o.value] }}</span>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div v-if="manageType !== 'assign'" class="rc-panel">
+                                    <div class="rc-cap av-cap">survey</div>
+                                    <div class="rt-facts">
+                                        <div v-for="fct in trailFacts" :key="fct.label" class="rt-fact">
+                                            <q-icon :name="fct.icon" size="14px" />
+                                            <span class="rt-fact-l">{{ fct.label }}</span>
+                                            <b :class="{ 'rt-fact-dim': fct.dim }">{{ fct.value }}</b>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -705,7 +625,7 @@
 </template>
 
 <script setup>
-import ValidationCards from 'src/components/ValidationCards.vue';
+import PreferenceDialog from 'src/components/PreferenceDialog.vue';
 import DateInput from 'src/components/DateInput.vue';
 import RecordTrail from 'src/components/RecordTrail.vue';
 import { esc } from 'src/utils/escape';
@@ -719,6 +639,7 @@ import Swal from 'sweetalert2/dist/sweetalert2.js';
 import { useAuthStore } from 'src/stores/auth-store';
 import Apexchart from 'vue3-apexcharts';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 
 const AuthStore = useAuthStore();
 // isSupervisor gates TRANSACTIONS (create/close/reopen/reassign) — monitoring excluded on
@@ -1047,7 +968,7 @@ const stepYear = (delta) => {
 /* -------------------- create -------------------- */
 
 const createDialog = ref(false);
-const form = ref({ question: '', options: ['', ''], expiresAt: '' });
+const form = ref({ question: '', description: '', expiresAt: '', questions: [] });
 const formError = ref('');
 const saving = ref(false);
 
@@ -1134,6 +1055,14 @@ const pageIndex = computed(() => Math.max(0, ORDER.indexOf(page.value)));
 const go = (key) => {
     if (isOpen(key)) page.value = key;
 };
+// what the server refuses on saving goes on its step (the steps list marks it) and the dialog opens the first one
+const saveIssues = useSaveIssues({
+    order: () => ORDER,
+    goTo: key => { page.value = key; },
+    pageOf: field => (/^questions/.test(field || '') ? 'questions' : (field === 'expiresAt' ? 'schedule' : (field ? 'about' : null))),
+    pageOfText: text => (/expir|schedule|date/i.test(text) ? 'schedule' : (/option|prompt|type|questions?\b.*(required|at least|add)/i.test(text) ? 'questions' : (/title|description|question/i.test(text) ? 'about' : null))),
+    clearOn: () => form.value,
+});
 const stepBy = (dir) => {
     const next = ORDER[pageIndex.value + dir];
     if (!next) return;
@@ -1166,6 +1095,7 @@ const reviewFacts = computed(() => [
 ]);
 
 const createPoll = async () => {
+    saveIssues.clear();
     if (!validateForm()) return;
     saving.value = true;
     try {
@@ -1184,7 +1114,7 @@ const createPoll = async () => {
         Toast.fire({ icon: 'success', html: '<div class="text-h6 text-bold text-uppercase">success!</div><div class="text-caption">Survey created and routed.</div>' });
         loadPolls();
     } catch (e) {
-        formError.value = e.response?.data?.message || 'Unable to create the survey.';
+        saveIssues.report(e, 'Unable to create the survey.');
     } finally {
         saving.value = false;
     }
@@ -1270,7 +1200,7 @@ const submitReassign = async () => {
             : `Remove every office from this poll, leaving it unassigned?`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: names.length ? 'reassign' : 'clear assignment',
+        confirmButtonText: names.length ? 'reassign' : 'clear',
         cancelButtonText: 'cancel',
         reverseButtons: true
     });
@@ -1642,6 +1572,22 @@ onMounted(() => {
 .pp-pill--office {
     background: #F6F9FC;
     color: #4C5C79;
+}
+.pp-pill--warn {
+    background: #FDECEE;
+    color: #C10015;
+}
+.pp-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.35;
+    text-transform: capitalize;
+}
+.pp-ends {
+    margin-left: auto;
+    font-size: 11px;
 }
 .pp-chip {
     background: #FFFFFF;

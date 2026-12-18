@@ -946,8 +946,10 @@ body {
 
 // a step that is not open yet: dimmed, with a small lock
 .rc-side-foot { margin-top: auto; padding: 12px 0 4px; border-top: 1px solid #DCE4F0; }
-.pd-stop { border: 1px dashed #B8C4D9; background: #fff; color: #4C5C79; }
-.pd-stop:hover { border-color: var(--q-primary); background: #F2F7FF; color: var(--q-primary); }
+// Cancel, under the checks while an existing record is being modified: the same card as "Change it ... in Manage"
+.pd-cancel { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 9px 12px; border: 1px dashed #C9D4E5; border-radius: 10px; background: #F8FAFD; color: #4C5C79; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.pd-cancel span { flex: 1; }
+.pd-cancel:hover { border-color: var(--q-primary); background: #F2F7FF; color: var(--q-primary); }
 .rc-side-item--locked, .rc-side-item--locked:hover { opacity: .55; cursor: not-allowed; background: transparent; }
 .cc-foot-hint { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 0 14px; font-size: 12px; color: #8493AC; }
 
@@ -1290,3 +1292,304 @@ body {
 // (the code, a list, a translation). Only the first letter changes; the rest stays as written.
 .q-btn .q-btn__content .block::first-letter { text-transform: uppercase; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The wizard dialog (components/PreferenceDialog.vue): steps on the left, the step's header and ONE card in the middle that is
+// as tall as the dialog allows and is the only part that scrolls, ONE validation card on the right, and the buttons fixed
+// in the footer (outside the scroll).
+// ---------------------------------------------------------------------------------------------------------------------
+.wzs { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.wzs-item { position: relative; }
+// the line that joins one step to the next
+.wzs-item:not(:last-child)::before { content: ''; position: absolute; left: 21px; top: 40px; bottom: -4px; width: 2px; border-radius: 2px; background: #DCE4F0; }
+.wzs-item.is-done:not(:last-child)::before { background: #1C8A3B; }
+.wzs-btn { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px; border: 0; border-radius: 10px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.wzs-btn:hover:not(:disabled) { background: #E9EFF8; }
+.wzs-btn:disabled { cursor: not-allowed; }
+.wzs-dot { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #C5D0E2; background: #fff; color: #6B7A99; font-size: 12.5px; font-weight: 800; }
+.wzs-text { display: flex; flex-direction: column; min-width: 0; }
+.wzs-label { font-size: 13.5px; font-weight: 700; color: #16233A; text-transform: capitalize; }
+.wzs-sub { font-size: 11px; color: #8493AC; }
+.wzs-item.is-on .wzs-dot { border-color: var(--q-primary); background: var(--q-primary); color: #fff; box-shadow: 0 0 0 4px rgba(32, 72, 136, .16); }
+.wzs-item.is-on .wzs-label { color: var(--q-primary); }
+.wzs-item.is-done .wzs-dot { border-color: #1C8A3B; background: #1C8A3B; color: #fff; }
+.wzs-item.is-done.is-on .wzs-dot { border-color: var(--q-primary); background: var(--q-primary); }
+.wzs-item.is-bad .wzs-dot { border-color: #C0392B; background: #C0392B; color: #fff; }
+.wzs-item.is-bad .wzs-sub { color: #C0392B; font-weight: 600; }
+.wzs-item.is-locked .wzs-label, .wzs-item.is-locked .wzs-sub { opacity: .55; }
+.wzs-item.is-locked .wzs-dot { background: #F1F4F9; }
+
+.wzd { flex: 1 1 0; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px 22px; padding: 20px 24px 0; background: #fff; }
+.wzd-head { grid-column: 1; grid-row: 1; min-width: 0; }
+.wzd-card { grid-column: 1; grid-row: 2; align-self: start; max-height: 100%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 22px 24px; border: 1px solid #E6ECF5; border-radius: 14px; background: #fff; }
+.wzd-card > * { flex: 0 0 auto; }
+// the blocks inside are sections of the one card, not cards of their own
+.wzd-card .rc-block { border: 0; border-radius: 0; padding: 0; margin: 0 0 24px; background: transparent; }
+.wzd-card .rc-block:last-child { margin-bottom: 0; }
+// the big text box of a page grows to fill what is left of the card
+.wzd-card > .cc-fill { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 280px; }
+.wzd-card > .cc-fill .cc-textarea { flex: 1 1 auto; display: flex; }
+.wzd-card > .cc-fill .cc-textarea .q-field__inner { display: flex; flex-direction: column; }
+.wzd-card > .cc-fill .cc-textarea .q-field__control { flex: 1 1 auto; height: auto; align-items: stretch; }
+.wzd-card > .cc-fill .cc-textarea .q-field__control > * { height: auto; }
+.wzd-card > .cc-fill .cc-textarea textarea { height: 100% !important; min-height: 200px; resize: none !important; }
+.wzd-aside { grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding-bottom: 20px; }
+.wzd-aside > .rc-panel { flex: 1 0 auto; }
+.wzd-aside .rc-reply-grow { gap: 14px; min-height: 0; }
+
+.wzd-foot { grid-column: 1; grid-row: 3; display: flex; align-items: center; padding: 14px 0 16px; background: #fff; }
+.wzd-foot .cc-foot-hint { flex: 1 1 0; min-width: 0; margin: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wzd-foot .q-btn { width: 120px; padding: 0 8px; text-transform: capitalize; white-space: nowrap; }
+.wzd-foot .q-btn .q-btn__content { flex-wrap: nowrap; }
+
+@media (max-width: 1100px) {
+    .wzd { display: flex; flex-direction: column; overflow: visible; padding: 16px; }
+    .wzd-card { overflow: visible; max-height: none; }
+    .wzd-aside { overflow: visible; }
+    .wzs { flex-direction: row; overflow-x: auto; margin: 0; }
+    .wzs-item::before { display: none; }
+    .wzs-btn { min-height: 0; white-space: nowrap; }
+    .wzs-sub { display: none; }
+}
+
+// ---------------------------------------------------------------------------
+// The feedback details window (.rc-detail): the same layout as the create windows. The page is one column of cards
+// with the step header on top, and the right-hand panel is an inset rounded panel (not a strip) with its own caption.
+// The reply form is in the main column; the responses and the handled-by list are in the panel.
+// ---------------------------------------------------------------------------
+.rc-main.rc-detail:has(.rc-pg-side) { padding: 0; }
+.rc-main.rc-detail:has(.rc-pg-side) > .rc-actions-wrap { display: block; padding: 16px 22px 0; margin: 0; }
+.rc-main.rc-detail:has(.rc-pg-side) > .rc-page { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px 20px; padding: 18px 22px 0; }
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-head { padding: 0; }
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-main { padding: 0 2px 18px; gap: 12px; }
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-foot { padding: 10px 0 16px; border-top: 0; }
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-side { margin-bottom: 18px; padding: 0 16px 16px; border: 1px solid #E6ECF5; border-radius: 14px; background: #F9FBFE; gap: 14px; }
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-side > .rc-panel { padding: 0; border: 0; background: transparent; }
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-side > .rc-panel + .rc-panel { padding-top: 14px; border-top: 1px solid #E3EAF4; }
+.rc-detail .av-cap { height: 46px; padding: 16px 0 6px; }
+.rc-detail .av-day { top: 46px; }
+// tighter cards
+.rc-detail .rc-pg-main > .rc-block, .rc-detail .dv > .rc-block, .rc-detail .dv-col > .rc-block { padding: 14px 16px; }
+.rc-detail .dv, .rc-detail .dv-cols, .rc-detail .dv-col { gap: 12px; }
+.rc-detail .dv-tiles { gap: 8px 10px; }
+.rc-detail .wz-types { gap: 10px; }
+.rc-detail .wz-type { gap: 12px; padding: 12px 14px; }
+.rc-detail .rc-pg-main > .ai-wrap { margin: 0; }
+// the reply form in the main column
+.rc-detail .rc-m-compose .rc-reply-text textarea { min-height: 150px; }
+.rc-detail .rc-m-compose .rc-reply-send { width: auto; min-width: 170px; align-self: flex-end; }
+// the responses in the panel
+.rc-detail .rc-m-thread .rc-thread > .q-item { padding: 10px 12px; }
+.rc-detail .rc-m-thread .rc-thread { gap: 8px; }
+// handled by, in the panel: one office per row
+.rc-detail .rc-pg-side .dv-offs { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (max-width: 1100px) {
+    .rc-main.rc-detail:has(.rc-pg-side) > .rc-page { padding: 0; }
+    .rc-main.rc-detail:has(.rc-pg-side) .rc-pg-side { margin-bottom: 0; padding: 0 16px 16px; }
+}
+
+// the left list: taller rows, an icon chip, and a clear selected state
+.rc-side--nav { flex-basis: 244px; padding: 16px 12px; gap: 6px; }
+.rc-side--nav .rc-side-title { padding: 16px 12px 6px; }
+.rc-side--nav .rc-side-item {
+    min-height: 48px; padding: 8px 12px; gap: 12px; border: 1px solid transparent; border-radius: 12px;
+    font-size: 14px; font-weight: 600; color: #3B4A66; transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.rc-side--nav .rc-side-item .q-icon { flex: 0 0 auto; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #E6ECF6; color: #4C5C79; font-size: 15px; }
+.rc-side--nav .rc-side-item:hover { background: #fff; border-color: #DCE4F0; }
+.rc-side--nav .rc-side-item > b { min-width: 24px; padding: 2px 7px; background: #E1E8F3; font-size: 11.5px; font-weight: 700; }
+.rc-side--nav .rc-side-item--on, .rc-side--nav .rc-side-item--on:hover { background: #fff; border-color: #C5D5F0; color: var(--q-primary); box-shadow: 0 6px 16px -10px rgba(32, 72, 136, .55); }
+.rc-side--nav .rc-side-item--on .q-icon { background: var(--q-primary); color: #fff; }
+.rc-side--nav .rc-side-item--on > b { background: #E5EEFC; color: var(--q-primary); }
+// the report and its details sit side by side only when the column is wide enough, else one under the other
+.rc-detail .dv-cols { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+// the details window: the footer (Back, Submit) is fixed under the page like the create windows, every button is 120px, one word, capitalised
+.rc-main.rc-detail:has(.rc-pg-side) .rc-pg-foot { display: flex; align-items: center; padding: 12px 0 16px; background: #fff; }
+.rc-detail .rc-pg-foot:not(:has(.q-btn)) { display: none; }
+.rc-detail .rc-pg-foot .q-btn { width: 120px; padding: 0 8px; text-transform: capitalize; white-space: nowrap; }
+// the conversation page fits without scrolling: the reply box takes what is left, the pills are one row, the drop zone one line
+.rc-main.rc-detail .rc-pg-main > .rc-m-compose { flex: 1 0 auto; display: flex; flex-direction: column; }
+.rc-main.rc-detail .rc-m-compose .rc-reply { flex: 1 1 auto; min-height: 0; gap: 10px; }
+.rc-main.rc-detail .rc-m-compose .rc-reply-grow { flex: 1 1 auto; min-height: 120px; }
+.rc-main.rc-detail .rc-m-compose .rc-reply-text textarea { min-height: 80px; }
+.rc-detail .rc-m-compose .rc-cap { margin-bottom: 4px; }
+.rc-detail .rc-m-compose .rc-codes { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.rc-detail .rc-m-compose .rc-codes > * { flex: 0 0 auto; }
+.rc-detail .rc-m-compose .cm, .rc-detail .rc-m-compose .rc-reply-grow > div { margin-bottom: 4px; }
+.rc-detail .rc-m-compose .rc-drop { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 10px 14px; }
+.rc-detail .rc-m-compose .rc-drop .q-icon { font-size: 22px !important; }
+
+// no sideways scroll on the pills: they wrap. The reply box takes the rest of the height, so there is no empty gap under it.
+.rc-detail .rc-m-compose .rc-codes { flex-wrap: wrap; overflow: visible; padding-bottom: 0; gap: 5px; }
+.rc-detail .rc-m-compose .rc-codepill { padding: 3px 9px; font-size: 11.5px; }
+.rc-detail .rc-m-compose .rc-reply-grow { display: flex; flex-direction: column; }
+.rc-detail .rc-m-compose .rc-reply-text { flex: 1 1 auto; min-height: 96px; margin-top: 8px; }
+.rc-detail .rc-m-compose .rc-reply-text .q-field__inner, .rc-detail .rc-m-compose .rc-reply-text .q-field__control { height: 100%; }
+.rc-detail .rc-m-compose .rc-reply-text textarea { height: 100% !important; min-height: 0; resize: none; }
+
+// each response: who, when and which office on top, the words under them, the citizen's stars last
+.rsp-list { display: flex; flex-direction: column; gap: 10px; }
+.rsp { padding: 12px 14px 12px; border: 1px solid #E3EAF4; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(22, 35, 58, .04); }
+.rsp-head { display: flex; align-items: center; gap: 10px; }
+.rsp-who { flex: 1 1 auto; min-width: 0; }
+.rsp-name { font-size: 13.5px; font-weight: 700; color: #16233A; line-height: 1.25; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rsp-date { font-size: 11.5px; color: #8493AC; line-height: 1.3; }
+.rsp-office { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: #E5EEFC; color: var(--q-primary); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.rsp-body { margin-top: 10px; padding: 9px 12px; border-left: 3px solid #C5D5F0; border-radius: 0 8px 8px 0; background: #F4F7FC; font-size: 13px; line-height: 1.5; color: #2A3957; }
+.rsp-clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.rsp-more { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--q-primary); font-size: 12px; font-weight: 700; cursor: pointer; }
+.rsp-more:hover { text-decoration: underline; }
+.rsp-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rsp-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #E3EAF4; font-size: 11.5px; color: #8493AC; }
+.rsp-foot-l { margin-right: auto; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 10.5px; }
+.rsp-foot b { color: #3B4A66; }
+.rsp-foot-n { font-style: italic; }
+
+// ---------------------------------------------------------------------------
+// Manage in the details window: the form is in the main column, the panel on the right shows what the choice touches and one validation card
+// ---------------------------------------------------------------------------
+.rc-detail .rc-m-form { display: flex; flex-direction: column; }
+.rc-main.rc-detail .rc-pg-main > .rc-m-form { flex: 1 0 auto; }
+.rc-detail .rc-m-form .rc-reply-text { flex: 1 1 auto; min-height: 96px; }
+.rc-detail .rc-m-form .rc-reply-text .q-field__inner, .rc-detail .rc-m-form .rc-reply-text .q-field__control { height: 100%; }
+.rc-detail .rc-m-form .rc-reply-text textarea { height: 100% !important; min-height: 0; resize: none; }
+.rc-detail .rc-m-form--short .rc-reply-text { min-height: 72px; }
+.rc-detail .rc-m-form .rc-codes { margin-bottom: 8px; }
+// no office yet: a dashed card, like the upload zone
+.rt-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px 14px; border: 2px dashed #C9D4E5; border-radius: 12px; background: #F6F9FC; color: #8493AC; text-align: center; }
+.rt-empty b { font-size: 13.5px; color: #3B4A66; }
+.rt-empty span { font-size: 12px; }
+.rt-facts { display: flex; flex-direction: column; }
+.rt-fact { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #EAF0F8; font-size: 12.5px; color: #8493AC; }
+.rt-fact:first-child { border-top: 0; padding-top: 0; }
+.rt-fact-l { flex: 1 1 auto; }
+.rt-fact b { max-width: 60%; color: #16233A; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.rt-fact .rt-fact-dim { color: #8493AC; font-weight: 500; }
+.rc-effects--tight { gap: 8px; }
+.rc-effects--tight .rc-effect { padding: 10px 12px; gap: 10px; }
+.rc-effects--tight .rc-effect b { font-size: 13px; }
+.rc-effects--tight .rc-effect span:not(.rc-ico) { font-size: 12px; }
+// the titles of every card in the window: a bar, then the title (the right-hand captions too)
+.rc-detail .av-cap, .rc-detail .rt-cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #4C5C79; }
+.rc-detail .av-cap::before, .rc-detail .rt-cap::before { content: ''; flex: none; width: 4px; height: 14px; margin-right: 8px; border-radius: 2px; background: var(--q-primary); }
+.rc-detail .rc-block-title { margin-bottom: 12px; }
+.rc-detail .rc-pg-side > .rc-panel > .rc-block-title { margin-bottom: 10px; }
+.rc-detail .rc-pg-side .rc-panel + .rc-panel, .rc-detail .rc-pg-side .rc-panel + .vc-card { margin-top: 0; }
+
+// ---------------------------------------------------------------------------
+// Confirmation windows (SweetAlert2): one look. The buttons are 120px, capitalised, one word; the icon is smaller, the type quieter.
+// (The little toasts are left as they are.)
+// ---------------------------------------------------------------------------
+.swal2-popup:not(.swal2-toast) { width: 440px; max-width: 92vw; padding: 28px 28px 22px; border-radius: 16px; box-shadow: 0 24px 60px -20px rgba(16, 32, 64, .45); }
+.swal2-popup:not(.swal2-toast) .swal2-icon { width: 60px; height: 60px; margin: 0 auto 14px; border-width: 3px; }
+.swal2-popup:not(.swal2-toast) .swal2-icon .swal2-icon-content { font-size: 2.2rem; }
+.swal2-popup:not(.swal2-toast) .swal2-title { padding: 0; font-size: 20px; font-weight: 700; line-height: 1.3; color: #16233A; }
+.swal2-popup:not(.swal2-toast) .swal2-html-container { margin: 10px 0 0; padding: 0; font-size: 14px; line-height: 1.55; color: #5A6A86; }
+.swal2-popup:not(.swal2-toast) .swal2-actions { margin: 22px 0 0; gap: 10px; }
+.swal2-popup:not(.swal2-toast) .swal2-actions .swal2-confirm,
+.swal2-popup:not(.swal2-toast) .swal2-actions .swal2-cancel,
+.swal2-popup:not(.swal2-toast) .swal2-actions .swal2-deny {
+    box-sizing: border-box; width: 120px; height: 40px; margin: 0; padding: 0 8px; border-radius: 6px;
+    font-size: 14px; font-weight: 600; text-transform: capitalize; white-space: nowrap;
+}
+// cancel is the quiet one: white with an outline
+.swal2-popup:not(.swal2-toast) .swal2-actions .swal2-cancel { border: 1px solid #CBD5E4; background: #fff; color: #3B4A66; }
+.swal2-popup:not(.swal2-toast) .swal2-actions .swal2-cancel:hover { background: #F3F6FB; }
+.rc-detail .rc-m-assign .rc-codes { gap: 6px; }
+.rc-detail .rc-m-assign .rc-codepill { padding: 3px 10px; font-size: 11.5px; }
+.rc-detail .rc-m-assign .rc-assign-sub { font-size: 12px; }
+.rc-detail .rc-m-assign .rc-codepill { padding: 2px 10px; }
+.rc-detail .rc-m-form--short .rc-reply-text { min-height: 56px; }
+.rc-detail .rc-pg-main > .rc-block { padding-top: 12px; padding-bottom: 12px; }
+.rc-detail .rc-pg-main > .rc-block > .rc-block-title { margin-bottom: 8px; }
+.rc-detail .rc-m-res .rc-stop-l, .rc-detail .rc-m-res .rc-stop-d { white-space: nowrap; font-size: 10.5px; }
+.rc-detail .rc-m-res .rc-clock { padding: 10px 14px; }
+.rc-detail .rc-m-res .rc-clock-big { font-size: 24px; }
+.rc-detail .rc-m-res .rc-track { margin-top: 8px; }
+.rc-detail .rc-m-form--short .rc-reply-text { min-height: 44px; }
+// the text box takes the height it is given (it does not size itself from its 6 rows)
+.rc-detail .rc-m-form .rc-reply-text .q-field__control-container, .rc-detail .rc-m-compose .rc-reply-text .q-field__control-container { position: relative; }
+.rc-detail .rc-m-form .rc-reply-text textarea, .rc-detail .rc-m-compose .rc-reply-text textarea { position: absolute; top: 0; left: 0; right: 0; bottom: 0; height: auto !important; }
+.rc-detail .rc-m-form .rc-reply-text { min-height: 96px; }
+.rc-detail .rc-m-form--short .rc-reply-text { min-height: 56px; }
+
+// two ways to answer as two cards (the AI draft, your own reply): the one tapped is open and is the one Submit sends; the other folds to its header
+.rc-pick { position: relative; cursor: pointer; border: 2px solid #E3EAF4 !important; transition: border-color .15s, box-shadow .15s, background .15s; }
+.rc-pick:hover { border-color: #C5D5F0 !important; }
+.rc-pick--on { border-color: var(--q-primary) !important; box-shadow: 0 8px 20px -14px rgba(0, 78, 168, .6); cursor: default; background: #fff; }
+.rc-pick--off { background: #FAFBFD; }
+.rc-pick-tag { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #EEF2F8; color: #8493AC; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: none; white-space: nowrap; }
+.rc-pick-tag--on { background: var(--q-primary); color: #fff; }
+.ai-top .rc-pick-tag { margin-left: 0; margin-right: 6px; }
+.rc-pick-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.rc-pick-sum { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.5; color: #8493AC; }
+.rc-pick--off .ai-verdict { padding: 8px 12px; }
+.rc-pick--off .ai-verdict-d { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rc-pick--off .ai-top { margin-bottom: 8px; }
+.rc-main.rc-detail .rc-pg-main > .rc-m-compose.rc-pick--off { flex: 0 0 auto; }
+.rc-main.rc-detail .rc-pg-main > .ai-wrap .ai-card.rc-pick { padding-top: 12px; padding-bottom: 12px; }
+.rc-detail .ai-top { flex-wrap: nowrap; min-width: 0; }
+.rc-detail .ai-top-t, .rc-detail .rc-pick-tag { white-space: nowrap; flex: none; }
+.rc-detail .ai-top-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.rc-detail .rc-m-compose > .rc-block-title { display: flex !important; align-items: center; gap: 8px; }
+.rc-detail .rc-m-compose.rc-pick--off { flex: 0 0 auto !important; min-height: 0 !important; }
+.rc-detail .rc-m-compose.rc-pick--off .rc-block-title { margin-bottom: 4px; }
+.rc-detail .ai-card.rc-pick--off { padding: 8px 14px 10px; }
+.rc-detail .ai-card.rc-pick--off .ai-top { margin-bottom: 2px; }
+.rc-detail .ai-card.rc-pick--off .rc-pick-sum { -webkit-line-clamp: 1; }
+.rc-detail .rc-m-compose .rc-reply-text { min-height: 56px; }
+.rc-detail .rc-m-compose .rc-drop { padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+.rc-detail .rc-m-compose .rc-drop .q-icon { font-size: 22px !important; }
+.rc-detail .rc-m-compose .rc-drop { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+.rc-detail .ai-wrap:has(.rc-pick--off) { margin-bottom: 8px; }
+.rc-detail .rc-block-title .rc-block-note { margin-left: 4px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #8493AC; }
+.rc-detail .rc-block-title:has(.rc-block-note) { flex-wrap: wrap; row-gap: 2px; }
+.rc-detail .rc-block-title .rc-block-note { flex: 0 0 100%; margin-left: 11px; }
+
+// every text box in the details window: two rows to start with, three at most, then it scrolls
+.rc-detail .rc-m-form .rc-reply-text, .rc-detail .rc-m-compose .rc-reply-text { flex: 0 0 auto !important; min-height: 0 !important; height: auto !important; }
+.rc-detail .rc-m-form .rc-reply-text .q-field__inner, .rc-detail .rc-m-form .rc-reply-text .q-field__control,
+.rc-detail .rc-m-compose .rc-reply-text .q-field__inner, .rc-detail .rc-m-compose .rc-reply-text .q-field__control { height: auto !important; }
+.rc-detail .rc-m-form .rc-reply-text .q-field__control-container, .rc-detail .rc-m-compose .rc-reply-text .q-field__control-container { position: static; }
+.rc-detail .rc-m-form .rc-reply-text textarea, .rc-detail .rc-m-compose .rc-reply-text textarea {
+    position: static !important; height: auto; min-height: 62px !important; max-height: 86px !important; overflow-y: auto; resize: none; line-height: 1.5;
+}
+.rc-detail .rc-m-form, .rc-detail .rc-m-compose { flex: 0 0 auto !important; min-height: 0 !important; }
+.rc-detail .rc-m-form .rc-reply, .rc-detail .rc-m-compose .rc-reply, .rc-detail .rc-m-compose .rc-reply-grow { flex: 0 0 auto !important; min-height: 0 !important; }
+
+// create windows: titles and the right panel follow the details window (a bar and an upper-case title, with room above and below)
+.wzd-card .rc-block-title { margin-bottom: 12px; }
+.wzd-card .rc-block-title.rc-cap--bad { color: #C0392B; }
+.wzd-card .rc-block-title + .text-caption { margin-top: -4px; }
+.wzd-aside .rc-reply-grow > .rc-cap { display: flex; align-items: center; margin: 0; padding-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #4C5C79; }
+.wzd-aside .rc-reply-grow > .rc-cap::before { content: ''; flex: none; width: 4px; height: 14px; margin-right: 8px; border-radius: 2px; background: var(--q-primary); }
+.wzd-aside .rc-reply-grow > .rc-cap .rc-count { margin-left: auto; }
+.wzd-aside .rc-reply-grow > .rt-empty { margin-bottom: 0; }
+.wzd-card > .cc-fill { min-height: 0 !important; }
+.wzd-card > .cc-fill .cc-textarea { flex: 0 0 auto !important; }
+.wzd-card > .cc-fill .cc-textarea textarea { height: auto !important; min-height: 88px !important; max-height: 136px !important; overflow-y: auto; resize: none !important; padding: 8px 12px; line-height: 24px; }
+.wzd-card > .cc-fill .cc-textarea .q-field__control { flex: 0 0 auto; }
+.wzd-aside .rc-reply-grow > .rt-empty { box-sizing: border-box; height: 128px; padding: 14px; justify-content: center; }
+
+// The CSM office window (same shell as the feedback details window): the tiles in an even 3 per row, so six never wrap 5 + 1
+.rc-detail .rc-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+.rc-detail .rc-pg-main > .rc-block { padding: 14px 16px; }
+.rc-detail .rc-pg-side .rc-panel .ov-step { margin-bottom: 8px; }
+
+// The survey question builder: a calm card per question (no thick edge), the actions in the header,
+// the type as a segmented control with Required beside it
+.sv-q { padding: 14px 16px; border: 1px solid #E3EAF4; border-left: 1px solid #E3EAF4; border-radius: 14px; background: #F9FBFE; }
+.sv-q--bad { border-color: #F3CFD2; border-left: 1px solid #F3CFD2; background: #FFFDFD; }
+.sv-q-head { gap: 10px; }
+.sv-q-head .q-field { background: #fff; border-radius: 6px; }
+.sv-q-acts { display: flex; align-items: center; flex: 0 0 auto; }
+.sv-q-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0 10px; }
+.sv-types { display: inline-flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 3px; background: #EAF0F9; border-radius: 10px; }
+.sv-types .pp-chip.q-btn { border: 0 !important; background: transparent !important; color: #4C5C79 !important; border-radius: 8px !important; min-height: 28px; }
+.sv-types .pp-chip.q-btn.pp-chip--active { background: #fff !important; color: var(--q-primary) !important; box-shadow: 0 1px 3px rgba(22, 35, 58, .14); }
+.sv-q-body .q-field { background: #fff; border-radius: 6px; }
+.sv-add { padding: 12px 14px; }
+
+// The block under the "what would you like to do" cards (Manage pages) keeps its distance
+.ma + .rc-block, .ma + .rc-detail-block { margin-top: 24px !important; }

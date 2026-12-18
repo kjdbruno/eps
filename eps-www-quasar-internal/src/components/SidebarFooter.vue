@@ -7,7 +7,7 @@
             <template v-if="rows.length">
                 <button v-for="r in rows" :key="r.key" type="button" class="sf-row" :class="{ 'sf-row--warn': r.warn }" @click="emit('open', r.key)">
                     <q-icon :name="r.icon" size="14px" />
-                    <span class="sf-row-text"><b>{{ r.count }}</b> {{ r.text }}<small v-if="r.hint">{{ r.hint }}</small></span>
+                    <span class="sf-row-text"><b v-if="!r.plain">{{ r.count }}</b> {{ r.text }}<small v-if="r.hint">{{ r.hint }}</small></span>
                     <q-icon name="bi-chevron-right" size="11px" />
                 </button>
             </template>
@@ -53,6 +53,12 @@ const emit = defineEmits(['open']);
 const authStore = useAuthStore();
 const role = computed(() => authStore.user?.role);
 
+const ago = (d) => {
+    const s = (Date.now() - new Date(d).getTime()) / 1000;
+    if (s < 5400) return Math.max(1, Math.round(s / 60)) + ' minutes ago';
+    if (s < 129600) return Math.round(s / 3600) + ' hours ago';
+    return Math.round(s / 86400) + ' days ago';
+};
 const plural = (n, one, many) => (n === 1 ? one : many);
 
 const rows = computed(() => {
@@ -63,6 +69,13 @@ const rows = computed(() => {
         { key: 'discussion', icon: 'bi-people', count: b.discussion, text: plural(b.discussion, 'new comment', 'new comments') },
         { key: 'poll', icon: 'bi-bar-chart-line', count: b.poll, text: plural(b.poll, 'new vote', 'new votes') },
     ];
+    // no backup in the last 24 hours (super and admin only): the same reminder the Maintenance page shows
+    if (b.backup) {
+        list.unshift({
+            key: 'maintenance', icon: 'bi-hdd-stack', count: 1, plain: true, warn: true, text: 'backup needed',
+            hint: b.backup.lastAt ? 'Last one ' + ago(b.backup.lastAt) : 'None made yet',
+        });
+    }
     return list.filter(r => r.count > 0 && props.allowed.includes(r.key));
 });
 

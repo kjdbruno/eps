@@ -1,8 +1,8 @@
 <template>
     <PreferenceDialog
         :model-value="modelValue" eyebrow="client account" :title="client ? fullName : ''"
-        :pills="pills" :pages="pages" :page="page" :info="info" :checks="checks" :problems="[]"
-        :is-edit="true" readonly :submit-label="client && client.sentCount ? 'send details again' : 'send account details'"
+        :pages="pages" :page="page" :info="info" :checks="checks" :problems="[]"
+        :is-edit="true" readonly submit-label="submit"
         :submit-disabled="!client || !client.isActive" submit-hint="This account is switched off."
         :loading="sending" @update:model-value="v => emit('update:modelValue', v)"
         @go="key => page = key" @step="stepBy" @submit="emit('send')"
@@ -237,10 +237,6 @@ const stepBy = (dir) => {
 };
 
 // ---- the header, the rail and the overview
-const pills = computed(() => {
-    if (!props.client) return [];
-    return [{ label: props.statusLabel, on: true }, { label: `${props.client.feedbackCount} feedback` }];
-});
 const tiles = computed(() => {
     const s = summary.value;
     if (!s) return [];

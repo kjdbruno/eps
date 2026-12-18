@@ -1,271 +1,198 @@
 <template>
-    <q-dialog persistent :model-value="modelValue" class="dialog dialog--wide" @update:model-value="v => emit('update:modelValue', v)" @before-show="onShow">
-        <q-card>
-            <q-card-section class="row items-center no-wrap">
-                <div>
-                    <div class="text-caption">citizen CSM report &middot; entered by staff</div>
-                    <div class="text-h5 text-uppercase">file new CSM report</div>
-                    <div class="rc-hero-badges">
-                        <span class="rc-hero-pill rc-hero-pill--on">new</span>
-                        <span v-if="officeName" class="rc-hero-pill">{{ officeName }}</span>
-                        <span class="rc-hero-pill">{{ answeredCount }} of {{ SQD_QUESTIONS.length }} rated</span>
-                        <span v-if="answeredCount" class="rc-hero-pill">{{ satisfactionLabel }}</span>
+    <PreferenceDialog
+        ref="dlg" :model-value="modelValue" eyebrow="citizen CSM report · entered by staff" title="file new CSM report"
+        :pages="pages" :page="page" :info="current" :checks="checks" :problems="problems" :issues="saveIssues.issues.value"
+        :lock-hint="!stepDone(page) && page !== 'review'" submit-label="submit" :loading="feedbackLoading" :show-step="false"
+        @update:model-value="v => emit('update:modelValue', v)" @before-show="onShow" @go="go" @step="stepBy" @submit="submit"
+    >
+        <!-- ============================== visit ============================== -->
+        <div v-show="page === 'visit'">
+            <div class="rc-block">
+                <div class="rc-block-title" :class="{ 'rc-cap--bad': errors.office.type }">{{ errors.office.type ? errors.office.message : 'which office is this report for' }}</div>
+                <div v-if="loadingOffices"><q-spinner-ios size="1.5em" /></div>
+                <div v-else class="row q-gutter-xs">
+                    <q-btn
+                        v-for="o in offices" :key="o.id"
+                        no-caps unelevated size="sm" :label="o.alias || o.name"
+                        class="cf-chip" :class="officeId === o.id ? 'cf-chip--active' : ''"
+                        @click="officeId = o.id"
+                    >
+                        <q-tooltip>{{ o.name }}</q-tooltip>
+                    </q-btn>
+                </div>
+            </div>
+
+            <div class="rc-block">
+                <div class="rc-block-title" :class="{ 'rc-cap--bad': errors.date.type }">{{ errors.date.type ? errors.date.message : 'date of visit' }}</div>
+                <DateInput v-model="date" :options="dateOptions" :error="!!errors.date.type" />
+            </div>
+        </div>
+
+        <!-- ============================== client ============================== -->
+        <div v-show="page === 'client'">
+            <div class="rc-block">
+                <div class="rc-block-title" :class="{ 'rc-cap--bad': errors.type.type }">{{ errors.type.type ? errors.type.message : 'client type' }}</div>
+                <div class="row q-gutter-xs">
+                    <q-btn
+                        v-for="opt in CLIENT_TYPES" :key="opt.value"
+                        no-caps unelevated size="sm" :label="opt.label"
+                        class="cf-chip" :class="type === opt.value ? 'cf-chip--active' : ''"
+                        @click="type = opt.value"
+                    />
+                </div>
+            </div>
+
+            <div class="rc-block">
+                <div class="rc-block-title">personal details<span class="rc-count">optional</span></div>
+                <div class="cf-grid cf-grid--3">
+                    <div>
+                        <div class="rc-cap">sex</div>
+                        <q-select dense v-model="sex" :options="['Male', 'Female', 'Others']" outlined emit-value map-options hide-dropdown-icon />
+                    </div>
+                    <div>
+                        <div class="rc-cap">age</div>
+                        <q-input dense v-model="age" outlined />
+                    </div>
+                    <div>
+                        <div class="rc-cap">email</div>
+                        <q-input dense v-model="email" type="email" outlined />
                     </div>
                 </div>
-                <q-space />
-                <q-btn unelevated round flat icon="bi-x-circle" @click="() => emit('update:modelValue', false)" />
-            </q-card-section>
+            </div>
 
-            <q-card-section class="col rc-split">
-                <!-- the pages of the form: one opens only when the ones before it are complete -->
-                <aside class="rc-side">
-                    <template v-for="(n, i) in pages" :key="n.key">
-                        <div v-if="i === 0" class="rc-side-title">Filing</div>
-                        <button
-                            type="button" class="rc-side-item" :class="{ 'rc-side-item--on': page === n.key, 'rc-side-item--locked': !n.open }"
-                            :disabled="!n.open" @click="go(n.key)"
-                        >
-                            <q-icon :name="n.icon" />
-                            <span>{{ n.label }}</span>
-                            <q-icon v-if="!n.open" name="bi-lock-fill" size="12px" class="cc-state" />
-                            <q-icon v-else-if="n.state === 'bad'" name="bi-exclamation-circle-fill" size="14px" class="cc-state cc-state--bad" />
-                            <q-icon v-else-if="n.state === 'ok'" name="bi-check-circle-fill" size="14px" class="cc-state cc-state--ok" />
-                            <b v-else-if="n.count">{{ n.count }}</b>
-                        </button>
-                    </template>
-                </aside>
-
-                <div class="rc-main">
-                    <div class="rc-page rc-page--form">
-                        <div class="rc-pg-head">
-                            <div class="wz-action" :style="{ '--wz-bg': current.bg, '--wz-fg': current.fg }">
-                                <div class="wz-action-icon"><q-icon :name="current.icon" size="24px" /></div>
-                                <div class="col" style="min-width: 0;">
-                                    <div class="wz-action-eyebrow">step {{ pageIndex + 1 }} of {{ pages.length }}</div>
-                                    <div class="wz-action-title">{{ current.title }}</div>
-                                    <div class="wz-action-hint">{{ current.hint }}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="rc-pg-main" ref="bodyRef">
-                            <!-- ============================== visit ============================== -->
-                            <div v-show="page === 'visit'">
-                                <div class="rc-block">
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': errors.office.type }">{{ errors.office.type ? errors.office.message : 'which office is this report for' }}</div>
-                                    <div v-if="loadingOffices"><q-spinner-ios size="1.5em" /></div>
-                                    <div v-else class="row q-gutter-xs">
-                                        <q-btn
-                                            v-for="o in offices" :key="o.id"
-                                            no-caps unelevated size="sm" :label="o.alias || o.name"
-                                            class="cf-chip" :class="officeId === o.id ? 'cf-chip--active' : ''"
-                                            @click="officeId = o.id"
-                                        >
-                                            <q-tooltip>{{ o.name }}</q-tooltip>
-                                        </q-btn>
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': errors.date.type }">{{ errors.date.type ? errors.date.message : 'date of visit' }}</div>
-                                    <DateInput v-model="date" :options="dateOptions" :error="!!errors.date.type" />
-                                </div>
-                            </div>
-
-                            <!-- ============================== client ============================== -->
-                            <div v-show="page === 'client'">
-                                <div class="rc-block">
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': errors.type.type }">{{ errors.type.type ? errors.type.message : 'client type' }}</div>
-                                    <div class="row q-gutter-xs">
-                                        <q-btn
-                                            v-for="opt in CLIENT_TYPES" :key="opt.value"
-                                            no-caps unelevated size="sm" :label="opt.label"
-                                            class="cf-chip" :class="type === opt.value ? 'cf-chip--active' : ''"
-                                            @click="type = opt.value"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-block-title">personal details<span class="rc-count">optional</span></div>
-                                    <div class="cf-grid cf-grid--3">
-                                        <div>
-                                            <div class="rc-cap">sex</div>
-                                            <q-select dense v-model="sex" :options="['Male', 'Female', 'Others']" outlined emit-value map-options hide-dropdown-icon placeholder="Choose sex" />
-                                        </div>
-                                        <div>
-                                            <div class="rc-cap">age</div>
-                                            <q-input dense v-model="age" outlined placeholder="Age" />
-                                        </div>
-                                        <div>
-                                            <div class="rc-cap">email</div>
-                                            <q-input dense v-model="email" type="email" outlined placeholder="name@example.com" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-block-title">transaction<span class="rc-count">optional</span></div>
-                                    <div class="cf-grid">
-                                        <div>
-                                            <div class="rc-cap">residence / city</div>
-                                            <q-input dense v-model="residence" outlined placeholder="Residence or city" />
-                                        </div>
-                                        <div>
-                                            <div class="rc-cap">service availed</div>
-                                            <q-input dense v-model="serviceAvailed" outlined placeholder="Service availed" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ============================== charter (CC1-CC3) ============================== -->
-                            <div v-show="page === 'charter'">
-                                <div class="rc-block">
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': errors.cc1.type }">{{ errors.cc1.type ? errors.cc1.message : 'awareness' }}</div>
-                                    <div class="text-caption text-grey q-mb-sm">Which of the following best describes your awareness of a Citizen's Charter (CC)?</div>
-                                    <div class="column q-gutter-xs">
-                                        <q-btn
-                                            v-for="opt in CC1_OPTIONS" :key="opt.value"
-                                            no-caps unelevated align="left" :label="opt.label"
-                                            class="cf-chip cf-chip--wide" :class="cc1 === opt.value ? 'cf-chip--active' : ''"
-                                            @click="cc1 = opt.value"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': errors.cc2.type }">{{ errors.cc2.type ? errors.cc2.message : 'visibility' }}</div>
-                                    <div class="text-caption text-grey q-mb-sm">If aware of the CC, was it visible in the office you transacted with?</div>
-                                    <div v-if="cc1 === '4'" class="cf-na"><q-icon name="bi-info-circle" size="14px" /> Not applicable: no CC was seen in this office.</div>
-                                    <div class="row q-gutter-xs">
-                                        <q-btn
-                                            v-for="opt in CC2_OPTIONS" :key="opt.value"
-                                            no-caps unelevated size="sm" :label="opt.label" :disable="cc1 === '4'"
-                                            class="cf-chip" :class="cc2 === opt.value ? 'cf-chip--active' : ''"
-                                            @click="cc2 = opt.value"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-cap" :class="{ 'rc-cap--bad': errors.cc3.type }">{{ errors.cc3.type ? errors.cc3.message : 'usefulness' }}</div>
-                                    <div class="text-caption text-grey q-mb-sm">How much did the CC help you in your transaction?</div>
-                                    <div v-if="cc1 === '4'" class="cf-na"><q-icon name="bi-info-circle" size="14px" /> Not applicable: no CC was seen in this office.</div>
-                                    <div class="row q-gutter-xs">
-                                        <q-btn
-                                            v-for="opt in CC3_OPTIONS" :key="opt.value"
-                                            no-caps unelevated size="sm" :label="opt.label" :disable="cc1 === '4'"
-                                            class="cf-chip" :class="cc3 === opt.value ? 'cf-chip--active' : ''"
-                                            @click="cc3 = opt.value"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ============================== service (SQD0-8) ============================== -->
-                            <div v-show="page === 'service'">
-                                <div class="cf-hint">Rate each statement. Anything left on N/A is not counted.</div>
-                                <div v-for="q in SQD_QUESTIONS" :key="q.key" class="rc-block">
-                                    <div class="rc-block-title">{{ q.key }}<span class="rc-count">{{ sqd[q.key] ? SQD_SCALE_LABELS[sqd[q.key] - 1] : 'N/A' }}</span></div>
-                                    <div class="q-mb-sm">{{ q.label }}</div>
-                                    <div class="cf-scale">
-                                        <div v-for="n in 5" :key="n" class="choice-tile cf-tile" :class="{ 'is-on': sqd[q.key] === n }" @click="sqd[q.key] = n">
-                                            <q-icon :name="icons[n - 1]" :color="colors[n - 1]" />
-                                            <span>{{ SQD_SCALE_LABELS[n - 1] }}</span>
-                                        </div>
-                                        <div class="choice-tile cf-tile" :class="{ 'is-on': sqd[q.key] === 0 }" @click="sqd[q.key] = 0">
-                                            <q-icon name="bi-dash-circle" color="grey" />
-                                            <span>N/A</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ============================== review ============================== -->
-                            <div v-if="page === 'review'">
-                                <div class="rc-block">
-                                    <div class="rc-block-title">about to be filed</div>
-                                    <div class="rc-facts">
-                                        <div v-for="row in reviewFacts" :key="row.label" class="rc-fact">
-                                            <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
-                                            <span class="rc-fact-text">
-                                                <span class="rc-fact-label">{{ row.label }}</span>
-                                                <span class="rc-fact-value">{{ row.value || 'Not given' }}</span>
-                                            </span>
-                                            <q-space />
-                                            <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-block-title">service ratings<span class="rc-count">{{ answeredCount }} of {{ SQD_QUESTIONS.length }}</span></div>
-                                    <div v-for="q in SQD_QUESTIONS" :key="q.key" class="cf-row">
-                                        <div class="cf-qty text-uppercase">{{ q.key.replace('sqd', '') }}</div>
-                                        <div class="col" style="min-width: 0;">{{ q.label }}</div>
-                                        <div class="text-weight-bold cf-rating">{{ sqd[q.key] ? SQD_SCALE_LABELS[sqd[q.key] - 1] : 'N/A' }}</div>
-                                    </div>
-                                </div>
-
-                                <div class="rc-block">
-                                    <div class="rc-cap">anything else to share? (optional)</div>
-                                    <q-input dense outlined v-model="suggestion" type="textarea" rows="4" placeholder="A suggestion from the client..." />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="rc-pg-foot">
-                            <q-btn flat round size="sm" color="grey-8" icon="bi-arrow-left" :disable="pageIndex === 0" @click="stepBy(-1)"><q-tooltip>Previous step</q-tooltip></q-btn>
-                            <span v-if="!stepDone(page) && page !== 'review'" class="cc-foot-hint"><q-icon name="bi-lock" size="13px" /> Complete this step to open the next one</span>
-                            <q-btn v-if="pageIndex < pages.length - 1" flat round size="sm" color="grey-8" icon="bi-arrow-right" @click="stepBy(1)"><q-tooltip>Next step</q-tooltip></q-btn>
-                        </div>
-
-                        <!-- the rail: the running score, what is still missing, and the button that files it -->
-                        <div class="rc-pg-side">
-                            <div class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div class="rc-reply-grow">
-                                        <div class="cf-score">
-                                            <div class="cf-score-n">{{ answeredCount ? satisfactionPct + '%' : '—' }}</div>
-                                            <div class="cf-score-l">
-                                                <b>{{ answeredCount ? scoreBand : 'no ratings yet' }}</b>
-                                                <span>{{ answeredCount }} of {{ SQD_QUESTIONS.length }} rated</span>
-                                            </div>
-                                        </div>
-                                        <div class="rc-cap">before it can be filed<span class="rc-count">{{ checks.filter(c => c.ok).length }} / {{ checks.length }}</span></div>
-                                        <ValidationCards :pages="pages" :checks="checks" :page="page" @go="go" />
-                                    </div>
-                                    <div v-if="problems.length" class="rc-problems">
-                                        <div v-for="p in problems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
-                                    </div>
-                                    <q-btn 
-                                        no-caps unelevated color="primary" icon="bi-send" label="file CSM report"
-                                        class="rc-send rc-reply-send" :disable="page !== 'review'" :loading="feedbackLoading" @click="submit"
-                                    >
-                                        <q-tooltip v-if="page !== 'review'">Go through the steps first: it is filed from the review.</q-tooltip>
-                                    </q-btn>
-                                </div>
-                            </div>
-                        </div>
+            <div class="rc-block">
+                <div class="rc-block-title">transaction<span class="rc-count">optional</span></div>
+                <div class="cf-grid">
+                    <div>
+                        <div class="rc-cap">residence / city</div>
+                        <q-input dense v-model="residence" outlined />
+                    </div>
+                    <div>
+                        <div class="rc-cap">service availed</div>
+                        <q-input dense v-model="serviceAvailed" outlined />
                     </div>
                 </div>
-            </q-card-section>
+            </div>
+        </div>
 
-            <q-inner-loading :showing="feedbackLoading">
-                <q-spinner-ios color="primary" size="md" />
-                <div class="text-caption text-uppercase text-grey">we're working on it</div>
-            </q-inner-loading>
-        </q-card>
-    </q-dialog>
+        <!-- ============================== charter (CC1-CC3) ============================== -->
+        <div v-show="page === 'charter'">
+            <div class="rc-block">
+                <div class="rc-block-title" :class="{ 'rc-cap--bad': errors.cc1.type }">{{ errors.cc1.type ? errors.cc1.message : 'awareness' }}</div>
+                <div class="text-caption text-grey q-mb-sm">Which of the following best describes your awareness of a Citizen's Charter (CC)?</div>
+                <div class="column q-gutter-xs">
+                    <q-btn
+                        v-for="opt in CC1_OPTIONS" :key="opt.value"
+                        no-caps unelevated align="left" :label="opt.label"
+                        class="cf-chip cf-chip--wide" :class="cc1 === opt.value ? 'cf-chip--active' : ''"
+                        @click="cc1 = opt.value"
+                    />
+                </div>
+            </div>
+
+            <div class="rc-block">
+                <div class="rc-block-title" :class="{ 'rc-cap--bad': errors.cc2.type }">{{ errors.cc2.type ? errors.cc2.message : 'visibility' }}</div>
+                <div class="text-caption text-grey q-mb-sm">If aware of the CC, was it visible in the office you transacted with?</div>
+                <div v-if="cc1 === '4'" class="cf-na"><q-icon name="bi-info-circle" size="14px" /> Not applicable: no CC was seen in this office.</div>
+                <div class="row q-gutter-xs">
+                    <q-btn
+                        v-for="opt in CC2_OPTIONS" :key="opt.value"
+                        no-caps unelevated size="sm" :label="opt.label" :disable="cc1 === '4'"
+                        class="cf-chip" :class="cc2 === opt.value ? 'cf-chip--active' : ''"
+                        @click="cc2 = opt.value"
+                    />
+                </div>
+            </div>
+
+            <div class="rc-block">
+                <div class="rc-block-title" :class="{ 'rc-cap--bad': errors.cc3.type }">{{ errors.cc3.type ? errors.cc3.message : 'usefulness' }}</div>
+                <div class="text-caption text-grey q-mb-sm">How much did the CC help you in your transaction?</div>
+                <div v-if="cc1 === '4'" class="cf-na"><q-icon name="bi-info-circle" size="14px" /> Not applicable: no CC was seen in this office.</div>
+                <div class="row q-gutter-xs">
+                    <q-btn
+                        v-for="opt in CC3_OPTIONS" :key="opt.value"
+                        no-caps unelevated size="sm" :label="opt.label" :disable="cc1 === '4'"
+                        class="cf-chip" :class="cc3 === opt.value ? 'cf-chip--active' : ''"
+                        @click="cc3 = opt.value"
+                    />
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================== service (SQD0-8) ============================== -->
+        <div v-show="page === 'service'">
+            <div class="cf-hint">Rate each statement. Anything left on N/A is not counted.</div>
+            <div v-for="q in SQD_QUESTIONS" :key="q.key" class="rc-block">
+                <div class="rc-block-title">{{ q.key }}<span class="rc-count">{{ sqd[q.key] ? SQD_SCALE_LABELS[sqd[q.key] - 1] : 'N/A' }}</span></div>
+                <div class="q-mb-sm">{{ q.label }}</div>
+                <div class="cf-scale">
+                    <div v-for="n in 5" :key="n" class="choice-tile cf-tile" :class="{ 'is-on': sqd[q.key] === n }" @click="sqd[q.key] = n">
+                        <q-icon :name="icons[n - 1]" :color="colors[n - 1]" />
+                        <span>{{ SQD_SCALE_LABELS[n - 1] }}</span>
+                    </div>
+                    <div class="choice-tile cf-tile" :class="{ 'is-on': sqd[q.key] === 0 }" @click="sqd[q.key] = 0">
+                        <q-icon name="bi-dash-circle" color="grey" />
+                        <span>N/A</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================== review ============================== -->
+        <div v-if="page === 'review'">
+            <div class="rc-block">
+                <div class="rc-block-title">about to be filed</div>
+                <div class="rc-facts">
+                    <div v-for="row in reviewFacts" :key="row.label" class="rc-fact">
+                        <span class="rc-ico" :class="`rc-ico--${row.tone}`"><q-icon :name="row.icon" size="16px" /></span>
+                        <span class="rc-fact-text">
+                            <span class="rc-fact-label">{{ row.label }}</span>
+                            <span class="rc-fact-value">{{ row.value || 'Not given' }}</span>
+                        </span>
+                        <q-space />
+                        <q-btn flat no-caps size="sm" color="primary" label="Change" @click="go(row.page)" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="rc-block">
+                <div class="rc-block-title">service ratings<span class="rc-count">{{ answeredCount }} of {{ SQD_QUESTIONS.length }}</span></div>
+                <div v-for="q in SQD_QUESTIONS" :key="q.key" class="cf-row">
+                    <div class="cf-qty text-uppercase">{{ q.key.replace('sqd', '') }}</div>
+                    <div class="col" style="min-width: 0;">{{ q.label }}</div>
+                    <div class="text-weight-bold cf-rating">{{ sqd[q.key] ? SQD_SCALE_LABELS[sqd[q.key] - 1] : 'N/A' }}</div>
+                </div>
+            </div>
+
+            <div class="rc-block">
+                <div class="rc-block-title">anything else to share<span class="rc-count">optional</span></div>
+                <q-input dense outlined v-model="suggestion" type="textarea" rows="4" />
+            </div>
+        </div>
+        <template #rail>
+            <div v-if="!answeredCount" class="rt-empty">
+                <q-icon name="bi-star" size="26px" />
+                <b>No ratings yet</b>
+                <span>The ratings you give will be summed up here.</span>
+            </div>
+            <div v-else class="cf-score">
+                <div class="cf-score-n">{{ satisfactionPct + '%' }}</div>
+                <div class="cf-score-l">
+                    <b>{{ scoreBand }}</b>
+                    <span>{{ answeredCount }} of {{ SQD_QUESTIONS.length }} rated</span>
+                </div>
+            </div>
+        </template>
+    </PreferenceDialog>
 </template>
 
 <script setup>
-import ValidationCards from 'src/components/ValidationCards.vue';
+import PreferenceDialog from 'src/components/PreferenceDialog.vue';
 import DateInput from 'src/components/DateInput.vue';
 import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { api } from 'src/boot/axios';
 import { Toast } from 'src/boot/sweetalert';
+import { useSaveIssues } from 'src/composables/useSaveIssues';
 
 // One create-a-CSM-report flow, laid out like the Feedback Desk's filing dialog: a side stepper whose steps open
 // one after the other, one page of white blocks per step, and a right rail with the running score, what is still
@@ -320,7 +247,8 @@ const icons = ['bi-emoji-angry', 'bi-emoji-frown', 'bi-emoji-neutral', 'bi-emoji
 const colors = ['red', 'amber', 'yellow', 'light-green', 'green'];
 
 const page = ref('visit');
-const bodyRef = ref(null);
+const dlg = ref(null);
+const bodyRef = computed(() => dlg.value?.cardEl);
 const feedbackLoading = ref(false);
 
 /* -------------------- office picker -------------------- */
@@ -440,6 +368,14 @@ const stepDone = (key) => {
 };
 const isOpen = (key) => ORDER.slice(0, ORDER.indexOf(key)).every(stepDone);
 
+// what the server refuses on saving goes on its step (the steps list marks it) and the dialog opens the first one
+const SERVER_FIELD_PAGE = { officeId: 'visit', date: 'visit', email: 'client', type: 'client', sex: 'client', age: 'client', residence: 'client', serviceAvailed: 'client', cc1: 'charter', cc2: 'charter', cc3: 'charter', suggestion: 'service' };
+const saveIssues = useSaveIssues({
+    order: () => ORDER,
+    goTo: key => { page.value = key; },
+    pageOf: field => SERVER_FIELD_PAGE[field] || (/^sqd/i.test(field || '') ? 'service' : null),
+    clearOn: () => [date.value, email.value, officeId.value, type.value, sex.value, age.value, residence.value, serviceAvailed.value, cc1.value, cc2.value, cc3.value, suggestion.value],
+});
 const pageState = (key) => {
     if ((PAGE_FIELDS[key] || []).some(k => errors[k].type)) return 'bad';
     return PAGE_FIELDS[key] && stepDone(key) ? 'ok' : '';
@@ -546,6 +482,7 @@ const submit = async () => {
 };
 
 const createKioskRating = async () => {
+    saveIssues.clear();
     feedbackLoading.value = true;
     try {
         const response = await api.post('/feedback/kiosk', {
@@ -571,10 +508,7 @@ const createKioskRating = async () => {
         emit('created');
     } catch (error) {
         feedbackLoading.value = false;
-        Toast.fire({
-            icon: "error",
-            html: `<div class="text-h6 text-bold text-uppercase">something went wrong</div><div class="text-caption">${error?.response?.data?.message || 'Please try again.'}<div>`
-        });
+        saveIssues.report(error, 'Please try again.');
     }
 };
 </script>
@@ -627,10 +561,10 @@ const createKioskRating = async () => {
 .cf-rating { flex: 0 0 auto; color: var(--q-primary); }
 
 /* the running score at the top of the rail */
-.cf-score { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: #204888; color: #fff; }
-.cf-score-n { font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.cf-score-l { display: flex; flex-direction: column; font-size: 12px; opacity: .92; }
-.cf-score-l b { font-size: 13px; text-transform: capitalize; }
+.cf-score { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; height: 128px; padding: 14px; border: 2px solid #D5E1F5; border-radius: 12px; background: #F2F6FD; text-align: center; }
+.cf-score-n { font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--q-primary); font-variant-numeric: tabular-nums; }
+.cf-score-l { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: #8493AC; }
+.cf-score-l b { font-size: 13.5px; color: #3B4A66; text-transform: capitalize; }
 
 .cc-state--ok { color: #1C8A3B; }
 .cc-state--bad { color: #C0392B; }

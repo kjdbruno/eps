@@ -364,21 +364,13 @@
                     <div>
                         <div class="text-caption">feedback information<template v-if="ComplaintStore.details?.via"> &middot; {{ ComplaintStore.details.via }}</template></div>
                         <div class="text-h5 text-uppercase">{{ ComplaintStore.details?.referenceNo || '...' }}</div>
-                        <div class="rc-hero-badges">
-                            <span class="rc-hero-pill rc-hero-pill--on">{{ ComplaintStore.details?.status }}</span>
-                            <ImpressionBadge v-if="ComplaintStore.details?.sentiment" :value="ComplaintStore.details.sentiment" :why="ComplaintStore.details.sentimentReason || ''" />
-                            <span v-for="o in displayOffices" :key="o.id" class="rc-hero-pill">{{ o.office?.alias || o.office?.name }}<q-tooltip>{{ o.office?.name }}</q-tooltip></span>
-                            <span v-if="ComplaintStore.details?.isAnonymous" class="rc-hero-pill">anonymous</span>
-                            <span v-if="ComplaintStore.details?.extensionGrantedAt" class="rc-hero-pill">extended +3 days</span>
-                            <span v-if="ComplaintStore.details?.resolutionDeadline" class="rc-hero-pill">due {{ moment(ComplaintStore.details.resolutionDeadline).format('MMM DD, YYYY') }}</span>
-                        </div>
                     </div>
                     <q-space />
                     <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
                 </q-card-section>
 
                 <q-card-section class="col rc-split">
-                    <aside class="rc-side">
+                    <aside class="rc-side rc-side--nav">
                         <template v-for="(n, i) in navs" :key="n.tab">
                             <div v-if="i === 1" class="rc-side-title">Feedback</div>
                             <button
@@ -391,7 +383,7 @@
                             </button>
                         </template>
                     </aside>
-                    <div class="rc-main">
+                    <div class="rc-main rc-detail">
                     <!-- an office that has not received this yet: a card on top of every page (editing a staff-filed one is on the manage page) -->
                     <div v-if="canReceiveHere" class="rc-actions-wrap">
                         <div class="rc-actions">
@@ -406,7 +398,8 @@
                         </div>
                     </div>
 
-                    <template v-if="activeTab == 'details'">
+                    <div v-if="activeTab == 'details'" class="rc-page rc-page--details">
+                        <div class="rc-pg-main">
                         <div v-if="ComplaintStore.details?.trailCutAt" class="rc-block rc-cut-note">
                             <div class="rc-open-ico"><q-icon name="bi-box-arrow-right" size="20px" /></div>
                             <div class="col">
@@ -497,9 +490,12 @@
                             </div>
                         </div>
 
-                        <!-- who is handling it -->
-                        <div class="rc-block dv-handled">
-                            <div class="rc-block-title">handled by<span class="rc-count">{{ displayOffices.length }}</span></div>
+                        </div>
+                        </div>
+                        <!-- the right-hand panel, like the one on the create windows: who is handling it -->
+                        <div class="rc-pg-side">
+                            <div class="rc-panel">
+                                <div class="rc-cap av-cap">handled by<span class="rc-count">{{ displayOffices.length }}</span></div>
                             <div v-if="displayOffices.length" class="dv-offs">
                                 <div v-for="co in displayOffices" :key="co.id" class="dv-off" :class="{ 'dv-off--off': !co.isActive }">
                                     <div class="dv-off-top">
@@ -536,11 +532,16 @@
                                 <q-icon name="bi-diagram-3" size="28px" />
                                 <div class="rc-empty-t">Not assigned yet</div>
                             </div>
+                            </div>
                         </div>
-                        </div>
-                    </template>
-
-                    <div class="rc-page" :class="`rc-page--${activeTab}`">
+                    </div>
+                    <div v-if="activeTab != 'details'" class="rc-page" :class="`rc-page--${activeTab}`">
+                            <!-- fixed under the page, outside the scroll, like the create windows: Back on the left, Submit on the right
+                                 (the Submit button of whatever form is open is placed here, see Teleport) -->
+                            <div v-if="activeTab == 'responses' || (activeTab == 'manage' && canManage && manageType)" id="cd-foot" class="rc-pg-foot">
+                                <q-btn v-if="activeTab == 'manage'" flat no-caps color="grey-8" label="Cancel" @click="manageType = null"><q-tooltip>Leave this and go back to the choices</q-tooltip></q-btn>
+                                <q-space />
+                            </div>
                             <!-- the Activity tab: the overview of the activity in the main column, the trail in the right-hand panel
                                  (the same page as the conversation and manage tabs) -->
                             <div v-if="activeTab == 'history'" class="rc-pg-main">
@@ -624,11 +625,9 @@
                                     </div>
                                 </div>
                             </div>
-                            <div v-if="activeTab == 'manage' && canManage" class="rc-pg-head">
-                                <!-- step 1: what to do -->
-                                <div v-if="!manageType">
-                                    <div class="wz-title">What would you like to do with this feedback?</div>
-                                    <div class="wz-sub">Every change is logged under Activity, with who made it and when.</div>
+                            <div v-if="activeTab == 'manage' && canManage && !manageType" class="rc-pg-main">
+                                <div class="rc-block">
+                                    <div class="rc-block-title">what would you like to do with this feedback?<span class="rc-block-note">Every change is logged under Activity, with who made it and when.</span></div>
                                     <div class="wz-types">
                                         <div
                                             v-for="t in manageTypes" :key="t.value"
@@ -643,62 +642,37 @@
                                         </div>
                                     </div>
                                 </div>
-
-                                <!-- step 2: the details of the chosen one, with where things stand now -->
-                                <template v-else>
-                                    <div class="wz-action" :style="{ '--wz-bg': manageMeta?.bg, '--wz-fg': manageMeta?.color }">
-                                        <div class="wz-action-icon"><q-icon :name="manageMeta?.icon" size="24px" /></div>
-                                        <div class="col" style="min-width: 0;">
-                                            <div class="wz-action-eyebrow">you are about to</div>
-                                            <div class="wz-action-title">{{ manageMeta?.label }}</div>
-                                            <div class="wz-action-hint">{{ manageMeta?.hint }}</div>
-                                        </div>
-                                        <span class="wz-action-now">now {{ ComplaintStore.details?.status }}</span>
-                                    </div>
-                                </template>
                             </div>
                             <div v-if="activeTab == 'responses' || (activeTab == 'manage' && canManage && manageType)" class="rc-pg-main">
-                            <q-card-section v-if="activeTab == 'responses'" class="rc-block rc-m-thread">
-                                <!-- Citizen satisfaction — the average of the stars the complainant left on each
-                                     office's responses in THIS complaint, plus the count. Updates live: the
-                                     backend emits 'complaints:changed' on every rating (see the socket handler
-                                     in onMounted), which re-fetches this open modal. -->
-                                <div class="row q-gutter-sm q-mb-md" v-if="officeSatisfaction.length">
-                                    <q-card flat bordered class="radius-sm q-pa-sm col-auto" v-for="os in officeSatisfaction" :key="os.label">
-                                        <div class="text-caption text-uppercase text-grey">{{ os.label }} &middot; satisfaction</div>
-                                        <div class="row items-center q-gutter-xs">
-                                            <div class="text-h6 text-weight-bold">{{ os.avg.toFixed(1) }}</div>
-                                            <q-rating :model-value="os.avg" readonly size="1.1em" color="amber" icon="bi-star" icon-selected="bi-star-fill" icon-half="bi-star-half" />
-                                            <div class="text-caption text-grey">({{ os.count }} rated)</div>
-                                        </div>
-                                    </q-card>
-                                </div>
-
+                            <template v-if="activeTab == 'responses'">
                                 <!-- AI: checks the signed-in person's own office mandate against this feedback and its replies, and suggests a solution (advice only) -->
                                 <div v-if="canAskAi" class="ai-wrap">
                                     <AiAssistCard
-                                        v-if="!aiAdvice" :loading="aiLoading" :error="aiError" title="Suggest a solution with AI"
+                                        v-if="!aiAdvice" compact :loading="aiLoading" :error="aiError" title="Suggest a solution with AI"
                                         sub="Checks your office's mandate and this conversation" busy-title="Reading the conversation..." @click="askAi"
                                     />
-                                    <div v-else class="ai-card">
+                                    <div v-else class="ai-card" :class="{ 'rc-pick': pickAi, 'rc-pick--on': aiActive, 'rc-pick--off': pickAi && !aiActive }" @click="pickAi && (replyMode = 'ai')">
                                         <div class="ai-top">
                                             <q-icon name="bi-stars" size="16px" color="primary" />
                                             <span class="ai-top-t">AI suggestion</span>
                                             <span class="ai-top-s">{{ aiAdvice.office ? `${aiAdvice.office.alias || aiAdvice.office.name} mandate` : 'handling office' }} &middot; {{ aiAskedAtReplies }} {{ aiAskedAtReplies === 1 ? 'reply' : 'replies' }}</span>
                                             <q-space />
+                                            <span v-if="pickAi" class="rc-pick-tag" :class="{ 'rc-pick-tag--on': aiActive }"><q-icon :name="aiActive ? 'bi-check-circle-fill' : 'bi-circle'" size="13px" />{{ aiActive ? 'Will be sent' : 'Tap to use' }}</span>
                                             <q-btn flat dense round size="sm" icon="bi-arrow-clockwise" color="grey-7" :loading="aiLoading" :disable="aiSending" @click="askAi"><q-tooltip>Ask again</q-tooltip></q-btn>
                                             <q-btn flat dense round size="sm" icon="bi-x-lg" color="grey-7" :disable="aiSending" @click="aiAdvice = null"><q-tooltip>Close</q-tooltip></q-btn>
                                         </div>
                                         <div v-if="aiAdvice.available === false" class="ai-note">{{ aiAdvice.message }}</div>
                                         <template v-else>
                                             <div v-if="aiAdviceStale" class="ai-stale"><q-icon name="bi-exclamation-triangle" size="14px" /> There are new replies. Press the refresh icon to include them.</div>
-                                            <div class="ai-verdict" :class="`ai-verdict--${aiAdvice.fit}`">
+                                            <div v-if="!aiOpen" class="rc-pick-sum">{{ aiAdvice.draftReply }}</div>
+                                            <div v-if="aiOpen" class="ai-verdict" :class="`ai-verdict--${aiAdvice.fit}`">
                                                 <q-icon :name="aiFitIcon" size="20px" class="ai-verdict-ico" />
                                                 <div class="col" style="min-width: 0;">
                                                     <div class="ai-verdict-t">{{ aiFitLabel }}</div>
                                                     <div class="ai-verdict-d">{{ aiAdvice.fitReason }}</div>
                                                 </div>
                                             </div>
+                                            <div v-show="aiOpen">
                                             <div v-if="aiMandateNote" class="ai-note"><q-icon name="bi-info-circle" size="13px" /> {{ aiMandateNote }}</div>
                                             <div v-if="aiAdvice.steps?.length" class="ai-sec">
                                                 <div class="ai-sec-h">What to do</div>
@@ -708,356 +682,18 @@
                                                 <div class="ai-sec-h">Reply to the citizen</div>
                                                 <div class="ai-bubble">{{ aiAdvice.draftReply }}</div>
                                                 <div v-if="aiDraftHasBlanks" class="ai-stale q-mt-sm"><q-icon name="bi-arrow-repeat" size="14px" /> This draft has a blank the AI could not fill. Press the refresh icon for a new one.</div>
-                                                <q-btn
-                                                    unelevated no-caps color="primary" icon="bi-send" class="ai-send" :label="aiSendLabel"
-                                                    :loading="aiSending" :disable="aiDraftHasBlanks || aiLoading || isMonitoring" @click="sendAiReply"
-                                                />
-                                                <div class="ai-warn">AI can be wrong. Read the reply before you send it.</div>
+                                                <div class="ai-warn">AI can be wrong. Read the reply before you submit it.</div>
+                                            </div>
                                             </div>
                                         </template>
                                     </div>
                                 </div>
 
-                                <div class="rc-block-title">responses &middot; latest first<span class="rc-count">{{ sortedResponses.length }}</span></div>
-                                <div class="response-list-scroll" v-if="sortedResponses.length">
-                                    <q-list class="rc-thread">
-                                        <q-item v-for="r in sortedResponses" :key="r.id">
-                                            <q-item-section avatar top>
-                                                <q-avatar size="40px" :color="r.user?.avatar ? undefined : 'primary'" text-color="white">
-                                                    <img v-if="r.user?.avatar" :src="formatAvatar(r.user)" @error="photoMissing" />
-                                                    <template v-else>{{ responderInitials(r) }}</template>
-                                                </q-avatar>
-                                            </q-item-section>
-                                            <q-item-section>
-                                                <div class="row items-center q-gutter-xs q-mb-xs">
-                                                    <div class="text-weight-bold text-capitalize">{{ responderName(r) }}</div>
-                                                    <q-badge color="primary" class="text-uppercase">{{ responseDepartment(r) }}</q-badge>
-                                                    <div class="text-caption text-grey">{{ formatHistoryDate(r.createdAt) }}</div>
-                                                </div>
-                                                <div class="text-body2 rc-msg">{{ r.content }}</div>
-                                                <div class="row q-gutter-sm q-mt-sm" v-if="r.responseFiles?.length">
-                                                    <template v-for="f in r.responseFiles" :key="f.id">
-                                                        <q-img
-                                                            v-if="!isResponsePdf(f)"
-                                                            :src="f.file"
-                                                            class="response-evidence-thumb radius-xs cursor-pointer"
-                                                            fit="cover"
-                                                            @click="openGallery(responsePhotoUrls(r), responsePhotoUrls(r).indexOf(f.file))"
-                                                        />
-                                                        <q-btn 
-                                                            v-else
-                                                            outline dense no-caps size="sm" color="primary" icon="bi-file-earmark-pdf" :label="f.filename"
-                                                            :href="f.file" target="_blank"
-                                                        />
-                                                    </template>
-                                                </div>
-                                                <!-- Per-response rating the complainant left (read-only for staff). -->
-                                                <div class="row items-center q-gutter-xs q-mt-sm" v-if="canBeRated(r)">
-                                                    <span class="text-caption text-grey">citizen rating:</span>
-                                                    <template v-if="responseRating(r)">
-                                                        <q-rating :model-value="responseRating(r)" readonly size="1.1em" color="amber" icon="bi-star" icon-selected="bi-star-fill" />
-                                                        <span class="text-caption text-grey">{{ responseRating(r) }}/5</span>
-                                                    </template>
-                                                    <span class="text-caption text-grey" v-else>not rated yet</span>
-                                                </div>
-                                            </q-item-section>
-                                        </q-item>
-                                    </q-list>
-                                </div>
-                                <div v-else class="rc-empty">
-                                    <q-icon name="bi-chat-dots" size="36px" />
-                                    <div class="rc-empty-t">No responses yet</div>
-                                    <div class="rc-empty-d">Replies from the offices and the citizen will show up here.</div>
-                                </div>
-                            </q-card-section>
-                            <!-- The resolution time: 1 day to acknowledge and 3 days to resolve, and ONE 3-day extension the
-                                 office handling the feedback (or a super/admin) can ask for. -->
-                            <q-card-section v-if="(activeTab == 'manage' && canManage && manageType === 'extension')" class="rc-block rc-m-res">
-                                <div class="rc-block-title">resolution time</div>
-                                <div v-if="!ComplaintStore.details?.resolutionDeadline" class="rc-empty rc-empty--sm">
-                                    <q-icon name="bi-hourglass" size="28px" />
-                                    <div class="rc-empty-t">The clock has not started</div>
-                                    <div class="rc-empty-d">It starts when this feedback is routed to an office: 1 working day to acknowledge it, 3 more to resolve it. Weekends and holidays are not counted.</div>
-                                </div>
-                                <template v-else>
-                                    <div class="rc-clock" :class="{ 'rc-clock--late': resolutionOverdue }">
-                                        <div class="rc-clock-big">{{ moment(ComplaintStore.details.resolutionDeadline).fromNow(true) }}<small>{{ resolutionOverdue ? 'overdue' : 'left' }}</small></div>
-                                        <div class="rc-clock-sub">
-                                            Due {{ moment(ComplaintStore.details.resolutionDeadline).format('MMM DD, YYYY hh:mm A') }}
-                                            <span v-if="ComplaintStore.details.extensionGrantedAt" class="rc-clock-flag">extended +3 days</span>
-                                        </div>
-                                        <div class="rc-bar"><span :style="{ width: resolutionPct + '%' }" /></div>
-                                    </div>
-
-                                    <div class="rc-track">
-                                        <div v-for="st in resolutionStops" :key="st.key" class="rc-stop" :class="{ 'rc-stop--past': st.past, 'rc-stop--opt': st.optional }">
-                                            <span class="rc-stop-dot"><q-icon :name="st.past ? 'bi-check-lg' : st.icon" size="13px" /></span>
-                                            <div class="rc-stop-l">{{ st.label }}</div>
-                                            <div class="rc-stop-d">{{ st.date }}</div>
-                                        </div>
-                                    </div>
-
-                                    <div class="rc-checks rc-checks--tight">
-                                        <div v-for="c in extensionChecks" :key="c.key" class="rc-check" :class="c.ok ? 'rc-check--ok' : 'rc-check--bad'">
-                                            <q-icon :name="c.ok ? 'bi-check-circle-fill' : 'bi-x-circle-fill'" size="20px" />
-                                            <div class="col" style="min-width: 0;">
-                                                <div class="rc-check-t">{{ c.title }}</div>
-                                                <div class="rc-check-d">{{ c.detail }}</div>
-                                            </div>
-                                            <span class="rc-check-tag">{{ c.ok ? 'ok' : 'blocked' }}</span>
-                                        </div>
-                                    </div>
-                                </template>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-block">
-                                <div class="rc-block-title">on file now</div>
-                                <div class="rc-facts">
-                                    <div class="rc-fact rc-fact--top">
-                                        <span class="rc-ico rc-ico--blue"><q-icon name="bi-card-text" size="16px" /></span>
-                                        <span class="rc-fact-text"><span class="rc-fact-label">description</span><span class="rc-fact-value rc-fact-value--wrap">{{ ComplaintStore.details?.content || 'No description was left.' }}</span></span>
-                                    </div>
-                                    <div class="rc-fact">
-                                        <span class="rc-ico rc-ico--purple"><q-icon name="bi-person" size="16px" /></span>
-                                        <span class="rc-fact-text"><span class="rc-fact-label">filed for</span><span class="rc-fact-value text-capitalize">{{ filedForName }}</span></span>
-                                    </div>
-                                    <div class="rc-fact">
-                                        <span class="rc-ico rc-ico--red"><q-icon name="bi-envelope" size="16px" /></span>
-                                        <span class="rc-fact-text"><span class="rc-fact-label">email</span><span class="rc-fact-value">{{ filedForEmail || 'Not given' }}</span></span>
-                                    </div>
-                                    <div class="rc-fact">
-                                        <span class="rc-ico rc-ico--teal"><q-icon name="bi-telephone" size="16px" /></span>
-                                        <span class="rc-fact-text"><span class="rc-fact-label">contact no.</span><span class="rc-fact-value">{{ filedForPhone || 'Not given' }}</span></span>
-                                    </div>
-                                    <div class="rc-fact">
-                                        <span class="rc-ico rc-ico--amber"><q-icon name="bi-image" size="16px" /></span>
-                                        <span class="rc-fact-text"><span class="rc-fact-label">photos</span><span class="rc-fact-value">{{ ComplaintStore.details?.complaintFiles?.length || 0 }} attached</span></span>
-                                    </div>
-                                </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-block rc-open-note">
-                                <div class="rc-open-ico"><q-icon name="bi-unlock" size="20px" /></div>
-                                <div class="col">
-                                    <div class="rc-open-t">Editing is open</div>
-                                    <div class="rc-open-d">It stays open until one of the assigned offices acknowledges the feedback; after that it is locked, so nobody works from a version that then changes.</div>
-                                    <div class="rc-check-codes">
-                                        <span v-for="co in activeOffices" :key="co.id" class="rc-code rc-code--bad">{{ co.office?.alias || co.office?.name }}<q-icon name="bi-hourglass-split" size="11px" class="q-ml-xs" /></span>
-                                        <span v-if="!activeOffices.length" class="text-caption text-grey">No office is assigned yet.</span>
-                                    </div>
-                                </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'assign'" class="rc-block rc-m-assign">
-                                <div class="rc-block-title">assignment</div>
-                                <EmptyState v-if="isTerminal" compact icon="bi-lock" title="Reassignment is locked" hint="This feedback is already finalized." />
-                                <template v-else>
-                                        <!-- every office as its code: hover for the name -->
-                                        <div class="rc-assign-main">
-                                            <div class="row items-center no-wrap q-mb-sm">
-                                                <div class="col">
-                                                    <div class="rc-cap" style="margin-bottom: 2px;">offices</div>
-                                                    <div class="rc-assign-sub">Pick every office that should handle this. Hover a code to see the name.</div>
-                                                </div>
-                                            </div>
-                                            <AiAssistCard
-                                                class="q-mb-md" :loading="suggestLoading" :title="suggestionsChecked ? 'Suggest the offices again' : 'Suggest the offices with AI'"
-                                                sub="Matches this feedback to each office's mandate" busy-title="Reading the mandates..." @click="loadSuggestions"
-                                            />
-                                            <div class="text-caption text-grey q-mb-sm" v-if="suggestionsChecked && !suggestions.length">
-                                                No confident suggestion — the AI couldn't match this feedback to any office's mandate.
-                                            </div>
-                                            <div class="rc-codes">
-                                                <button
-                                                    v-for="o in filteredOffice.filter(o => o.value !== 'all')" :key="o.value" type="button"
-                                                    class="rc-codepill" :class="{ 'rc-codepill--on': selectedOfficeIds.includes(o.value) }"
-                                                    @click="toggleOffice(o.value)"
-                                                >
-                                                    <q-icon v-if="selectedOfficeIds.includes(o.value)" name="bi-check-lg" size="13px" />
-                                                    <span>{{ o.label }}</span>
-                                                    <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" size="12px" class="rc-codepill-ai" />
-                                                    <q-tooltip>{{ o.name }}<template v-if="suggestedOfficeIds.has(o.value)"> · AI-suggested</template></q-tooltip>
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                </template>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'handoff'" class="rc-block">
-                                <div class="rc-block-title">hand it over to</div>
-                                <div class="rc-assign-sub q-mb-md">Pick the offices that should take it on. Hover a code to see the name.</div>
-                                <div class="rc-codes">
-                                    <button
-                                        v-for="o in handoffOffices" :key="o.value" type="button"
-                                        class="rc-codepill" :class="{ 'rc-codepill--on': handoffIds.includes(o.value) }"
-                                        @click="toggleHandoff(o.value)"
-                                    >
-                                        <q-icon v-if="handoffIds.includes(o.value)" name="bi-check-lg" size="13px" />
-                                        <span>{{ o.label }}</span>
-                                        <q-tooltip>{{ o.name }}</q-tooltip>
-                                    </button>
-                                </div>
-                                <div class="rc-block-title q-mt-lg">what happens</div>
-                                <div class="rc-effects">
-                                    <div class="rc-effect rc-effect--bad">
-                                        <span class="rc-ico rc-ico--red"><q-icon name="bi-box-arrow-right" size="17px" /></span>
-                                        <div><b>Your office steps out</b><span>You see this feedback only up to the moment you hand it over. What the other offices do afterwards is not shown to you, and you can no longer respond to it.</span></div>
-                                    </div>
-                                    <div class="rc-effect">
-                                        <span class="rc-ico rc-ico--blue"><q-icon name="bi-diagram-3" size="17px" /></span>
-                                        <div><b>They see it from the start</b><span>The offices you choose see everything: the filing, what was done so far, and your handover with its reason.</span></div>
-                                    </div>
-                                    <div class="rc-effect">
-                                        <span class="rc-ico rc-ico--teal"><q-icon name="bi-clock-history" size="17px" /></span>
-                                        <div><b>It is logged</b><span>Activity records that {{ myOfficeCode }} handed it over, to whom, and why.</span></div>
-                                    </div>
-                                </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'done'" class="rc-block">
-                                <div class="rc-block-title">before you mark it done<span class="rc-count">{{ doneChecks.filter(c => c.ok).length }} / {{ doneChecks.length }}</span></div>
-                                <div class="rc-checks">
-                                    <div v-for="c in doneChecks" :key="c.key" class="rc-check" :class="c.ok ? 'rc-check--ok' : (c.block ? 'rc-check--bad' : 'rc-check--warn')">
-                                        <q-icon :name="c.ok ? 'bi-check-circle-fill' : (c.block ? 'bi-x-circle-fill' : 'bi-exclamation-triangle-fill')" size="22px" />
-                                        <div class="col" style="min-width: 0;">
-                                            <div class="rc-check-t">{{ c.title }}</div>
-                                            <div class="rc-check-d">{{ c.detail }}</div>
-                                        </div>
-                                        <span class="rc-check-tag">{{ c.ok ? 'done' : (c.block ? 'required' : 'recommended') }}</span>
-                                    </div>
-                                </div>
-                                <div class="rc-block-title q-mt-lg">what happens</div>
-                                <div class="rc-effects">
-                                    <div class="rc-effect">
-                                        <span class="rc-ico rc-ico--teal"><q-icon name="bi-check2-circle" size="17px" /></span>
-                                        <div><b>Only your part is marked</b><span>{{ myOfficeCode }} is shown as done. Other offices keep working.</span></div>
-                                    </div>
-                                    <div class="rc-effect rc-effect--bad">
-                                        <span class="rc-ico rc-ico--amber"><q-icon name="bi-person-check" size="17px" /></span>
-                                        <div><b>A supervisor approves the whole feedback</b><span>Only a super admin or an admin can complete the feedback. They can also send your part back if it is not really done.</span></div>
-                                    </div>
-                                    <div class="rc-effect">
-                                        <span class="rc-ico rc-ico--blue"><q-icon name="bi-bell" size="17px" /></span>
-                                        <div><b>The citizen is told</b><span>They get your closing message and see that your office finished its part.</span></div>
-                                    </div>
-                                </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'complete'" class="rc-block rc-m-status">
-                                <EmptyState v-if="isTerminal" compact icon="bi-lock" :title="`This feedback is ${ComplaintStore.details?.status}`" hint="It is already finalized, so it cannot be completed again." />
-                                <template v-else>
-                                    <div class="rc-block-title">before it can be completed<span class="rc-count">{{ completeChecks.filter(c => c.ok).length }} / {{ completeChecks.length }}</span></div>
-                                    <div class="rc-checks">
-                                        <div v-for="c in completeChecks" :key="c.key" class="rc-check" :class="c.ok ? 'rc-check--ok' : (c.block ? 'rc-check--bad' : 'rc-check--warn')">
-                                            <q-icon :name="c.ok ? 'bi-check-circle-fill' : (c.block ? 'bi-x-circle-fill' : 'bi-exclamation-triangle-fill')" size="22px" />
-                                            <div class="col" style="min-width: 0;">
-                                                <div class="rc-check-t">{{ c.title }}</div>
-                                                <div class="rc-check-d">{{ c.detail }}</div>
-                                                <div v-if="c.offices?.length" class="rc-check-codes">
-                                                    <span v-for="o in c.offices" :key="o.id" class="rc-code" :class="o.ok ? 'rc-code--solid' : 'rc-code--bad'">{{ o.code }}<q-icon :name="o.ok ? 'bi-check-lg' : 'bi-hourglass-split'" size="11px" class="q-ml-xs" /></span>
-                                                </div>
-                                            </div>
-                                            <span class="rc-check-tag">{{ c.ok ? 'done' : (c.block ? 'required' : 'recommended') }}</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- AI-assisted completion suggestion: advisory only, and only worth offering once every
-                                         office has acknowledged it. It reads the responses and can still say "not ready". -->
-                                    <div v-if="!officesNotReceived.length" class="rc-ai">
-                                            <div class="text-caption text-uppercase text-grey q-mb-sm">ready to complete?</div>
-                                            <AiAssistCard
-                                                class="q-mb-md" :loading="completionSuggestLoading" :title="completionSuggestion ? 'Check again with AI' : 'Check if it is ready with AI'"
-                                                sub="Reads the replies and drafts the closing remarks" busy-title="Reading the replies..." @click="loadCompletionSuggestion"
-                                            />
-                                            <template v-if="completionSuggestion && !completionSuggestion.eligible">
-                                                <!-- AI held it back after reading the responses — warn, and if the offices
-                                                     themselves all marked done, spell out the mismatch. Still not blocking:
-                                                     the "completed" card below stays clickable. -->
-                                                <div class="text-caption text-warning q-mb-sm" v-if="completionSuggestion.aiJudged">
-                                                    <q-icon name="bi-exclamation-triangle-fill" size="xs" class="q-mr-xs" />
-                                                    {{ completionSuggestion.reason }}
-                                                    <template v-if="completionSuggestion.officeMarksReady">
-                                                        Every assigned office marked its part done, but the responses don't clearly show the issue was resolved.
-                                                    </template>
-                                                </div>
-                                                <!-- Structural floor not cleared yet (an office hasn't engaged). -->
-                                                <div class="text-caption text-grey q-mb-sm" v-else>
-                                                    <q-icon name="bi-info-circle" size="xs" class="q-mr-xs" />
-                                                    {{ completionSuggestion.reason }}
-                                                </div>
-                                            </template>
-                                            <q-banner v-if="completionSuggestion?.eligible" class="bg-blue-1 text-dark rounded-lg banner-radius q-pa-sm q-mb-sm radius-xs" dense inline-actions>
-                                                <template v-slot:avatar><q-icon name="bi-stars" color="primary" /></template>
-                                                <div class="text-caption">
-                                                    The responses on file look like this was resolved.
-                                                    <template v-if="completionSuggestion.llmUnavailable"> Add your own closing remarks below.</template>
-                                                    <template v-else> A draft closing summary has been filled in below — review and edit before submitting.</template>
-                                                </div>
-                                            </q-banner>
-                                    </div>
-                                </template>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'cancel'" class="rc-block rc-m-status">
-                                <EmptyState v-if="isTerminal" compact icon="bi-lock" :title="`This feedback is ${ComplaintStore.details?.status}`" hint="It is already finalized, so it cannot be cancelled." />
-                                <template v-else>
-                                    <div class="rc-block-title">what cancelling does</div>
-                                    <div class="rc-effects">
-                                        <div class="rc-effect rc-effect--bad">
-                                            <span class="rc-ico rc-ico--red"><q-icon name="bi-diagram-3" size="17px" /></span>
-                                            <div><b>Every office is switched off</b><span>{{ activeOffices.map(o => o.office?.alias || o.office?.name).join(', ') || 'No office is assigned' }} can no longer respond to it.</span></div>
-                                        </div>
-                                        <div class="rc-effect">
-                                            <span class="rc-ico rc-ico--blue"><q-icon name="bi-bell" size="17px" /></span>
-                                            <div><b>The citizen is told</b><span>They see it as cancelled, with the reason you write.</span></div>
-                                        </div>
-                                        <div class="rc-effect">
-                                            <span class="rc-ico rc-ico--teal"><q-icon name="bi-chat-dots" size="17px" /></span>
-                                            <div><b>Nothing is deleted</b><span>The {{ ComplaintStore.details?.responses?.length || 0 }} response(s) and the activity stay on the record.</span></div>
-                                        </div>
-                                        <div class="rc-effect">
-                                            <span class="rc-ico rc-ico--amber"><q-icon name="bi-arrow-counterclockwise" size="17px" /></span>
-                                            <div><b>A supervisor can reopen it</b><span>Later, with a reason, if it turns out it should not have been cancelled.</span></div>
-                                        </div>
-                                    </div>
-                                </template>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'reopen'" class="rc-block rc-m-status">
-                                <EmptyState v-if="!canReopen" compact icon="bi-lock" title="Nothing to reopen" hint="It is still open, so there is nothing to reopen." />
-                                <template v-else>
-                                    <div class="rc-block-title">what reopening does</div>
-                                    <div class="rc-effects">
-                                        <div class="rc-effect">
-                                            <span class="rc-ico rc-ico--amber"><q-icon name="bi-arrow-counterclockwise" size="17px" /></span>
-                                            <div>
-                                                <b>{{ wasCancelled ? 'It is open again' : 'It goes back to ongoing' }}</b>
-                                                <span>{{ wasCancelled ? 'It leaves the cancelled list and counts as open work again, with a fresh deadline.' : 'It leaves the completed list and counts as open work again.' }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="rc-effect">
-                                            <span class="rc-ico rc-ico--blue"><q-icon name="bi-diagram-3" size="17px" /></span>
-                                            <div>
-                                                <b>{{ wasCancelled ? 'The offices are switched back on' : 'The offices are reset' }}</b>
-                                                <span>{{ (wasCancelled ? displayOffices : activeOffices).map(o => o.office?.alias || o.office?.name).join(', ') || 'No office is assigned' }}: {{ wasCancelled ? 'the offices the cancellation switched off can respond again.' : 'every office marked completed returns to ongoing.' }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="rc-effect">
-                                            <span class="rc-ico rc-ico--red"><q-icon name="bi-bell" size="17px" /></span>
-                                            <div><b>The citizen is told</b><span>{{ wasCancelled ? 'They are told it is being looked at again, with your reason.' : 'They are told it is not resolved yet, with your reason.' }}</span></div>
-                                        </div>
-                                    </div>
-                                </template>
-                            </q-card-section>
-                            </div>
-                            <div v-if="activeTab == 'manage' && canManage && manageType" class="rc-pg-foot">
-                                <q-btn flat round size="sm" color="grey-8" icon="bi-arrow-left" @click="manageType = null"><q-tooltip>Back to the choices</q-tooltip></q-btn>
-                            </div>
-                            <!-- Manage, before an action is picked: the details and the history of the feedback, like every other Manage -->
-                            <div v-if="activeTab == 'manage' && canManage && !manageType" class="rc-pg-side">
-                                <div class="rc-panel rc-panel--fill">
-                                    <RecordTrail
-                                        module="complaint" :items="ComplaintStore.details?.history || []" :created-at="ComplaintStore.details?.createdAt || ''" :show-link="false"
-                                        icon="bi-chat-dots" :headline="ComplaintStore.details?.referenceNo || ''" :subline="viaShort" :status="trailStatus" :facts="trailFacts"
-                                    />
-                                </div>
-                            </div>
-                            <div v-if="activeTab == 'responses' || (activeTab == 'manage' && canManage && manageType)" class="rc-pg-side">
-                            <q-card-section v-if="activeTab == 'responses'" class="rc-panel rc-m-compose">
-                                <div class="rc-block-title">reply</div>
+                            </template>
+                            <q-card-section v-if="activeTab == 'responses'" class="rc-block rc-m-compose" :class="{ 'rc-pick': pickAi, 'rc-pick--on': pickAi && manualActive, 'rc-pick--off': pickAi && !manualActive }" @click="replyMode = 'manual'" @focusin="replyMode = 'manual'">
+                                <div class="rc-block-title">your reply<span v-if="pickAi" class="rc-pick-tag" :class="{ 'rc-pick-tag--on': manualActive }"><q-icon :name="manualActive ? 'bi-check-circle-fill' : 'bi-circle'" size="13px" />{{ manualActive ? 'Will be sent' : 'Tap to use' }}</span></div>
+                                <div v-if="!manualActive" class="rc-pick-sum">{{ (replyPending ? receiveContent : responseContent).trim() || 'Write your own reply instead.' }}</div>
+                                <div v-show="manualActive" class="rc-pick-body">
                                 <!-- Compose stays fixed at the top of the tab, not part of the scrolling list below. -->
                                 <EmptyState
                                     v-if="isTerminal" compact icon="bi-lock" :title="`This feedback is ${ComplaintStore.details?.status}`"
@@ -1087,7 +723,7 @@
                                             <CannedMessagePills :items="cannedItems" :current="receiveContent" @pick="pickForReceive" />
                                             <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(receiveInput, receiveContent, v, (t) => { receiveContent = t; receiveTouched = false; })" />
                                             <q-input dense
-                                                ref="receiveInput" v-model="receiveContent" type="textarea" outlined hide-bottom-space class="rc-reply-text"
+                                                ref="receiveInput" v-model="receiveContent" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
                                                 :error="receiveTouched && receiveProblems.length > 0" :no-error-icon="true" @blur="receiveTouched = true"
                                                 placeholder="Tell the citizen that their feedback has been received..."
                                             />
@@ -1096,20 +732,15 @@
                                                 <span>{{ receiveContent.trim().length }}</span>
                                             </div>
                                         </div>
-                                        <q-btn 
-                                            no-caps unelevated color="primary" icon="bi-inbox" label="receive feedback" class="rc-send rc-reply-send"
-                                            :disable="!!receiveProblems.length" :loading="receiveLoading" @click="receiveTouched = true; submitReceive()"
-                                        />
                                     </div>
                                     <template v-else>
                                         <!-- the words fill the rail, the evidence is dropped under them, send is the last thing -->
                                         <div class="rc-reply">
                                             <div class="rc-reply-grow">
-                                                <div class="rc-cap">your response</div>
                                                 <CannedMessagePills :items="cannedItems" :current="responseContent" @pick="pickForResponse" />
                                                 <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(responseInput, responseContent, v, (t) => { responseContent = t; })" />
                                                 <q-input dense
-                                                    ref="responseInput" v-model="responseContent" type="textarea" outlined hide-bottom-space class="rc-reply-text q-mt-sm"
+                                                    ref="responseInput" v-model="responseContent" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text q-mt-sm"
                                                     placeholder="Write what you did, or what the citizen needs to know..."
                                                 />
                                             </div>
@@ -1142,54 +773,329 @@
                                                 </div>
                                             </div>
 
-                                            <q-btn 
-                                                no-caps unelevated :color="markAsDone ? 'positive' : 'primary'" icon="bi-send"
-                                                :label="markAsDone ? 'send & mark done' : 'send response'" class="rc-send rc-reply-send"
-                                                :disable="!responseContent" :loading="respondLoading" @click="submitRespond"
-                                            />
                                         </div>
                                     </template>
                                 </template>
-
+                                </div>
+                                <Teleport v-if="canAskAi" defer to="#cd-foot"><q-btn no-caps unelevated :color="(!aiActive && !replyPending && markAsDone) ? 'positive' : 'primary'" label="submit" class="rc-send rc-reply-send" :disable="replyDisabled" @click="submitReply" /></Teleport>
                             </q-card-section>
-                            <q-card-section v-if="((activeTab == 'manage' && canManage && manageType === 'extension')) && ComplaintStore.details?.resolutionDeadline && !ComplaintStore.details?.extensionGrantedAt && canRequestExtension" class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div class="rc-reply-grow">
-                                        <div class="rc-cap">reason for the extra 3 days</div>
-                                        <q-input dense
-                                            v-model="extensionReason" type="textarea" outlined hide-bottom-space class="rc-reply-text"
-                                            :error="extensionTouched && extensionReason.trim().length < 5" :no-error-icon="true" @blur="extensionTouched = true"
-                                            placeholder="Why is more time needed?"
-                                        />
-                                        <div class="rc-field-foot">
-                                            <span :class="{ 'rc-field-foot--bad': extensionTouched && extensionReason.trim().length < 5 }">{{ extensionTouched && extensionReason.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
-                                            <span>{{ extensionReason.trim().length }}</span>
+                            <!-- The resolution time: 1 day to acknowledge and 3 days to resolve, and ONE 3-day extension the
+                                 office handling the feedback (or a super/admin) can ask for. -->
+                            <q-card-section v-if="(activeTab == 'manage' && canManage && manageType === 'extension')" class="rc-block rc-m-res">
+                                <div class="rc-block-title">resolution time</div>
+                                <div v-if="!ComplaintStore.details?.resolutionDeadline" class="rc-empty rc-empty--sm">
+                                    <q-icon name="bi-hourglass" size="28px" />
+                                    <div class="rc-empty-t">The clock has not started</div>
+                                    <div class="rc-empty-d">It starts when this feedback is routed to an office: 1 working day to acknowledge it, 3 more to resolve it. Weekends and holidays are not counted.</div>
+                                </div>
+                                <template v-else>
+                                    <div class="rc-clock" :class="{ 'rc-clock--late': resolutionOverdue }">
+                                        <div class="rc-clock-big">{{ moment(ComplaintStore.details.resolutionDeadline).fromNow(true) }}<small>{{ resolutionOverdue ? 'overdue' : 'left' }}</small></div>
+                                        <div class="rc-clock-sub">
+                                            Due {{ moment(ComplaintStore.details.resolutionDeadline).format('MMM DD, YYYY hh:mm A') }}
+                                            <span v-if="ComplaintStore.details.extensionGrantedAt" class="rc-clock-flag">extended +3 days</span>
+                                        </div>
+                                        <div class="rc-bar"><span :style="{ width: resolutionPct + '%' }" /></div>
+                                    </div>
+
+                                    <div class="rc-track">
+                                        <div v-for="st in resolutionStops" :key="st.key" class="rc-stop" :class="{ 'rc-stop--past': st.past, 'rc-stop--opt': st.optional }">
+                                            <span class="rc-stop-dot"><q-icon :name="st.past ? 'bi-check-lg' : st.icon" size="13px" /></span>
+                                            <div class="rc-stop-l">{{ st.label }}</div>
+                                            <div class="rc-stop-d">{{ st.date }}</div>
                                         </div>
                                     </div>
-                                    <div v-if="extensionReason.trim().length < 5" class="rc-problems"><div><q-icon name="bi-exclamation-circle" size="14px" /> Write the reason for the extra days.</div></div>
-                                    <q-btn 
-                                        no-caps unelevated color="primary" icon="bi-calendar-plus" class="rc-send rc-reply-send"
-                                        label="request 3-day extension"
-                                        :disable="extensionReason.trim().length < 5" :loading="extensionLoading"
-                                        @click="extensionTouched = true; requestExtension()"
+
+                                </template>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && canManage && manageType === 'extension' && ComplaintStore.details?.resolutionDeadline && !ComplaintStore.details?.extensionGrantedAt && canRequestExtension" class="rc-block rc-m-form rc-m-form--short">
+                                <div class="rc-block-title">reason for the extra 3 days</div>
+                                <q-input dense
+                                    v-model="extensionReason" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                    :error="extensionTouched && extensionReason.trim().length < 5" :no-error-icon="true" @blur="extensionTouched = true"
+                                    placeholder="Why is more time needed?"
+                                />
+                                <div class="rc-field-foot">
+                                    <span :class="{ 'rc-field-foot--bad': extensionTouched && extensionReason.trim().length < 5 }">{{ extensionTouched && extensionReason.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
+                                    <span>{{ extensionReason.trim().length }}</span>
+                                </div>
+                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="extensionReason.trim().length < 5" @click="extensionTouched = true; requestExtension()" /></Teleport>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-block">
+                                <div class="rc-block-title">on file now</div>
+                                <div class="rc-facts">
+                                    <div class="rc-fact rc-fact--top">
+                                        <span class="rc-ico rc-ico--blue"><q-icon name="bi-card-text" size="16px" /></span>
+                                        <span class="rc-fact-text"><span class="rc-fact-label">description</span><span class="rc-fact-value rc-fact-value--wrap">{{ ComplaintStore.details?.content || 'No description was left.' }}</span></span>
+                                    </div>
+                                    <div class="rc-fact">
+                                        <span class="rc-ico rc-ico--purple"><q-icon name="bi-person" size="16px" /></span>
+                                        <span class="rc-fact-text"><span class="rc-fact-label">filed for</span><span class="rc-fact-value text-capitalize">{{ filedForName }}</span></span>
+                                    </div>
+                                    <div class="rc-fact">
+                                        <span class="rc-ico rc-ico--red"><q-icon name="bi-envelope" size="16px" /></span>
+                                        <span class="rc-fact-text"><span class="rc-fact-label">email</span><span class="rc-fact-value">{{ filedForEmail || 'Not given' }}</span></span>
+                                    </div>
+                                    <div class="rc-fact">
+                                        <span class="rc-ico rc-ico--teal"><q-icon name="bi-telephone" size="16px" /></span>
+                                        <span class="rc-fact-text"><span class="rc-fact-label">contact no.</span><span class="rc-fact-value">{{ filedForPhone || 'Not given' }}</span></span>
+                                    </div>
+                                    <div class="rc-fact">
+                                        <span class="rc-ico rc-ico--amber"><q-icon name="bi-image" size="16px" /></span>
+                                        <span class="rc-fact-text"><span class="rc-fact-label">photos</span><span class="rc-fact-value">{{ ComplaintStore.details?.complaintFiles?.length || 0 }} attached</span></span>
+                                    </div>
+                                </div>
+                            </q-card-section>
+                            <Teleport v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" defer to="#cd-foot"><q-btn unelevated no-caps color="primary" label="edit" class="rc-send rc-reply-send" @click="editComplaintDialog = true" /></Teleport>
+                            <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-block rc-open-note">
+                                <div class="rc-open-ico"><q-icon name="bi-unlock" size="20px" /></div>
+                                <div class="col">
+                                    <div class="rc-open-t">Editing is open</div>
+                                    <div class="rc-open-d">It stays open until one of the assigned offices acknowledges the feedback; after that it is locked, so nobody works from a version that then changes.</div>
+                                    <div class="rc-check-codes">
+                                        <span v-for="co in activeOffices" :key="co.id" class="rc-code rc-code--bad">{{ co.office?.alias || co.office?.name }}<q-icon name="bi-hourglass-split" size="11px" class="q-ml-xs" /></span>
+                                        <span v-if="!activeOffices.length" class="text-caption text-grey">No office is assigned yet.</span>
+                                    </div>
+                                </div>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'assign'" class="rc-block rc-m-assign">
+                                <div class="rc-block-title">assignment <span class="text-lowercase" style="font-weight: 600; letter-spacing: 0;">&middot; pick every office that should handle this</span></div>
+                                <EmptyState v-if="isTerminal" compact icon="bi-lock" title="Reassignment is locked" hint="This feedback is already finalized." />
+                                <template v-else>
+                                        <!-- every office as its code: hover for the name -->
+                                        <div class="rc-assign-main">
+                                            <AiAssistCard
+                                                compact class="q-mb-sm" :loading="suggestLoading" :title="suggestionsChecked ? 'Suggest the offices again' : 'Suggest the offices with AI'"
+                                                sub="Matches this feedback to each office's mandate" busy-title="Reading the mandates..." @click="loadSuggestions"
+                                            />
+                                            <div class="text-caption text-grey q-mb-sm" v-if="suggestionsChecked && !suggestions.length">
+                                                No confident suggestion — the AI couldn't match this feedback to any office's mandate.
+                                            </div>
+                                            <div class="rc-codes">
+                                                <button
+                                                    v-for="o in filteredOffice.filter(o => o.value !== 'all')" :key="o.value" type="button"
+                                                    class="rc-codepill" :class="{ 'rc-codepill--on': selectedOfficeIds.includes(o.value) }"
+                                                    @click="toggleOffice(o.value)"
+                                                >
+                                                    <q-icon v-if="selectedOfficeIds.includes(o.value)" name="bi-check-lg" size="13px" />
+                                                    <span>{{ o.label }}</span>
+                                                    <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" size="12px" class="rc-codepill-ai" />
+                                                    <q-tooltip>{{ o.name }}<template v-if="suggestedOfficeIds.has(o.value)"> · AI-suggested</template></q-tooltip>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                </template>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'assign' && !isTerminal" class="rc-block rc-m-form rc-m-form--short">
+                                <div class="rc-block-title">reason <span class="text-lowercase" style="font-weight: 600;">(for offices with none above)</span></div>
+                                <q-input dense
+                                    outlined type="textarea" autogrow rows="2" hide-bottom-space class="rc-reply-text"
+                                    v-model="reassignReason" placeholder="Why these offices?"
+                                />
+                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="!!assignProblems.length" @click="submitReassign" /></Teleport>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'handoff'" class="rc-block">
+                                <div class="rc-block-title">hand it over to</div>
+                                <div class="rc-assign-sub q-mb-md">Pick the offices that should take it on. Hover a code to see the name.</div>
+                                <div class="rc-codes">
+                                    <button
+                                        v-for="o in handoffOffices" :key="o.value" type="button"
+                                        class="rc-codepill" :class="{ 'rc-codepill--on': handoffIds.includes(o.value) }"
+                                        @click="toggleHandoff(o.value)"
+                                    >
+                                        <q-icon v-if="handoffIds.includes(o.value)" name="bi-check-lg" size="13px" />
+                                        <span>{{ o.label }}</span>
+                                        <q-tooltip>{{ o.name }}</q-tooltip>
+                                    </button>
+                                </div>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'handoff' && !isTerminal" class="rc-block rc-m-form rc-m-form--short">
+                                <div class="rc-block-title">why you are handing it over</div>
+                                <q-input dense
+                                    v-model="handoffReason" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                    :error="handoffTouched && handoffReason.trim().length < 5" :no-error-icon="true" @blur="handoffTouched = true"
+                                    placeholder="For example: this is a matter for their mandate, not ours."
+                                />
+                                <div class="rc-field-foot">
+                                    <span :class="{ 'rc-field-foot--bad': handoffTouched && handoffReason.trim().length < 5 }">{{ handoffTouched && handoffReason.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters. It is logged under Activity.' }}</span>
+                                    <span>{{ handoffReason.trim().length }}</span>
+                                </div>
+                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" label="submit" class="rc-send rc-reply-send" :disable="!!handoffProblems.length" @click="handoffTouched = true; submitHandoff()" /></Teleport>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'done' && !isTerminal" class="rc-block rc-m-form">
+                                <div class="rc-block-title">closing message to the citizen</div>
+                                <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(doneInput, doneRemarks, v, (t) => { doneRemarks = t; })" />
+                                <q-input dense
+                                    ref="doneInput" v-model="doneRemarks" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                    :error="doneTouched && doneRemarks.trim().length < 5" :no-error-icon="true" @blur="doneTouched = true"
+                                    placeholder="What your office did, and how it was resolved..."
+                                />
+                                <div class="rc-field-foot">
+                                    <span :class="{ 'rc-field-foot--bad': doneTouched && doneRemarks.trim().length < 5 }">{{ doneTouched && doneRemarks.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
+                                    <span>{{ doneRemarks.trim().length }}</span>
+                                </div>
+                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="positive" label="submit" class="rc-send rc-reply-send" :disable="!!doneProblems.length" @click="doneTouched = true; submitDone()" /></Teleport>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'complete' && isTerminal" class="rc-block">
+                                <EmptyState compact icon="bi-lock" :title="`This feedback is ${ComplaintStore.details?.status}`" hint="It is already finalized, so it cannot be completed again." />
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'complete' && !isTerminal && !officesNotReceived.length" class="rc-block rc-m-status">
+                                <div class="rc-block-title">ready to complete?</div>
+                                <div class="rc-ai">
+                                            
+                                            <AiAssistCard
+                                                compact class="q-mb-sm" :loading="completionSuggestLoading" :title="completionSuggestion ? 'Check again with AI' : 'Check if it is ready with AI'"
+                                                sub="Reads the replies and drafts the closing remarks" busy-title="Reading the replies..." @click="loadCompletionSuggestion"
+                                            />
+                                            <template v-if="completionSuggestion && !completionSuggestion.eligible">
+                                                <!-- AI held it back after reading the responses — warn, and if the offices
+                                                     themselves all marked done, spell out the mismatch. Still not blocking:
+                                                     the "completed" card below stays clickable. -->
+                                                <div class="text-caption text-warning q-mb-sm" v-if="completionSuggestion.aiJudged">
+                                                    <q-icon name="bi-exclamation-triangle-fill" size="xs" class="q-mr-xs" />
+                                                    {{ completionSuggestion.reason }}
+                                                    <template v-if="completionSuggestion.officeMarksReady">
+                                                        Every assigned office marked its part done, but the responses don't clearly show the issue was resolved.
+                                                    </template>
+                                                </div>
+                                                <!-- Structural floor not cleared yet (an office hasn't engaged). -->
+                                                <div class="text-caption text-grey q-mb-sm" v-else>
+                                                    <q-icon name="bi-info-circle" size="xs" class="q-mr-xs" />
+                                                    {{ completionSuggestion.reason }}
+                                                </div>
+                                            </template>
+                                            <q-banner v-if="completionSuggestion?.eligible" class="bg-blue-1 text-dark rounded-lg banner-radius q-pa-sm q-mb-sm radius-xs" dense inline-actions>
+                                                <template v-slot:avatar><q-icon name="bi-stars" color="primary" /></template>
+                                                <div class="text-caption">
+                                                    The responses on file look like this was resolved.
+                                                    <template v-if="completionSuggestion.llmUnavailable"> Add your own closing remarks below.</template>
+                                                    <template v-else> A draft closing summary has been filled in below — review and edit before submitting.</template>
+                                                </div>
+                                            </q-banner>
+                                    </div>
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'cancel' && isTerminal" class="rc-block">
+                                <EmptyState compact icon="bi-lock" :title="`This feedback is ${ComplaintStore.details?.status}`" hint="It is already finalized, so it cannot be cancelled." />
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'reopen' && !canReopen" class="rc-block">
+                                <EmptyState compact icon="bi-lock" title="Nothing to reopen" hint="It is still open, so there is nothing to reopen." />
+                            </q-card-section>
+                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && ['complete', 'cancel', 'reopen'].includes(manageType) && !(isTerminal && !canReopen)" class="rc-block rc-m-form">
+                                <div class="rc-block-title">{{ statusFieldLabel }}</div>
+                                <q-input dense
+                                    outlined type="textarea" autogrow rows="2" hide-bottom-space class="rc-reply-text"
+                                    v-model="statusRemarks" :error="remarksTouched && !remarksOk" :no-error-icon="true"
+                                    :placeholder="statusFieldHint" @blur="remarksTouched = true"
+                                />
+                                <div class="rc-field-foot">
+                                    <span :class="{ 'rc-field-foot--bad': remarksTouched && !remarksOk }">{{ remarksTouched && !remarksOk ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
+                                    <span>{{ statusRemarks.trim().length }}</span>
+                                </div>
+                                <q-checkbox
+                                    v-if="manageType === 'cancel'" v-model="confirmCancel" dense class="q-mt-sm rc-confirm"
+                                    label="I understand this closes it for every office."
+                                />
+                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated :color="manageType === 'cancel' ? 'negative' : 'primary'" class="rc-send rc-reply-send" label="submit" :disable="!!statusProblems.length || !statusChoice" @click="remarksTouched = true; requestStatusChange(statusChoice)" /></Teleport>
+                            </q-card-section>
+                            </div>
+                            <!-- Manage, before an action is picked: the details and the history of the feedback, like every other Manage -->
+                            <div v-if="activeTab == 'manage' && canManage && !manageType" class="rc-pg-side">
+                                <div class="rc-panel rc-panel--fill">
+                                    <RecordTrail
+                                        module="complaint" :items="ComplaintStore.details?.history || []" :created-at="ComplaintStore.details?.createdAt || ''" :show-link="false"
+                                        icon="bi-chat-dots" :headline="ComplaintStore.details?.referenceNo || ''" :subline="viaShort" :status="trailStatus" :facts="trailFacts"
                                     />
                                 </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div class="rc-reply-grow">
-                                        <div class="rc-cap">what you can change</div>
-                                        <div class="rc-assign-none" style="padding-top: 4px;">The description, who filed it and where. Every change is logged under Activity.</div>
+                            </div>
+                            <div v-if="activeTab == 'responses'" class="rc-pg-side">
+                            <q-card-section v-if="activeTab == 'responses'" class="rc-panel rc-m-thread">
+                                <div class="rc-cap av-cap">responses &middot; latest first<span class="rc-count">{{ sortedResponses.length }}</span></div>
+                                <!-- Citizen satisfaction — the average of the stars the complainant left on each
+                                     office's responses in THIS complaint, plus the count. Updates live: the
+                                     backend emits 'complaints:changed' on every rating (see the socket handler
+                                     in onMounted), which re-fetches this open modal. -->
+                                <div class="row q-gutter-sm q-mb-md" v-if="officeSatisfaction.length">
+                                    <q-card flat bordered class="radius-sm q-pa-sm col-auto" v-for="os in officeSatisfaction" :key="os.label">
+                                        <div class="text-caption text-uppercase text-grey">{{ os.label }} &middot; satisfaction</div>
+                                        <div class="row items-center q-gutter-xs">
+                                            <div class="text-h6 text-weight-bold">{{ os.avg.toFixed(1) }}</div>
+                                            <q-rating :model-value="os.avg" readonly size="1.1em" color="amber" icon="bi-star" icon-selected="bi-star-fill" icon-half="bi-star-half" />
+                                            <div class="text-caption text-grey">({{ os.count }} rated)</div>
+                                        </div>
+                                    </q-card>
+                                </div>
+
+                                <div class="response-list-scroll" v-if="sortedResponses.length">
+                                    <div class="rsp-list">
+                                        <div v-for="r in sortedResponses" :key="r.id" class="rsp">
+                                            <div class="rsp-head">
+                                                <q-avatar size="34px" :color="r.user?.avatar ? undefined : 'primary'" text-color="white">
+                                                    <img v-if="r.user?.avatar" :src="formatAvatar(r.user)" @error="photoMissing" />
+                                                    <template v-else>{{ responderInitials(r) }}</template>
+                                                </q-avatar>
+                                                <div class="rsp-who">
+                                                    <div class="rsp-name">{{ responderName(r) }}</div>
+                                                    <div class="rsp-date">{{ formatHistoryDate(r.createdAt) }}</div>
+                                                </div>
+                                                <span class="rsp-office">{{ responseDepartment(r) }}</span>
+                                            </div>
+                                            <div class="rsp-body"><div class="rc-msg" :class="{ 'rsp-clamp': isLongResponse(r) && !openResponses[r.id] }">{{ r.content }}</div></div>
+                                            <button v-if="isLongResponse(r)" type="button" class="rsp-more" @click="openResponses[r.id] = !openResponses[r.id]">{{ openResponses[r.id] ? 'Show less' : 'Show more' }}</button>
+                                            <div class="rsp-files" v-if="r.responseFiles?.length">
+                                                <template v-for="f in r.responseFiles" :key="f.id">
+                                                    <q-img
+                                                        v-if="!isResponsePdf(f)"
+                                                        :src="f.file"
+                                                        class="response-evidence-thumb radius-xs cursor-pointer"
+                                                        fit="cover"
+                                                        @click="openGallery(responsePhotoUrls(r), responsePhotoUrls(r).indexOf(f.file))"
+                                                    />
+                                                    <q-btn
+                                                        v-else
+                                                        outline dense no-caps size="sm" color="primary" icon="bi-file-earmark-pdf" :label="f.filename"
+                                                        :href="f.file" target="_blank"
+                                                    />
+                                                </template>
+                                            </div>
+                                            <!-- Per-response rating the complainant left (read-only for staff). -->
+                                            <div class="rsp-foot" v-if="canBeRated(r)">
+                                                <span class="rsp-foot-l">Citizen rating</span>
+                                                <template v-if="responseRating(r)">
+                                                    <q-rating :model-value="responseRating(r)" readonly size="1em" color="amber" icon="bi-star" icon-selected="bi-star-fill" />
+                                                    <b>{{ responseRating(r) }}/5</b>
+                                                </template>
+                                                <span class="rsp-foot-n" v-else>Not rated yet</span>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <q-btn unelevated no-caps color="primary" icon="bi-pencil" label="Edit the details" class="rc-send rc-reply-send" @click="editComplaintDialog = true" />
+                                </div>
+                                <div v-else class="rc-empty">
+                                    <q-icon name="bi-chat-dots" size="36px" />
+                                    <div class="rc-empty-t">No responses yet</div>
+                                    <div class="rc-empty-d">Replies from the offices and the citizen will show up here.</div>
                                 </div>
                             </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'assign' && !isTerminal" class="rc-panel rc-panel--fill">
-                                        <!-- the chosen ones, with the reason behind each -->
-                                        <div class="rc-reply">
-                                            <div class="rc-cap">chosen <span class="rc-count">{{ selectedOfficeIds.length }}</span></div>
-                                            <div v-if="!selectedOfficeIds.length" class="rc-assign-none">No office chosen yet.</div>
-                                            <div v-if="chosenOffices.length" class="rc-chosen">
+                            </div>
+                            <!-- Manage, an action chosen: the right-hand panel shows what the choice touches (the chosen offices, what happens, how the feedback stands) and ONE validation card, like the create windows -->
+                            <div v-if="activeTab == 'manage' && canManage && manageType" class="rc-pg-side">
+                                <div v-if="manageType === 'edit'" class="rc-panel rc-panel--fill">
+                                    <RecordTrail
+                                        module="complaint" :items="ComplaintStore.details?.history || []" :created-at="ComplaintStore.details?.createdAt || ''" :show-link="false"
+                                        icon="bi-chat-dots" :headline="ComplaintStore.details?.referenceNo || ''" :subline="viaShort" :status="trailStatus" :facts="trailFacts"
+                                    />
+                                </div>
+                                <template v-else>
+                                    <!-- assign: only the offices chosen (or assigned), each with its reason -->
+                                    <div v-if="manageType === 'assign' && !isTerminal" class="rc-panel">
+                                        <div class="rc-cap av-cap">assigned offices<span class="rc-count">{{ chosenOffices.length }}</span></div>
+                                        <div v-if="!chosenOffices.length" class="rt-empty">
+                                            <q-icon name="bi-diagram-3" size="26px" />
+                                            <b>No office assigned</b>
+                                            <span>The offices you pick will be listed here.</span>
+                                        </div>
+                                        <template v-else>
+                                            <div class="rc-chosen">
                                                 <span v-for="o in chosenOffices" :key="o.value" class="rc-chip-sel">
                                                     <span>{{ o.label }}</span>
                                                     <q-icon v-if="suggestedOfficeIds.has(o.value)" name="bi-stars" size="11px" class="rc-chip-ai" />
@@ -1201,28 +1107,16 @@
                                                 <span class="rc-code">{{ o.label }}</span>
                                                 <span>{{ reasonsByOffice[o.value] }}</span>
                                             </div>
-                                            <div class="rc-reply-grow">
-                                                <div class="rc-cap">reason <span class="text-lowercase">(for offices with none above)</span></div>
-                                                <q-input dense
-                                                    outlined type="textarea" hide-bottom-space class="rc-reply-text"
-                                                    v-model="reassignReason" placeholder="Why these offices?"
-                                                />
-                                            </div>
-                                            <div v-if="assignProblems.length" class="rc-problems">
-                                                <div v-for="p in assignProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
-                                            </div>
-                                            <q-btn 
-                                                no-caps unelevated color="primary" icon="bi-check2" class="rc-send rc-reply-send"
-                                                :label="selectedOfficeIds.length ? `save (${selectedOfficeIds.length})` : 'save'"
-                                                :disable="!!assignProblems.length" :loading="reassignLoading" @click="submitReassign"
-                                            />
+                                        </template>
+                                    </div>
+                                    <!-- hand over: the offices it goes to -->
+                                    <div v-if="manageType === 'handoff' && !isTerminal" class="rc-panel">
+                                        <div class="rc-cap av-cap">handed over to<span class="rc-count">{{ handoffIds.length }}</span></div>
+                                        <div v-if="!handoffIds.length" class="rt-empty">
+                                            <q-icon name="bi-box-arrow-right" size="26px" />
+                                            <b>No office chosen</b>
+                                            <span>The offices you pick will be listed here.</span>
                                         </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'handoff' && !isTerminal" class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div>
-                                        <div class="rc-cap">chosen <span class="rc-count">{{ handoffIds.length }}</span></div>
-                                        <div v-if="!handoffIds.length" class="rc-assign-none">No office chosen yet.</div>
                                         <div v-else class="rc-chosen">
                                             <span v-for="o in handoffOffices.filter(o => handoffIds.includes(o.value))" :key="o.value" class="rc-chip-sel">
                                                 <span>{{ o.label }}</span>
@@ -1231,86 +1125,118 @@
                                             </span>
                                         </div>
                                     </div>
-                                    <div class="rc-reply-grow">
-                                        <div class="rc-cap">why you are handing it over</div>
-                                        <q-input dense
-                                            v-model="handoffReason" type="textarea" outlined hide-bottom-space class="rc-reply-text"
-                                            :error="handoffTouched && handoffReason.trim().length < 5" :no-error-icon="true" @blur="handoffTouched = true"
-                                            placeholder="For example: this is a matter for their mandate, not ours."
-                                        />
-                                        <div class="rc-field-foot">
-                                            <span :class="{ 'rc-field-foot--bad': handoffTouched && handoffReason.trim().length < 5 }">{{ handoffTouched && handoffReason.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters. It goes in the activity.' }}</span>
-                                            <span>{{ handoffReason.trim().length }}</span>
+                                    <!-- complete: where each assigned office stands -->
+                                    <div v-if="manageType === 'complete' && !isTerminal" class="rc-panel">
+                                        <div class="rc-cap av-cap">offices<span class="rc-count">{{ activeOffices.length }}</span></div>
+                                        <div v-if="!activeOffices.length" class="rt-empty">
+                                            <q-icon name="bi-diagram-3" size="26px" />
+                                            <b>No office assigned</b>
+                                            <span>Assign an office before completing.</span>
+                                        </div>
+                                        <div v-else class="dv-offs">
+                                            <div v-for="co in activeOffices" :key="co.id" class="dv-off">
+                                                <div class="dv-off-top">
+                                                    <span class="rc-code rc-code--solid rc-off-code">{{ co.office?.alias || co.office?.name }}</span>
+                                                    <q-space /><span class="dv-off-name">{{ co.office?.name }}</span>
+                                                    <span class="rc-pill" :class="`rc-pill--${officeTone(co)}`">{{ co.status }}</span>
+                                                </div>
+                                                <div v-if="complianceLabel(co)" class="dv-line" :class="`dv-line--${ackTone(co)}`">
+                                                    <q-icon :name="ACK_ICON[ackTone(co)]" size="14px" />
+                                                    <span class="dv-line-t">{{ complianceLabel(co) }}</span>
+                                                    <span v-if="co.receivedAt" class="dv-line-at">{{ moment(co.receivedAt).format('MMM DD, hh:mm A') }}</span>
+                                                </div>
+                                            </div>
+</div>
+                                    </div>
+                                    <!-- extend: how the feedback stands -->
+                                    <div v-if="manageType === 'extension'" class="rc-panel">
+                                        <div class="rc-cap av-cap">feedback</div>
+                                        <div class="rt-facts">
+                                            <div v-for="fct in trailFacts" :key="fct.label" class="rt-fact">
+                                                <q-icon :name="fct.icon" size="14px" />
+                                                <span class="rt-fact-l">{{ fct.label }}</span>
+                                                <b :class="{ 'rt-fact-dim': fct.dim }">{{ fct.value }}</b>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div v-if="handoffProblems.length" class="rc-problems">
-                                        <div v-for="p in handoffProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
-                                    </div>
-                                    <q-btn 
-                                        no-caps unelevated color="primary" icon="bi-box-arrow-right" label="hand it over" class="rc-send rc-reply-send"
-                                        :disable="!!handoffProblems.length" :loading="handoffLoading" @click="handoffTouched = true; submitHandoff()"
-                                    />
-                                </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'done' && !isTerminal" class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div class="rc-reply-grow">
-                                        <div class="rc-cap">closing message to the citizen</div>
-                                        <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(doneInput, doneRemarks, v, (t) => { doneRemarks = t; })" />
-                                        <q-input dense
-                                            ref="doneInput" v-model="doneRemarks" type="textarea" outlined hide-bottom-space class="rc-reply-text"
-                                            :error="doneTouched && doneRemarks.trim().length < 5" :no-error-icon="true" @blur="doneTouched = true"
-                                            placeholder="What your office did, and how it was resolved..."
-                                        />
-                                        <div class="rc-field-foot">
-                                            <span :class="{ 'rc-field-foot--bad': doneTouched && doneRemarks.trim().length < 5 }">{{ doneTouched && doneRemarks.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
-                                            <span>{{ doneRemarks.trim().length }}</span>
+                                    <!-- what the action does -->
+                                    <div v-if="manageType === 'cancel' && !isTerminal" class="rc-panel">
+                                        <div class="rc-cap av-cap">what cancelling does</div>
+                                        <div class="rc-effects rc-effects--tight">
+                                            <div class="rc-effect rc-effect--bad">
+                                                <span class="rc-ico rc-ico--red"><q-icon name="bi-diagram-3" size="16px" /></span>
+                                                <div><b>Every office is switched off</b><span>{{ activeOffices.map(o => o.office?.alias || o.office?.name).join(', ') || 'No office is assigned' }} can no longer respond to it.</span></div>
+                                            </div>
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--blue"><q-icon name="bi-bell" size="16px" /></span>
+                                                <div><b>The citizen is told</b><span>They see it as cancelled, with the reason you write.</span></div>
+                                            </div>
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--teal"><q-icon name="bi-chat-dots" size="16px" /></span>
+                                                <div><b>Nothing is deleted</b><span>The {{ ComplaintStore.details?.responses?.length || 0 }} response(s) and the activity stay on the record.</span></div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div v-if="doneProblems.length" class="rc-problems">
-                                        <div v-for="p in doneProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
-                                    </div>
-                                    <q-btn 
-                                        no-caps unelevated color="positive" icon="bi-check2-circle" label="mark my part as done" class="rc-send rc-reply-send"
-                                        :disable="!!doneProblems.length" :loading="doneLoading" @click="doneTouched = true; submitDone()"
-                                    />
-                                </div>
-                            </q-card-section>
-                            <q-card-section v-if="activeTab == 'manage' && isSupervisor && ['complete', 'cancel', 'reopen'].includes(manageType) && !(isTerminal && !canReopen)" class="rc-panel rc-panel--fill">
-                                <div class="rc-reply">
-                                    <div class="rc-reply-grow">
-                                        <div class="rc-cap">{{ statusFieldLabel }}</div>
-                                        <q-input dense
-                                            outlined type="textarea" hide-bottom-space class="rc-reply-text"
-                                            v-model="statusRemarks" :error="remarksTouched && !remarksOk" :no-error-icon="true"
-                                            :placeholder="statusFieldHint" @blur="remarksTouched = true"
-                                        />
-                                        <div class="rc-field-foot">
-                                            <span :class="{ 'rc-field-foot--bad': remarksTouched && !remarksOk }">{{ remarksTouched && !remarksOk ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
-                                            <span>{{ statusRemarks.trim().length }}</span>
+                                    <div v-if="manageType === 'reopen' && canReopen" class="rc-panel">
+                                        <div class="rc-cap av-cap">what reopening does</div>
+                                        <div class="rc-effects rc-effects--tight">
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--amber"><q-icon name="bi-arrow-counterclockwise" size="16px" /></span>
+                                                <div>
+                                                    <b>{{ wasCancelled ? 'It is open again' : 'It goes back to ongoing' }}</b>
+                                                    <span>{{ wasCancelled ? 'It leaves the cancelled list and counts as open work again, with a fresh deadline.' : 'It leaves the completed list and counts as open work again.' }}</span>
+                                                </div>
+                                            </div>
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--blue"><q-icon name="bi-diagram-3" size="16px" /></span>
+                                                <div>
+                                                    <b>{{ wasCancelled ? 'The offices are switched back on' : 'The offices are reset' }}</b>
+                                                    <span>{{ (wasCancelled ? displayOffices : activeOffices).map(o => o.office?.alias || o.office?.name).join(', ') || 'No office is assigned' }}</span>
+                                                </div>
+                                            </div>
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--red"><q-icon name="bi-bell" size="16px" /></span>
+                                                <div><b>The citizen is told</b><span>{{ wasCancelled ? 'They are told it is being looked at again, with your reason.' : 'They are told it is not resolved yet, with your reason.' }}</span></div>
+                                            </div>
                                         </div>
-                                        <q-checkbox
-                                            v-if="manageType === 'cancel'" v-model="confirmCancel" dense class="q-mt-sm rc-confirm"
-                                            label="I understand this closes it for every office."
-                                        />
                                     </div>
-                                    <div v-if="statusProblems.length" class="rc-problems">
-                                        <div v-for="p in statusProblems" :key="p"><q-icon name="bi-exclamation-circle" size="14px" /> {{ p }}</div>
+                                    <div v-if="manageType === 'handoff' && !isTerminal" class="rc-panel">
+                                        <div class="rc-cap av-cap">what happens</div>
+                                        <div class="rc-effects rc-effects--tight">
+                                            <div class="rc-effect rc-effect--bad">
+                                                <span class="rc-ico rc-ico--red"><q-icon name="bi-box-arrow-right" size="16px" /></span>
+                                                <div><b>Your office steps out</b><span>You see it only up to the handover and can no longer respond.</span></div>
+                                            </div>
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--blue"><q-icon name="bi-diagram-3" size="16px" /></span>
+                                                <div><b>They see it from the start</b><span>The filing, what was done, and your handover with its reason.</span></div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <q-btn 
-                                        no-caps unelevated :color="manageType === 'cancel' ? 'negative' : 'primary'" class="rc-send rc-reply-send" :icon="manageMeta?.icon"
-                                        :label="manageType === 'complete' ? 'mark as completed' : (manageType === 'cancel' ? 'cancel the feedback' : 'reopen the feedback')"
-                                        :disable="!!statusProblems.length || !statusChoice"
-                                        :loading="statusLoading"
-                                        @click="remarksTouched = true; requestStatusChange(statusChoice)"
-                                    />
-                                </div>
-                            </q-card-section>
+                                    <div v-if="manageType === 'done' && !isTerminal" class="rc-panel">
+                                        <div class="rc-cap av-cap">what happens</div>
+                                        <div class="rc-effects rc-effects--tight">
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--teal"><q-icon name="bi-check2-circle" size="16px" /></span>
+                                                <div><b>Only your part is marked</b><span>{{ myOfficeCode }} is shown as done. Other offices keep working.</span></div>
+                                            </div>
+                                            <div class="rc-effect rc-effect--bad">
+                                                <span class="rc-ico rc-ico--amber"><q-icon name="bi-person-check" size="16px" /></span>
+                                                <div><b>A supervisor approves it</b><span>Only a super admin or an admin can complete the whole feedback.</span></div>
+                                            </div>
+                                            <div class="rc-effect">
+                                                <span class="rc-ico rc-ico--blue"><q-icon name="bi-bell" size="16px" /></span>
+                                                <div><b>The citizen is told</b><span>They get your closing message.</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <ValidationCards :pages="manageCheckPages" :checks="manageChecks" page="m" :problems="manageProblems" />
+                                </template>
                             </div>
                     </div>
                     </div>
                 </q-card-section>
-                <q-inner-loading :showing="ComplaintStore.isLoading">
+                <q-inner-loading :showing="ComplaintStore.isLoading || detailSaving">
                     <q-spinner-ios />
                 </q-inner-loading>
             </q-card>
@@ -1342,6 +1268,7 @@ import AiAssistCard from 'src/components/AiAssistCard.vue';
 import SentimentPanel from 'src/components/SentimentPanel.vue';
 import ImpressionBadge from 'src/components/ImpressionBadge.vue';
 import RecordTrail from 'src/components/RecordTrail.vue';
+import ValidationCards from 'src/components/ValidationCards.vue';
 import { esc } from 'src/utils/escape';
 import { ref, onMounted, onUnmounted, computed, onBeforeMount, watch, nextTick } from 'vue';
 import { useQuasar } from 'quasar';
@@ -1491,7 +1418,7 @@ const completeChecks = computed(() => {
         },
         {
             key: 'remarks', block: true, ok: remarksOk.value, title: 'Closing remarks are written',
-            detail: remarksOk.value ? 'Ready to send.' : 'Say what was done, in the panel on the right.',
+            detail: remarksOk.value ? 'Ready to send.' : 'Write it in the closing remarks box.',
         },
         {
             key: 'replied', block: false, ok: replies > 0, title: 'The citizen was answered',
@@ -1591,7 +1518,7 @@ const doneChecks = computed(() => {
     return [
         { key: 'ack', block: true, ok: !!mine && mine.status !== 'pending', title: 'Your office acknowledged it', detail: mine?.status === 'pending' ? 'Receive the feedback first (on the conversation page).' : 'Your office has received it.' },
         { key: 'replied', block: false, ok: myReplies > 0, title: 'The citizen was answered', detail: myReplies ? `${myReplies} response${myReplies === 1 ? '' : 's'} from you in the conversation.` : 'You have not posted a response yet.' },
-        { key: 'message', block: true, ok: doneRemarks.value.trim().length >= 5, title: 'A closing message is written', detail: doneRemarks.value.trim().length >= 5 ? 'Ready to send.' : 'Say what was done, in the panel on the right.' },
+        { key: 'message', block: true, ok: doneRemarks.value.trim().length >= 5, title: 'A closing message is written', detail: doneRemarks.value.trim().length >= 5 ? 'Ready to send.' : 'Write it in the closing remarks box.' },
     ];
 });
 const doneProblems = computed(() => {
@@ -1610,7 +1537,7 @@ const submitHandoff = async () => {
         html: `This goes to <b>${esc(codes)}</b>. Your office will no longer be able to act on it, and will see it only up to now.`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'hand over',
+        confirmButtonText: 'confirm',
         cancelButtonText: 'cancel',
         reverseButtons: true
     });
@@ -1642,7 +1569,7 @@ const submitDone = async () => {
         html: `This sends your closing message to the citizen and marks <b>${esc(myOfficeCode.value)}</b> as done. A supervisor approves the whole feedback and can send your part back if it is not really done.`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'mark done',
+        confirmButtonText: 'confirm',
         cancelButtonText: 'cancel',
         reverseButtons: true
     });
@@ -2818,7 +2745,7 @@ const submitReassign = async () => {
             : `Remove every office from this feedback? It goes back to <b>unassigned</b> for someone to route manually.`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: names.length ? 'reassign' : 'clear assignment',
+        confirmButtonText: names.length ? 'reassign' : 'clear',
         cancelButtonText: 'cancel',
         reverseButtons: true
     });
@@ -3058,6 +2985,26 @@ const sendAiReply = async () => {
     }
 };
 
+// two ways to answer, as two cards: the AI's draft and your own reply. The one tapped is the one the footer Submit sends.
+const replyMode = ref('manual'); // 'ai' | 'manual'
+const pickAi = computed(() => !!aiAdvice.value && aiAdvice.value.available !== false && !!aiAdvice.value.draftReply);
+const aiActive = computed(() => pickAi.value && replyMode.value === 'ai');
+const manualActive = computed(() => !pickAi.value || replyMode.value === 'manual');
+const aiOpen = computed(() => aiActive.value || !pickAi.value);
+const replyPending = computed(() => !!myOfficeAssignment.value && myOfficeAssignment.value.status === 'pending');
+const replyDisabled = computed(() => {
+    if (aiActive.value) return aiDraftHasBlanks.value || aiLoading.value || aiSending.value || isMonitoring.value;
+    if (replyPending.value) return receiveProblems.value.length > 0;
+    return !responseContent.value;
+});
+const submitReply = () => {
+    if (replyDisabled.value) return;
+    if (aiActive.value) return sendAiReply();
+    if (replyPending.value) { receiveTouched.value = true; return submitReceive(); }
+    return submitRespond();
+};
+// a new suggestion with a draft is the chosen card; without one (or closed) it is your own reply
+watch(aiAdvice, (v) => { replyMode.value = (v && v.available !== false && v.draftReply) ? 'ai' : 'manual'; });
 // a different feedback opened: the advice belonged to the previous one
 watch(() => ComplaintStore.details?.id, () => { aiAdvice.value = null; aiError.value = ''; });
 
@@ -3078,7 +3025,7 @@ const confirmSendBack = (co) => {
         html: `Reverse <b class="text-uppercase">${esc(co.office?.name || co.office?.alias)}</b>'s "done" mark on this feedback? They'll need to resolve it again.`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'mark undone',
+        confirmButtonText: 'confirm',
         cancelButtonText: 'cancel',
         reverseButtons: true
     }).then(async (result) => {
@@ -3306,6 +3253,58 @@ const responseContent = ref('');
 const responseFiles = ref(null);
 const receiveLoading = ref(false);
 const respondLoading = ref(false);
+// any of the forms in this window is being saved: one spinner over the whole window
+// a long response shows its first lines, the rest opens on tap (so the panel does not need a long scroll)
+const openResponses = ref({});
+const isLongResponse = (r) => (r.content || '').length > 240 || (r.content || '').split('\n').length > 5;
+// the one validation card in the right-hand panel of every Manage action: what the action needs, ticked as it is met
+const manageCheckPages = computed(() => [{
+    key: 'm', icon: 'bi-list-check',
+    label: ({
+        assign: 'Before it can be assigned', extension: 'Before it can be extended', complete: 'Before it can be completed',
+        cancel: 'Before it can be cancelled', reopen: 'Before it can be reopened', handoff: 'Before you hand it over', done: 'Before you mark it done',
+    })[manageType.value] || 'Before you submit',
+}]);
+const manageChecks = computed(() => {
+    const t = manageType.value;
+    const mk = (key, required, ok, title, detail) => ({ key, page: 'm', required, ok, title, detail });
+    if (t === 'assign') {
+        const shared = reassignReason.value.trim();
+        const missing = selectedOfficeIds.value.filter(id => !currentOfficeIds.value.includes(id) && !reasonsByOffice.value[id] && !shared);
+        return [
+            mk('chosen', true, selectedOfficeIds.value.length > 0, 'An office is chosen', selectedOfficeIds.value.length ? `${selectedOfficeIds.value.length} chosen.` : 'Pick at least one office.'),
+            mk('reason', true, selectedOfficeIds.value.length > 0 && !missing.length, 'Each new office has a reason', !selectedOfficeIds.value.length ? 'Pick an office first.' : (missing.length ? 'Write the reason below.' : 'Covered.')),
+            mk('changed', true, assignChanged.value || !!shared, 'Something is changed', assignChanged.value || shared ? 'The assignment differs from now.' : 'It is the same as it is now.'),
+        ];
+    }
+    if (t === 'extension') {
+        return [
+            ...extensionChecks.value.map(c => mk(c.key, true, c.ok, c.title, c.detail)),
+            mk('reason', true, extensionReason.value.trim().length >= 5, 'The reason is written', extensionReason.value.trim().length >= 5 ? 'Ready to send.' : 'At least 5 characters.'),
+        ];
+    }
+    if (t === 'complete') return completeChecks.value.map(c => mk(c.key, c.block, c.ok, c.title, c.detail));
+    if (t === 'done') return doneChecks.value.map(c => mk(c.key, c.block, c.ok, c.title, c.detail));
+    if (t === 'cancel') {
+        return [
+            mk('reason', true, remarksOk.value, 'The reason is written', remarksOk.value ? 'Ready to send.' : 'At least 5 characters.'),
+            mk('confirm', true, confirmCancel.value, 'You confirmed it', confirmCancel.value ? 'Confirmed.' : 'Tick the box to confirm.'),
+        ];
+    }
+    if (t === 'reopen') return [mk('reason', true, remarksOk.value, 'The reason is written', remarksOk.value ? 'Ready to send.' : 'At least 5 characters.')];
+    if (t === 'handoff') {
+        return [
+            mk('chosen', true, handoffIds.value.length > 0, 'An office is chosen', handoffIds.value.length ? `${handoffIds.value.length} chosen.` : 'Pick at least one office.'),
+            mk('reason', true, handoffReason.value.trim().length >= 5, 'The reason is written', handoffReason.value.trim().length >= 5 ? 'Ready to send.' : 'At least 5 characters.'),
+        ];
+    }
+    return [];
+});
+const manageProblems = computed(() => ({
+    assign: assignProblems.value, complete: statusProblems.value, cancel: statusProblems.value, reopen: statusProblems.value,
+    handoff: handoffProblems.value, done: doneProblems.value,
+})[manageType.value] || []);
+const detailSaving = computed(() => receiveLoading.value || respondLoading.value || extensionLoading.value || reassignLoading.value || handoffLoading.value || doneLoading.value || statusLoading.value);
 // The "done" pill toggle on the response composer — off submits a plain response
 // (/response/respond); on submits the SAME response through /response/complete instead, which
 // also marks this office's ComplaintOffice row 'completed'. Reset after every submit and every
