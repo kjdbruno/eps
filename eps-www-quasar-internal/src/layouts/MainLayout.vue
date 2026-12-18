@@ -258,6 +258,7 @@ const navEntries = computed(() => {
         { icon: 'bi-ui-checks', label: 'poll', text: 'survey', to: '/poll', badgeKey: 'poll' },
         ...(preferenceItems.length ? [{ icon: 'bi-sliders', label: 'preference', text: 'preference', items: preferenceItems }] : []),
         ...(['super', 'admin', 'monitoring'].includes(role) ? [{ icon: 'bi-file-earmark-bar-graph', label: 'report', text: 'report', to: '/report' }] : []),
+        ...(['super', 'admin'].includes(role) ? [{ icon: 'bi-hdd-stack', label: 'maintenance', text: 'maintenance', to: '/maintenance' }] : []),
     ];
 });
 

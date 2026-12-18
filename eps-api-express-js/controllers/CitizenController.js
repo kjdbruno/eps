@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const { Op } = require('sequelize');
 const fs = require('fs');
 const path = require('path');
-const transporter = require('../utils/mailer');
+const mailQueue = require('../utils/mailQueue');
 const mailFrom = require('../utils/mailFrom');
 const otpGenerator = require('../utils/otp');
 const { User, Citizen, DeviceToken, sequelize } = require('../models');
@@ -14,12 +14,8 @@ const sendVerificationEmail = async (email, code) => {
     let html = fs.readFileSync(templatePath, 'utf8');
     html = html.replace('{{ otp }}', code);
 
-    await transporter.sendMail({
-        from: mailFrom(),
-        to: email,
-        subject: 'Verify your email',
-        html
-    });
+    // saved in the outbox and sent in the background (tried again if the mail server is down): the request does not wait for it
+    await mailQueue.enqueue({ from: mailFrom(), to: email, subject: 'Verify your email', html, kind: 'verify-email' });
 };
 
 const issueToken = (user) => jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '4h' });
@@ -31,12 +27,7 @@ const sendResetPasswordEmail = async (email, code) => {
     let html = fs.readFileSync(templatePath, 'utf8');
     html = html.replace('{{ code }}', code);
 
-    await transporter.sendMail({
-        from: mailFrom(),
-        to: email,
-        subject: 'Reset your password',
-        html
-    });
+    await mailQueue.enqueue({ from: mailFrom(), to: email, subject: 'Reset your password', html, kind: 'reset-password' });
 };
 
 // See AuthController.js's DUMMY_HASH for why — bcrypt.compare()'d against whenever the email
@@ -86,8 +77,8 @@ module.exports = {
 
             const code = otpGenerator();
 
-            // Send first, matching the OTP complaint flow's convention — if the mailer is down,
-            // fail loudly before writing anything, instead of leaving an unverified orphan account.
+            // The email goes to the outbox first (it is sent in the background and tried again if the mail server is down), so a
+            // registration never waits for the mail server.
             await sendVerificationEmail(email, code);
 
             const hashedPassword = await bcrypt.hash(password, 10);

@@ -28,4 +28,6 @@ const emitComplaintsChanged = (reason) => {
     }
 };
 
-module.exports = { setIo, emitChanged, emitComplaintsChanged };
+const getIo = () => io;
+
+module.exports = { setIo, getIo, emitChanged, emitComplaintsChanged };

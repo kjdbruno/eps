@@ -452,7 +452,7 @@ module.exports = (_io) => {
                 broadcastComplaintsChanged('filed');
 
                 return res.status(201).json({
-                    message: emailed ? 'Feedback filed and routed. The citizen was emailed.' : 'Feedback filed and routed, but the email to the citizen could not be sent.',
+                    message: emailed ? 'Feedback filed and routed. The citizen is being emailed.' : 'Feedback filed and routed, but the email to the citizen could not be prepared.',
                     complaint,
                     account: { created: account.needsVerify, emailed }
                 });

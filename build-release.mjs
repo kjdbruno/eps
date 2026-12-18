@@ -103,6 +103,12 @@ if (only.includes('api') && flag('bundle')) {
     run('npx', ['ncc', 'build', 'server.js', '-o', path.relative(apiDir, to), '-m', '-e', 'sharp'], apiDir);
     // evidence photos are private data of the machine that makes the build: they must never travel in a release, whatever the bundler picked up
     fs.rmSync(path.join(to, 'storage'), { recursive: true, force: true });
+    // ncc also copies the folder of staff profile pictures as it is on this machine: those are people's photos and must not travel either.
+    // Only the default picture stays; the server keeps its own uploads folder.
+    const packedUploads = path.join(to, 'uploads');
+    if (fs.existsSync(packedUploads)) for (const f of fs.readdirSync(packedUploads)) if (f !== 'avatar.png') fs.rmSync(path.join(packedUploads, f), { recursive: true, force: true });
+    // the monitor (healthwatch.js: a separate pm2 app that emails when the system stops answering), with the mail library packed in
+    run('npx', ['ncc', 'build', 'healthwatch.js', '-o', path.relative(apiDir, path.join(out, 'watch')), '-m'], apiDir);
     fs.mkdirSync(path.join(to, 'public', 'uploads'), { recursive: true });
     fs.mkdirSync(path.join(to, 'logs'), { recursive: true });
     const avatar = path.join(apiDir, 'public', 'uploads', 'avatar.png');

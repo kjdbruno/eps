@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const moment = require('moment');
 const { User, Citizen, ComplaintOffice, Office } = require('../models');
-const transporter = require('./mailer');
+const mailQueue = require('./mailQueue');
 const mailFrom = require('./mailFrom');
 const otpGenerator = require('./otp');
 
@@ -55,7 +55,8 @@ const box = (label, value, big = false) => `
 const stepList = (items) => `<ol style="margin:0; padding-left:20px; font-size:14px; line-height:1.7; color:#4c5c79;">${items.map(i => `<li style="padding-bottom:6px;">${i}</li>`).join('')}</ol>`;
 
 // Emails the citizen what was filed and how to follow it. Best-effort: the feedback is already
-// saved, so a mailer failure is reported back (false) rather than thrown. Returns whether it was sent.
+// saved, so a failure is reported back (false) rather than thrown. Returns whether the email was handed to the outbox (it is
+// sent in the background and tried again if the mail server is down).
 const sendStaffFiledEmail = async ({ complaint, email, firstname, lastname, account }) => {
     try {
         const links = await ComplaintOffice.findAll({ where: { complaintId: complaint.id, isActive: true }, attributes: ['officeId'] });
@@ -114,11 +115,13 @@ const sendStaffFiledEmail = async ({ complaint, email, firstname, lastname, acco
             .replace('{{ offices }}', () => escapeHtml(officeText))
             .replace('{{ content }}', () => escapeHtml(complaint.content));
 
-        await transporter.sendMail({
+        // saved in the outbox, sent in the background (tried again if the mail server is down)
+        await mailQueue.enqueue({
             from: mailFrom(),
             to: email,
             subject: `Your feedback ${complaint.referenceNo} was filed`,
             html,
+            kind: 'staff-filed',
         });
         return true;
     } catch (error) {

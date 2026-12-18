@@ -1,7 +1,20 @@
 // Configuration for your app
 // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file
 
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from '#q-app/wrappers'
+
+// The API key every request carries (it must be the API_KEY of the API). It is never written in the code: it comes from EPS_API_KEY
+// (the release build sets it), or, when running here on a development machine, from the API's own .env next to this project.
+const apiKey = process.env.EPS_API_KEY || (() => {
+  try {
+    const found = fs.readFileSync(path.resolve(process.cwd(), '../eps-api-express-js/.env'), 'utf8').match(/^API_KEY=(.*)$/m)
+    return found ? found[1].trim().replace(/^["']|["']$/g, '') : ''
+  } catch (error) {
+    return ''
+  }
+})()
 
 export default defineConfig((/* ctx */) => {
   return {
@@ -53,7 +66,7 @@ export default defineConfig((/* ctx */) => {
       // publicPath: '/',
       // analyze: true,
       env: {
-        VUE_APP_API_KEY: JSON.stringify(process.env.EPS_API_KEY || '7fcb21ea7e5b4a2dbe30cb18730aeaf5d5e5c7ce45f962376355c1c4f07c8362'), // MUST MATCH BACKEND API_KEY
+        VUE_APP_API_KEY: JSON.stringify(apiKey), // MUST MATCH BACKEND API_KEY
         // VUE_APP_BACKEND_URL: 'https://feedback.sanfernandocity.gov.ph/'
         VUE_APP_BACKEND_URL: process.env.EPS_BACKEND_URL || 'http://localhost:1000',
         // "Continue with Google": the OAuth WEB client id (public, not a secret). Empty = the button is not shown.

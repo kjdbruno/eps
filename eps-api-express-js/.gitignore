@@ -46,3 +46,6 @@ coverage/
 
 # Evidence photos and documents (private files, never commit)
 storage/
+
+# safety copies kept before a restore, and uploaded backup files (personal data)
+backups/

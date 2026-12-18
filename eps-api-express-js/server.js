@@ -16,11 +16,13 @@ const server = http.createServer(app);
 // A connection that sends its request slowly, or never finishes it, would hold a slot for ever (the "slowloris" way of tying a server up).
 // Node's defaults are generous; these close such connections. keepAliveTimeout stays above a reverse proxy's own (nginx: 60 s).
 server.headersTimeout = 20 * 1000;
-server.requestTimeout = 120 * 1000; // the longest legitimate request is a photo upload or a report PDF
+server.requestTimeout = 30 * 60 * 1000; // a photo upload or a report PDF takes seconds; only restoring a backup (uploading its file) takes long
 server.keepAliveTimeout = 65 * 1000;
 app.disable('x-powered-by');
 // first, so that it also covers the refusals of everything below (the flood guard included)
 app.use(require('./middlewares/keepErrors'));
+// while a backup is being put back, everything but the Maintenance page's own calls is told to wait
+app.use(require('./utils/maintenanceState').middleware);
 
 // Behind a reverse proxy (nginx, IIS...) every request would look as if it came from the proxy, so the rate limits (sign-in, codes)
 // would count all visitors together. TRUST_PROXY is how many proxies sit in front of this server (1 is usual); with it set, the
@@ -96,6 +98,15 @@ app.use('/api', rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many requests. Please slow down and try again in a moment.' },
 }));
+// Is the server up, and can it reach its database? Nothing private: it is what the monitor on the server (runtime/healthwatch.js) asks.
+app.get('/api/health', async (req, res) => {
+  try {
+    await sequelize.query('SELECT 1');
+    res.json({ status: 'ok', uptimeSeconds: Math.round(process.uptime()) });
+  } catch (error) {
+    res.status(503).json({ status: 'down' });
+  }
+});
 // a 5xx never tells a visitor what the database said (production only, see middlewares/serverErrors.js)
 app.use(maskServerErrors);
 // Photos and files are uploaded as multipart (limited per file in the routes), so a JSON body has no reason to be big. Only the
@@ -115,6 +126,9 @@ sequelize.authenticate()
     require('./utils/legacyFileMigration').run().catch((error) => console.error('[files] migration stopped:', error));
     // anonymous feedback that has no animal name yet gets one
     require('./utils/anonymousAlias').backfill().catch((error) => console.error('[anonymous] names not given:', error));
+    // emails are sent from the outbox in the background; the daily backup reminder runs on a timer
+    require('./utils/mailQueue').start();
+    require('./utils/scheduler').start();
   })
   .catch(err => console.error('❌ Database connection error:', err));
 
@@ -138,6 +152,7 @@ app.use('/api/feedback', require('./routes/FeedbackRoutes'))
 app.use('/api/nav-badges', require('./routes/NavBadgeRoutes'))
 app.use('/api/notification', require('./routes/NotificationRoutes'))
 app.use('/api/device-token', require('./routes/DeviceTokenRoutes'))
+app.use('/api/maintenance', require('./routes/MaintenanceRoutes'))
 
 // avatars: cached for a week by the browser, never a directory listing or a hidden file
 // evidence files: opened only through a signed, expiring link made for somebody who may see the feedback (utils/fileStore.js)

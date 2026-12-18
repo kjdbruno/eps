@@ -178,6 +178,24 @@ const routes = [
     ]
   },
   {
+    // backup and restore: super admin and admin (the page itself shows the restore only to super, and the API enforces both)
+    path: '/maintenance',
+    component: () => import('layouts/MainLayout.vue'),
+    beforeEnter: (to, from, next) => {
+      const auth = useAuthStore();
+      if (!auth.isAuthenticated) {
+        next('/')
+      } else if (!['super', 'admin'].includes(auth.user?.role)) {
+        next('/home')
+      } else {
+        next()
+      }
+    },
+    children: [
+      { path: '', component: () => import('src/pages/MaintenancePage.vue'), name: 'maintenance' }
+    ]
+  },
+  {
     path: '/log',
     component: () => import('layouts/MainLayout.vue'),
     beforeEnter: (to, from, next) => {

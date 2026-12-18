@@ -1,18 +1,19 @@
 const { ComplaintDetail, Citizen, Notification } = require('../models');
 const { pushNotifications } = require('./notifySocket');
-const transporter = require('./mailer');
+const mailQueue = require('./mailQueue');
 const mailFrom = require('./mailFrom');
 const { renderNotification } = require('./renderNotification');
 
 // Sent as a branded HTML email (templates/notification.html); the plain text stays as the fallback
-// for mail apps that do not show HTML.
+// for mail apps that do not show HTML. It goes to the outbox and is sent in the background.
 const mailComplainant = (to, subject, content, tail) =>
-    transporter.sendMail({
+    mailQueue.enqueue({
         from: mailFrom(),
         to,
         subject,
         text: `${content}\n\n${tail}`,
         html: renderNotification({ subject, content, note: tail }),
+        kind: 'feedback-update',
     });
 
 // One place to reach whoever filed a complaint, regardless of whether they have an account.

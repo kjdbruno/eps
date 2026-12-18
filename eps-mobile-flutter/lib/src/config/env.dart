@@ -23,10 +23,7 @@ class Env {
   );
 
   /// Must match `API_KEY` in the backend `.env` — sent as the `api` header on
-  /// every request (`AuthMiddleware.validateApiKey`).
-  static const String apiKey = String.fromEnvironment(
-    'EPS_API_KEY',
-    defaultValue:
-        '7fcb21ea7e5b4a2dbe30cb18730aeaf5d5e5c7ce45f962376355c1c4f07c8362',
-  );
+  /// every request (`AuthMiddleware.validateApiKey`). It is never written in the code:
+  /// give it at build time (`--dart-define=EPS_API_KEY=...`, or `dart_define.*.json`).
+  static const String apiKey = String.fromEnvironment('EPS_API_KEY');
 }
