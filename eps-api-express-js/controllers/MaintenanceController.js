@@ -108,7 +108,7 @@ exports.status = async (req, res) => {
 };
 
 exports.history = async (req, res) => {
-    const rows = await BackupLog.findAll({ where: { kind: { [Op.in]: ['backup', 'restore'] } }, order: [['id', 'DESC']], limit: 20, raw: true });
+    const rows = await BackupLog.findAll({ where: { kind: { [Op.in]: ['backup', 'restore'] } }, order: [['id', 'DESC']], limit: 100, raw: true });
     const names = await namesOf(rows.map((r) => r.userId));
     res.json({ items: rows.map((r) => shape(r, names)) });
 };

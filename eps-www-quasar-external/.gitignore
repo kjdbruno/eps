@@ -1,1 +1,4 @@
-node_modules/dist
+node_modules/
+
+# the built portal (it holds the API address and key it was built for)
+/dist
