@@ -39,7 +39,7 @@
                 <div v-else-if="error" class="rc-block column items-center justify-center q-pa-xl text-center">
                     <q-icon name="bi-exclamation-triangle" size="2.5em" color="negative" />
                     <div class="text-subtitle2 q-mt-md text-negative">{{ error }}</div>
-                    <q-btn no-caps unelevated color="primary" label="try again" class="q-mt-md" @click="run" />
+                    <q-btn icon="bi-arrow-clockwise" no-caps unelevated color="primary" label="try again" class="q-mt-md" @click="run" />
                 </div>
 
                 <!-- result -->

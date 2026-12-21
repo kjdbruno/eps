@@ -7,7 +7,7 @@
                         <div class="text-h6 text-capitalize">{{ title }}</div>
                         <div class="text-caption text-grey">{{ shown }} of {{ total }}</div>
                     </div>
-                    <q-btn v-if="showAdd" unelevated no-caps size="sm" color="primary" :label="addLabel" @click="emit('add')" />
+                    <q-btn v-if="showAdd" unelevated no-caps size="sm" color="primary" icon="bi-plus-lg" :label="addLabel" @click="emit('add')" />
                 </div>
                 <q-input 
                     v-if="searchable" :model-value="search" outlined dense clearable :placeholder="placeholder"

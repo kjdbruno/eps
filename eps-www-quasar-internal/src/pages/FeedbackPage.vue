@@ -197,7 +197,7 @@
                                 <div class="text-h6 text-capitalize">{{ locked ? 'CSM reports' : 'offices' }}</div>
                                 <div class="text-caption text-grey">{{ locked ? railReports.length + ' of ' + reports.length : filteredOffices.length + ' of ' + offices.length }}</div>
                             </div>
-                            <q-btn no-caps v-if="canFile" unelevated size="sm" color="primary" label="Add" class="fp-add-btn text-capitalize" @click="createFeedbackDialog = true">
+                            <q-btn icon="bi-plus-lg" no-caps v-if="canFile" unelevated size="sm" color="primary" label="Add" class="fp-add-btn text-capitalize" @click="createFeedbackDialog = true">
                                 <q-tooltip>File new CSM report</q-tooltip>
                             </q-btn>
                         </div>

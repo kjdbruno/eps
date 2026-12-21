@@ -28,7 +28,7 @@
                         </div>
                     </div>
                 </div>
-                <q-btn unelevated no-caps color="negative" label="Open" class="sb-open" @click="openIt" />
+                <q-btn unelevated no-caps color="negative" icon-right="bi-arrow-right" label="Open" class="sb-open" @click="openIt" />
             </div>
 
             <div v-if="sos.alarmOn && !sos.muted && !sos.canPlay" class="sb-hint">Click anywhere to turn the alarm sound on.</div>

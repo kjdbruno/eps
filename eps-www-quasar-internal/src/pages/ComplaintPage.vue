@@ -266,7 +266,7 @@
                                 <div class="text-h6 text-capitalize">feedback list</div>
                                 <div class="text-caption text-grey">{{ complaints.length }} shown of {{ meta.TotalItems || 0 }}</div>
                             </div>
-                            <q-btn no-caps v-if="isSupervisor" unelevated color="primary" size="sm" label="Add" class="cp-add-btn text-capitalize" @click="createComplaintDialog = true">
+                            <q-btn icon="bi-plus-lg" no-caps v-if="isSupervisor" unelevated color="primary" size="sm" label="Add" class="cp-add-btn text-capitalize" @click="createComplaintDialog = true">
                                 <q-tooltip>File feedback</q-tooltip>
                             </q-btn>
                         </div>
@@ -819,7 +819,7 @@
                                     <span :class="{ 'rc-field-foot--bad': extensionTouched && extensionReason.trim().length < 5 }">{{ extensionTouched && extensionReason.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
                                     <span>{{ extensionReason.trim().length }}</span>
                                 </div>
-                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="extensionReason.trim().length < 5" @click="extensionTouched = true; requestExtension()" /></Teleport>
+                                <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="extensionReason.trim().length < 5" @click="extensionTouched = true; requestExtension()" /></Teleport>
                             </q-card-section>
                             <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-block">
                                 <div class="rc-block-title">on file now</div>
@@ -846,7 +846,7 @@
                                     </div>
                                 </div>
                             </q-card-section>
-                            <Teleport v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" defer to="#cd-foot"><q-btn unelevated no-caps color="primary" label="edit" class="rc-send rc-reply-send" @click="editComplaintDialog = true" /></Teleport>
+                            <Teleport v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" defer to="#cd-foot"><q-btn icon="bi-pencil-fill" unelevated no-caps color="primary" label="edit" class="rc-send rc-reply-send" @click="editComplaintDialog = true" /></Teleport>
                             <q-card-section v-if="activeTab == 'manage' && canEditStaffFiled && manageType === 'edit'" class="rc-block rc-open-note">
                                 <div class="rc-open-ico"><q-icon name="bi-unlock" size="20px" /></div>
                                 <div class="col">
@@ -893,7 +893,7 @@
                                     outlined type="textarea" autogrow rows="3" hide-bottom-space class="rc-reply-text"
                                     v-model="reassignReason" placeholder="Why these offices?"
                                 />
-                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="!!assignProblems.length" @click="submitReassign" /></Teleport>
+                                <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="!!assignProblems.length" @click="submitReassign" /></Teleport>
                             </q-card-section>
                             <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'handoff'" class="rc-block">
                                 <div class="rc-block-title">hand it over to</div>
@@ -921,7 +921,7 @@
                                     <span :class="{ 'rc-field-foot--bad': handoffTouched && handoffReason.trim().length < 5 }">{{ handoffTouched && handoffReason.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters. It is logged under Activity.' }}</span>
                                     <span>{{ handoffReason.trim().length }}</span>
                                 </div>
-                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" label="submit" class="rc-send rc-reply-send" :disable="!!handoffProblems.length" @click="handoffTouched = true; submitHandoff()" /></Teleport>
+                                <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="primary" label="submit" class="rc-send rc-reply-send" :disable="!!handoffProblems.length" @click="handoffTouched = true; submitHandoff()" /></Teleport>
                             </q-card-section>
                             <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'done' && !isTerminal" class="rc-block rc-m-form">
                                 <div class="rc-block-title">closing message to the citizen</div>
@@ -935,7 +935,7 @@
                                     <span :class="{ 'rc-field-foot--bad': doneTouched && doneRemarks.trim().length < 5 }">{{ doneTouched && doneRemarks.trim().length < 5 ? 'Write at least 5 characters.' : 'At least 5 characters.' }}</span>
                                     <span>{{ doneRemarks.trim().length }}</span>
                                 </div>
-                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="positive" label="submit" class="rc-send rc-reply-send" :disable="!!doneProblems.length" @click="doneTouched = true; submitDone()" /></Teleport>
+                                <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="positive" label="submit" class="rc-send rc-reply-send" :disable="!!doneProblems.length" @click="doneTouched = true; submitDone()" /></Teleport>
                             </q-card-section>
                             <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'complete' && isTerminal" class="rc-block">
                                 <EmptyState compact icon="bi-lock" :title="`This feedback is ${ComplaintStore.details?.status}`" hint="It is already finalized, so it cannot be completed again." />

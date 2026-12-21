@@ -1297,11 +1297,16 @@ body {
 .q-btn .q-btn__content .block::first-letter { text-transform: uppercase; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }
 
+// a text area is never shorter than three lines
+.q-field--outlined.q-textarea textarea { min-height: 84px !important; }
+
 // ---- Cards: one round shape for all of them ----
-.ov-card, .rc-block, .rc-panel, .hp-mod, .hp-team-card, .hp-kpi, .hp-stat, .hp-panel, .cp-kpi, .rc-kpi, .pp-kpi, .dp-kpi, .rp-kpi,
-.cp-panel, .fp-panel, .pp-panel, .dp-panel, .rc-rail-card, .pp-rail-card, .fp-rail-card, .dp-rail-card, .cp-rail-card, .fp-card,
+.ov-card, .rc-block, .rc-panel, .hp-mod, .hp-kpi, .hp-stat, .hp-panel, .cp-kpi, .rc-kpi, .pp-kpi, .dp-kpi, .rp-kpi,
+.cp-panel, .fp-panel, .pp-panel, .dp-panel, .fp-card,
 .an-card, .lg-card, .cl-card, .op-card, .rt-card, .up-card, .vc-card, .ai-card, .sp-card, .sf-card, .wzd-card { border-radius: 22px !important; }
 .rp-action { border-radius: 22px !important; }
+// the panel on the right side (the list of feedback, announcements, the team ...) is a straight-edged column
+.rc-rail-card, .pp-rail-card, .fp-rail-card, .dp-rail-card, .cp-rail-card, .hp-team-card { border-radius: 0 !important; }
 .rc-tile, .cl-tile, .cf-tile, .op-tile, .up-tile, .sp-tile, .choice-tile { border-radius: 16px !important; }
 .ov-card, .hp-mod, .cp-kpi, .rc-kpi, .pp-kpi, .dp-kpi, .rp-kpi, .hp-panel, .cp-panel, .fp-panel, .pp-panel, .dp-panel { box-shadow: 0 4px 14px rgba(32, 72, 136, .06); }
 
@@ -1323,8 +1328,10 @@ body {
 .q-btn.bg-primary .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #204888; }
 .q-btn.bg-negative .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #C10015; }
 .q-btn.bg-positive .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #17823B; }
-// a dialog's main button with no sign of its own gets the tick
-.dialog .q-card__actions .q-btn.bg-primary:not(:has(.q-icon)) .q-btn__content::before { content: '\f633'; font-family: bootstrap-icons; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 8px 0 -8px; border-radius: 50%; background: #fff; color: #204888; font-size: 12px; }
+// a filled button with no sign of its own gets the tick (a small one gets a smaller circle)
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round):not(:has(.q-icon)) .q-btn__content::before { content: '\f633'; font-family: bootstrap-icons; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 8px 0 -8px; border-radius: 50%; background: #fff; color: #204888; font-size: 12px; }
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive)[style*="font-size: 12px"] .q-btn__content > .q-icon:is(.on-left, .on-right),
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive)[style*="font-size: 12px"]:not(:has(.q-icon)) .q-btn__content::before { width: 18px !important; height: 18px !important; font-size: 10px !important; }
 
 // hand-made buttons and switches follow the same shape
 .hm-link, .pd-cancel, .rt-link, .rp-period-btn, .rp-seg-btn, .rp-period-group, .rp-year-group, .rp-seg, .rc-tabs, .sp-toggle,
@@ -1594,13 +1601,13 @@ body {
 .rc-detail .rc-block-title:has(.rc-block-note) { flex-wrap: wrap; row-gap: 2px; }
 .rc-detail .rc-block-title .rc-block-note { flex: 0 0 100%; margin-left: 11px; }
 
-// every text box in the details window: two rows to start with, three at most, then it scrolls
+// every text box in the details window: three rows to start with, a few more as it grows, then it scrolls
 .rc-detail .rc-m-form .rc-reply-text, .rc-detail .rc-m-compose .rc-reply-text { flex: 0 0 auto !important; min-height: 0 !important; height: auto !important; }
 .rc-detail .rc-m-form .rc-reply-text .q-field__inner, .rc-detail .rc-m-form .rc-reply-text .q-field__control,
 .rc-detail .rc-m-compose .rc-reply-text .q-field__inner, .rc-detail .rc-m-compose .rc-reply-text .q-field__control { height: auto !important; }
 .rc-detail .rc-m-form .rc-reply-text .q-field__control-container, .rc-detail .rc-m-compose .rc-reply-text .q-field__control-container { position: static; }
 .rc-detail .rc-m-form .rc-reply-text textarea, .rc-detail .rc-m-compose .rc-reply-text textarea {
-    position: static !important; height: auto; min-height: 62px !important; max-height: 86px !important; overflow-y: auto; resize: none; line-height: 1.5;
+    position: static !important; height: auto; min-height: 84px !important; max-height: 150px !important; overflow-y: auto; resize: none; line-height: 1.5;
 }
 .rc-detail .rc-m-form, .rc-detail .rc-m-compose { flex: 0 0 auto !important; min-height: 0 !important; }
 .rc-detail .rc-m-form .rc-reply, .rc-detail .rc-m-compose .rc-reply, .rc-detail .rc-m-compose .rc-reply-grow { flex: 0 0 auto !important; min-height: 0 !important; }

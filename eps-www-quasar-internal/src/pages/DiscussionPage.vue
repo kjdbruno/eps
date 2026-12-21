@@ -171,7 +171,7 @@
                                 <div class="text-h6 text-capitalize">discussions</div>
                                 <div class="text-caption text-grey">{{ filteredDiscussions.length }} of {{ discussions.length }}</div>
                             </div>
-                            <q-btn no-caps v-if="isSupervisor" unelevated size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
+                            <q-btn icon="bi-plus-lg" no-caps v-if="isSupervisor" unelevated size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
                                 <q-tooltip>Start a new discussion</q-tooltip>
                             </q-btn>
                         </div>
@@ -390,7 +390,7 @@
                                             <q-input dense v-model="commentContent" type="textarea" autogrow rows="3" :input-style="{ resize: 'none' }" outlined hide-bottom-space class="rc-reply-text" placeholder="Add to the discussion..." />
                                         </div>
                                     </div>
-                                    <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" label="submit" class="rc-send rc-reply-send" :disable="!commentContent.trim()" :loading="commentLoading" @click="submitComment" /></Teleport>
+                                    <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="primary" label="submit" class="rc-send rc-reply-send" :disable="!commentContent.trim()" :loading="commentLoading" @click="submitComment" /></Teleport>
                                 </div>
                             </div>
                             <div class="rc-pg-side">
@@ -463,7 +463,7 @@
                                             <q-tooltip>{{ o.name || o.label }}<template v-if="suggestedOfficeIds.has(o.value)"> &middot; AI-suggested</template></q-tooltip>
                                         </button>
                                     </div>
-                                    <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :loading="reassignLoading" @click="submitReassign" /></Teleport>
+                                    <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :loading="reassignLoading" @click="submitReassign" /></Teleport>
                                 </div>
 
                                 <!-- close or reopen -->

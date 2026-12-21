@@ -130,8 +130,8 @@
                 </div>
                 <div class="md-hint md-bad q-mt-xs" v-if="progress.error">{{ progress.error }}</div>
                 <div class="md-hint q-mt-xs" v-if="progress.safetyCopy">The data as it was before is kept on the server as {{ progress.safetyCopy }}.</div>
-                <q-btn v-if="progress.phase === 'done'" unelevated no-caps color="primary" class="q-mt-md" label="Sign in again" @click="signInAgain" />
-                <q-btn v-else-if="progress.phase === 'failed'" unelevated no-caps color="primary" class="q-mt-md" label="Close" @click="close" />
+                <q-btn icon="bi-box-arrow-in-right" v-if="progress.phase === 'done'" unelevated no-caps color="primary" class="q-mt-md" label="Sign in again" @click="signInAgain" />
+                <q-btn icon="bi-check-lg" v-else-if="progress.phase === 'failed'" unelevated no-caps color="primary" class="q-mt-md" label="Close" @click="close" />
             </div>
         </div>
     </PreferenceDialog>

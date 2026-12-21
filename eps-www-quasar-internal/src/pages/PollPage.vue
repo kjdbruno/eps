@@ -171,7 +171,7 @@
                                 <div class="text-h6 text-capitalize">surveys</div>
                                 <div class="text-caption text-grey">{{ filteredPolls.length }} of {{ polls.length }}</div>
                             </div>
-                            <q-btn no-caps v-if="isSupervisor" unelevated size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
+                            <q-btn icon="bi-plus-lg" no-caps v-if="isSupervisor" unelevated size="sm" color="primary" label="add" class="text-capitalize" @click="openCreateDialog">
                                 <q-tooltip>Start a new survey</q-tooltip>
                             </q-btn>
                         </div>
@@ -543,7 +543,7 @@
                                             <q-tooltip>{{ o.name || o.label }}<template v-if="suggestedOfficeIds.has(o.value)"> &middot; AI-suggested</template></q-tooltip>
                                         </button>
                                     </div>
-                                    <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :loading="reassignLoading" @click="submitReassign" /></Teleport>
+                                    <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :loading="reassignLoading" @click="submitReassign" /></Teleport>
                                 </div>
 
                                 <!-- close or reopen -->
