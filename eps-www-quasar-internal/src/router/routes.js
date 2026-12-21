@@ -129,7 +129,8 @@ const routes = [
       { path: 'user', component: () => import('src/pages/PreferencePage.vue'), name: 'user preference', beforeEnter: preferenceGuard(['super']) },
       { path: 'holiday', component: () => import('src/pages/PreferencePage.vue'), name: 'holiday preference', beforeEnter: preferenceGuard(['super', 'admin']) },
       { path: 'canned', component: () => import('src/pages/PreferencePage.vue'), name: 'canned preference', beforeEnter: preferenceGuard(['super', 'admin']) },
-      { path: 'clients', component: () => import('src/pages/PreferencePage.vue'), name: 'client preference', beforeEnter: preferenceGuard(['super', 'admin']) }
+      { path: 'clients', component: () => import('src/pages/PreferencePage.vue'), name: 'client preference', beforeEnter: preferenceGuard(['super', 'admin']) },
+      { path: 'sos-categories', component: () => import('src/pages/PreferencePage.vue'), name: 'sos category preference', beforeEnter: preferenceGuard(['super', 'admin']) }
     ]
   },
   {
@@ -193,6 +194,60 @@ const routes = [
     },
     children: [
       { path: '', component: () => import('src/pages/MaintenancePage.vue'), name: 'maintenance' }
+    ]
+  },
+  {
+    // announcements to the citizens: super admin and admin (the API enforces it too)
+    path: '/announcement',
+    component: () => import('layouts/MainLayout.vue'),
+    beforeEnter: (to, from, next) => {
+      const auth = useAuthStore();
+      if (!auth.isAuthenticated) {
+        next('/')
+      } else if (!['super', 'admin'].includes(auth.user?.role)) {
+        next('/home')
+      } else {
+        next()
+      }
+    },
+    children: [
+      { path: '', component: () => import('src/pages/AnnouncementPage.vue'), name: 'announcement' }
+    ]
+  },
+  {
+    // the hotline directory: super admin and admin (the API enforces it too)
+    path: '/directory',
+    component: () => import('layouts/MainLayout.vue'),
+    beforeEnter: (to, from, next) => {
+      const auth = useAuthStore();
+      if (!auth.isAuthenticated) {
+        next('/')
+      } else if (!['super', 'admin'].includes(auth.user?.role)) {
+        next('/home')
+      } else {
+        next()
+      }
+    },
+    children: [
+      { path: '', component: () => import('src/pages/DirectoryPage.vue'), name: 'directory' }
+    ]
+  },
+  {
+    // SOS alerts: the emergency dispatcher and the supervisors answer them, monitoring may look (the API enforces it too)
+    path: '/sos',
+    component: () => import('layouts/MainLayout.vue'),
+    beforeEnter: (to, from, next) => {
+      const auth = useAuthStore();
+      if (!auth.isAuthenticated) {
+        next('/')
+      } else if (!['super', 'admin', 'dispatcher', 'monitoring'].includes(auth.user?.role)) {
+        next('/home')
+      } else {
+        next()
+      }
+    },
+    children: [
+      { path: '', component: () => import('src/pages/SosPage.vue'), name: 'sos' }
     ]
   },
   {

@@ -1,48 +1,30 @@
-import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../theme/app_theme.dart';
+import '../widgets/duo_icon.dart';
 
-/// The signed-in area's navigation: a floating, fully rounded ePS-blue bar. The tab you are on is a
-/// white pill holding its blue icon and its name; the others are quiet light-blue
-/// icons. Changing tab slides the pill to the new tab, to the right or the left depending on where
-/// that tab is, while it opens up there and the old tab folds back to an icon.
+/// The signed-in area's navigation: a white bar of five named tabs across the foot of the screen.
+/// The one you are on rises into a round button that sits in a notch of the bar; the page shows
+/// through around it, and the notch and the button slide along to the next tab.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
-  // The same icons as the staff web app's menu: house, chat-quote (feedback), people (discussion)
-  // and bar-chart (poll). Profile is not a tab: it is a sheet opened from the avatar on Home.
+  // In the order of the router's branches. Profile is not a tab: it is a page opened from the
+  // avatar on Home.
   static const _tabs = [
-    (
-      icon: BootstrapIcons.house,
-      active: BootstrapIcons.house_fill,
-      label: 'Home',
-    ),
-    (
-      icon: BootstrapIcons.chat_quote,
-      active: BootstrapIcons.chat_quote_fill,
-      label: 'Feedback',
-    ),
-    (
-      icon: BootstrapIcons.people,
-      active: BootstrapIcons.people_fill,
-      label: 'Discussions',
-    ),
-    (
-      icon: BootstrapIcons.bar_chart,
-      active: BootstrapIcons.bar_chart_fill,
-      label: 'Surveys',
-    ),
+    (glyph: DuoGlyph.home, label: 'Home'),
+    (glyph: DuoGlyph.feedback, label: 'Feedback'),
+    (glyph: DuoGlyph.newFeedback, label: 'New'),
+    (glyph: DuoGlyph.discussions, label: 'Discussions'),
+    (glyph: DuoGlyph.surveys, label: 'Surveys'),
   ];
 
-  /// The bar floats 15 px above the bottom of the screen, over an iPhone's home indicator or Android's gesture
-  /// handle. Android's three-button bar is taller and takes taps, so there the 15 px start above it.
-  static double _bottomGap(BuildContext context) {
-    final inset = MediaQuery.viewPaddingOf(context).bottom;
-    return inset >= 40 ? inset + 15 : 15;
+  void _open(int i) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
   }
 
   @override
@@ -50,163 +32,182 @@ class HomeShell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: shell,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        bottom: false,
-        child: Container(
-          margin: EdgeInsets.fromLTRB(16, 0, 16, _bottomGap(context)),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            gradient: AppTheme.heroGradient,
-            borderRadius: BorderRadius.circular(99),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.28),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: _SlidingTabs(
-            tabs: [for (final t in _tabs) (t.icon, t.active, t.label)],
-            index: shell.currentIndex,
-            onTap: (i) => shell.goBranch(
-              i,
-              initialLocation: i == shell.currentIndex,
-            ),
+      // edge to edge: over the phone's own home indicator or gesture handle the bar is just taller
+      bottomNavigationBar: SizedBox(
+        height: _radius + _barHeight + MediaQuery.viewPaddingOf(context).bottom,
+        child: LayoutBuilder(
+          builder: (context, box) => TweenAnimationBuilder<double>(
+            tween: Tween(end: shell.currentIndex.toDouble()),
+            duration: _slide,
+            curve: Curves.easeInOutCubic,
+            builder: (context, at, _) => _bar(box.maxWidth, at),
           ),
         ),
       ),
     );
   }
-}
 
-const _tabHeight = 44.0;
-
-// inside the open pill: the icon's box (the 20 px icon is centred in it), how far that box is from
-// the pill's left edge, and the gap left of the name — 3 + 2 = 5 px between the icon and the name
-const _iconBox = 26.0;
-const _iconInset = 9.0;
-const _labelGap = 2.0;
-const _labelStyle = TextStyle(
-  fontSize: 9,
-  fontWeight: FontWeight.w800,
-  color: AppTheme.primary,
-);
-
-/// The tabs that are not selected: a light shade of the bar's blue.
-const _inactive = Color(0xFF93AFE3);
-
-const _slide = Duration(milliseconds: 360);
-const _curve = Curves.easeOutCubic;
-
-/// The row of tabs. Every tab has a slot whose left edge and width are worked out from which tab is
-/// selected (it is wider: it holds its name), and the white pill is a separate shape that moves to
-/// the selected tab's slot — so a tap on a tab to the right slides the pill right, to the left,
-/// left. The slots move along with it, so the tabs in between shift out of its way.
-class _SlidingTabs extends StatelessWidget {
-  const _SlidingTabs({
-    required this.tabs,
-    required this.index,
-    required this.onTap,
-  });
-
-  /// `(icon, selected icon, name)` of each tab.
-  final List<(IconData, IconData, String)> tabs;
-  final int index;
-  final ValueChanged<int> onTap;
-
-  /// The width of a tab's slot when it is the selected one: the circle, the name and some air.
-  static double _openWidth(String label) {
-    final name = TextPainter(
-      text: TextSpan(text: label, style: _labelStyle),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-    return _iconInset + _iconBox + _labelGap + name.width + 16;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final widths = [
-          for (var i = 0; i < tabs.length; i++)
-            i == index ? _openWidth(tabs[i].$3) : _tabHeight,
-        ];
-        final used = widths.fold<double>(0, (sum, w) => sum + w);
-        // the tabs are spread across the bar with equal gaps between them
-        final gap = tabs.length > 1
-            ? ((box.maxWidth - used) / (tabs.length - 1)).clamp(0.0, 80.0)
-            : 0.0;
-        final lefts = <double>[];
-        var x = 0.0;
-        for (final w in widths) {
-          lefts.add(x);
-          x += w + gap;
-        }
-
-        return SizedBox(
-          height: _tabHeight,
-          child: Stack(
-            clipBehavior: Clip.none,
+  /// The bar with its notch at [at], a tab's number or a place between two.
+  Widget _bar(double width, double at) {
+    final slot = (width - _side * 2) / _tabs.length;
+    final centre = _side + slot * (at + 0.5);
+    final nearest = at.round().clamp(0, _tabs.length - 1);
+    return Stack(
+      children: [
+        Positioned.fill(child: CustomPaint(painter: _BarPainter(centre))),
+        Positioned(
+          left: _side,
+          right: _side,
+          top: _radius + _padY,
+          height: _barHeight - _padY * 2,
+          child: Row(
             children: [
-              // the white pill, sliding to the selected tab
-              AnimatedPositioned(
-                duration: _slide,
-                curve: _curve,
-                left: lefts[index],
-                width: widths[index],
-                // 3 px shorter at the top and the bottom than the tab's slot
-                top: 3,
-                height: _tabHeight - 6,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              for (var i = 0; i < tabs.length; i++)
-                AnimatedPositioned(
-                  duration: _slide,
-                  curve: _curve,
-                  left: lefts[i],
-                  width: widths[i],
-                  top: 0,
-                  height: _tabHeight,
+              for (var i = 0; i < _tabs.length; i++)
+                Expanded(
                   child: _Tab(
-                    icon: tabs[i].$1,
-                    activeIcon: tabs[i].$2,
-                    label: tabs[i].$3,
-                    selected: i == index,
-                    onTap: () => onTap(i),
+                    glyph: _tabs[i].glyph,
+                    label: _tabs[i].label,
+                    selected: i == shell.currentIndex,
+                    // the icon gives way as the round button comes over it
+                    shown: (at - i).abs().clamp(0.0, 1.0),
+                    onTap: () => _open(i),
                   ),
                 ),
             ],
           ),
-        );
-      },
+        ),
+        // the round button, its middle on the bar's top edge
+        Positioned(
+          left: centre - _radius,
+          top: _drop,
+          width: _radius * 2,
+          height: _radius * 2,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              onTap: () => _open(shell.currentIndex),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.deep.withValues(alpha: 0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: DuoIcon(_tabs[nearest].glyph, size: 30, filled: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// One tab's content, drawn over the pill. Closed it is a round icon button; open it is the icon
-/// in ePS blue and the tab's name (the white pill itself is drawn by [_SlidingTabs]).
+/// Above and below the icons and names, inside the white bar.
+const _padY = 10.0;
+
+/// How far the round button's middle sits under the bar's top edge.
+const _drop = 5.0;
+
+const _barHeight = 64.0 + _padY * 2;
+
+/// Of the round button.
+const _radius = 27.0;
+
+/// Of the notch it sits in; what is left around the button shows the page.
+const _notch = 32.0;
+
+/// Room at each end of the bar, so the notch of the first and last tab has a shoulder.
+const _side = 14.0;
+
+const _slide = Duration(milliseconds: 380);
+
+/// The white bar with a notch cut out at [centre].
+class _BarPainter extends CustomPainter {
+  const _BarPainter(this.centre);
+
+  final double centre;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const top = _radius;
+    final bar = Path()
+      ..addRRect(
+        RRect.fromLTRBAndCorners(
+          0,
+          top,
+          size.width,
+          size.height,
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+        ),
+      );
+    // where the arc of the notch starts, 20 degrees under the bar's edge
+    const dx = _notch * 0.9397;
+    const dy = top + _drop + _notch * 0.342;
+    final notch = Path()
+      ..moveTo(centre - 42, 0)
+      ..lineTo(centre - 42, top)
+      ..cubicTo(centre - 36, top, centre - dx - 2, dy - 5.6, centre - dx, dy)
+      ..arcToPoint(
+        Offset(centre + dx, dy),
+        radius: const Radius.circular(_notch),
+        clockwise: false,
+      )
+      ..cubicTo(centre + dx + 2, dy - 5.6, centre + 36, top, centre + 42, top)
+      ..lineTo(centre + 42, 0)
+      ..close();
+
+    final white = Path.combine(PathOperation.difference, bar, notch);
+    // the shadow falls upwards, on the page, and is kept out of the notch
+    canvas.save();
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(Rect.fromLTRB(0, -top, size.width, size.height)),
+        notch,
+      ),
+    );
+    canvas.drawPath(
+      white.shift(const Offset(0, -3)),
+      Paint()
+        ..color = AppTheme.deep.withValues(alpha: 0.10)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
+    canvas.restore();
+    canvas.drawPath(white, Paint()..color = Colors.white);
+  }
+
+  /// Taps above the bar go through to the page behind; the round button takes its own.
+  @override
+  bool hitTest(Offset position) => position.dy >= _radius;
+
+  @override
+  bool shouldRepaint(_BarPainter old) => old.centre != centre;
+}
+
+/// One tab in the bar: its icon and its name.
 class _Tab extends StatelessWidget {
   const _Tab({
-    required this.icon,
-    required this.activeIcon,
+    required this.glyph,
     required this.label,
     required this.selected,
+    required this.shown,
     required this.onTap,
   });
 
-  final IconData icon;
-  final IconData activeIcon;
+  final DuoGlyph glyph;
   final String label;
   final bool selected;
+
+  /// How much of the icon is here rather than up in the round button.
+  final double shown;
   final VoidCallback onTap;
 
   @override
@@ -215,58 +216,36 @@ class _Tab extends StatelessWidget {
       label: label,
       button: true,
       selected: selected,
+      excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        // the content keeps its own size while the slot's width animates, and is cut at the edge
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.centerLeft,
-            minWidth: 0,
-            maxWidth: double.infinity,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // closed: the icon is centred in the round button; open: it sits at the left, blue
-                AnimatedContainer(
-                  duration: _slide,
-                  curve: _curve,
-                  margin: EdgeInsets.only(left: selected ? _iconInset : 0),
-                  width: selected ? _iconBox : _tabHeight,
-                  height: selected ? _iconBox : _tabHeight,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    switchInCurve: Curves.easeOutBack,
-                    transitionBuilder: (child, animation) => ScaleTransition(
-                      scale: animation,
-                      child: FadeTransition(opacity: animation, child: child),
-                    ),
-                    child: Icon(
-                      selected ? activeIcon : icon,
-                      key: ValueKey(selected),
-                      size: 20,
-                      color: selected ? AppTheme.primary : _inactive,
-                    ),
-                  ),
-                ),
-                // the name fades in as the pill arrives
-                AnimatedOpacity(
-                  duration: _slide,
-                  curve: selected ? const Interval(0.35, 1) : _curve,
-                  opacity: selected ? 1 : 0,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: _labelGap, right: 16),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: _labelStyle,
-                    ),
-                  ),
-                ),
-              ],
+        child: Column(
+          children: [
+            SizedBox(
+              height: 40,
+              child: Center(
+                child: Opacity(opacity: shown, child: DuoIcon(glyph)),
+              ),
             ),
-          ),
+            // a long name shrinks to the tab rather than being cut
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? AppTheme.ink : AppTheme.mute,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

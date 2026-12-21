@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +6,21 @@ import 'package:flutter/material.dart';
 import '../../config/app_config.dart';
 import '../../models/complaint.dart';
 import '../../l10n/lang.dart';
+
+/// The picture behind an attachment: a `data:` URI or a path on the server.
+ImageProvider evidenceImage(String src) {
+  if (src.startsWith('data:')) {
+    final comma = src.indexOf(',');
+    if (comma != -1) {
+      try {
+        return MemoryImage(base64Decode(src.substring(comma + 1)));
+      } catch (_) {
+        // not base64 after all: fall through, the picture shows as broken
+      }
+    }
+  }
+  return CachedNetworkImageProvider(AppConfig.resolveAsset(src));
+}
 
 /// Thumbnail row for complaint / response attachments.
 ///
@@ -36,11 +50,11 @@ class EvidenceGallery extends StatelessWidget {
             )
           else
             GestureDetector(
-              onTap: () => _openFull(context, _providerFor(f.file)),
+              onTap: () => openPhoto(context, evidenceImage(f.file)),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: Image(
-                  image: _providerFor(f.file),
+                  image: evidenceImage(f.file),
                   width: 84,
                   height: 84,
                   fit: BoxFit.cover,
@@ -50,24 +64,6 @@ class EvidenceGallery extends StatelessWidget {
             ),
       ],
     );
-  }
-
-  ImageProvider _providerFor(String src) {
-    if (src.startsWith('data:')) {
-      final bytes = _decodeDataUri(src);
-      if (bytes != null) return MemoryImage(bytes);
-    }
-    return CachedNetworkImageProvider(AppConfig.resolveAsset(src));
-  }
-
-  Uint8List? _decodeDataUri(String uri) {
-    final comma = uri.indexOf(',');
-    if (comma == -1) return null;
-    try {
-      return base64Decode(uri.substring(comma + 1));
-    } catch (_) {
-      return null;
-    }
   }
 
   Widget _broken() => Container(
@@ -80,18 +76,19 @@ class EvidenceGallery extends StatelessWidget {
         child:
             const Icon(Icons.broken_image_outlined, color: Color(0xFF8493AC)),
       );
+}
 
-  void _openFull(BuildContext context, ImageProvider image) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(12),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: InteractiveViewer(child: Image(image: image)),
-        ),
+/// A picture on its own over the page, to pinch and look closer.
+void openPhoto(BuildContext context, ImageProvider image) {
+  showDialog<void>(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: InteractiveViewer(child: Image(image: image)),
       ),
-    );
-  }
+    ),
+  );
 }

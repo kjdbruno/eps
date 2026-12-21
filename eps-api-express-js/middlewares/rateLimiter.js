@@ -65,4 +65,9 @@ const perAccount = (limit, message) => rateLimit({
     message: { message },
 });
 exports.pdfLimiter = perAccount(10, 'Too many reports are being made. Please wait a minute and try again.');
+// Raising an SOS: generous for somebody pressing again in a panic (a repeat is the same alert), tight for a script.
+exports.sosRaiseLimiter = perAccount(10, 'Your SOS was already sent. If you need help now, call 911.');
+// a phone sends its position every few seconds while an SOS is open
+exports.sosLocationLimiter = perAccount(40, 'Too many position updates.');
+exports.sosCategoryLimiter = perAccount(30, 'Too many changes. Please wait a minute.');
 exports.aiLimiter = perAccount(20, 'Too many requests for an AI answer. Please wait a minute and try again.');

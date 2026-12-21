@@ -1,4 +1,5 @@
 import 'package:eps_mobile/src/api/api_client.dart';
+import 'package:eps_mobile/src/l10n/privacy_policy.dart';
 import 'package:eps_mobile/src/models/user.dart';
 import 'package:eps_mobile/src/realtime/socket_service.dart';
 import 'package:eps_mobile/src/services/auth_service.dart';
@@ -6,6 +7,7 @@ import 'package:eps_mobile/src/state/auth_controller.dart';
 import 'package:eps_mobile/src/state/language_controller.dart';
 import 'package:eps_mobile/src/ui/screens/complete_profile_screen.dart';
 import 'package:eps_mobile/src/ui/screens/login_screen.dart';
+import 'package:eps_mobile/src/ui/widgets/privacy_consent.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -34,8 +36,12 @@ class _Auth extends AuthController {
   }
 }
 
-Future<_Auth> _pump(WidgetTester tester, Widget Function(_Auth) screen) async {
-  SharedPreferences.setMockInitialValues({});
+Future<_Auth> _pump(
+  WidgetTester tester,
+  Widget Function(_Auth) screen, {
+  Map<String, Object> stored = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(stored);
   final language = await LanguageController.load();
   final auth = _Auth(ApiClient());
   await tester.binding.setSurfaceSize(const Size(390, 900));
@@ -73,6 +79,7 @@ void main() {
         onGo: (_, {email = '', extra}) {},
         onDone: () => done++,
       ),
+      stored: {'privacy_agreed': privacyVersion},
     );
 
     expect(find.text('ana@example.com'), findsOneWidget);
@@ -100,6 +107,56 @@ void main() {
       {'token': 'tok', 'first': 'Ana', 'last': 'Reyes', 'phone': '09171234567'},
     ]);
     expect(done, 1);
+  });
+
+  testWidgets('signing in does not ask about the policy', (tester) async {
+    PrivacyConsent.agreed.value = false;
+    await _pump(
+      tester,
+      (_) => LoginScreen(
+        scrollController: ScrollController(),
+        onGo: (_, {email = '', extra}) {},
+        onDone: () {},
+      ),
+    );
+    // no number to call is offered here any more
+    expect(find.text('Emergency hotlines'), findsNothing);
+    expect(find.textContaining('I agree to the'), findsNothing);
+  });
+
+  testWidgets('a new account agrees to the policy first', (tester) async {
+    PrivacyConsent.agreed.value = false;
+    var done = 0;
+    final auth = await _pump(
+      tester,
+      (_) => CompleteProfileScreen(
+        scrollController: ScrollController(),
+        profile: profile,
+        onGo: (_, {email = '', extra}) {},
+        onDone: () => done++,
+      ),
+    );
+    expect(find.textContaining('I agree to the'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).last, '09171234567');
+
+    // creating the account shows the policy first; closing it creates nothing
+    await tester.tap(find.text('Create my account'));
+    await tester.pumpAndSettle();
+    expect(find.text('What we collect'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
+    expect(PrivacyConsent.agreed.value, isFalse);
+    expect(auth.sent, isEmpty);
+    expect(done, 0);
+
+    // agreeing is remembered
+    await tester.tap(find.textContaining('I agree to the'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'I agree'));
+    await tester.pumpAndSettle();
+    expect(PrivacyConsent.agreed.value, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('privacy_agreed'), isNotNull);
   });
 
   testWidgets('the sign-in form offers "Continue with Google", in Filipino too',

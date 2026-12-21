@@ -8,16 +8,21 @@ import 'package:provider/provider.dart';
 
 import 'src/api/api_client.dart';
 import 'src/realtime/socket_service.dart';
+import 'src/models/announcement.dart';
+import 'src/services/announcement_service.dart';
 import 'src/services/auth_service.dart';
 import 'src/services/complaint_service.dart';
+import 'src/services/directory_service.dart';
 import 'src/services/discussion_service.dart';
 import 'src/services/notification_service.dart';
 import 'src/services/poll_service.dart';
 import 'src/services/push_service.dart';
+import 'src/services/sos_service.dart';
 import 'src/state/auth_controller.dart';
 import 'src/state/guest_identity.dart';
 import 'src/l10n/lang.dart';
 import 'src/state/language_controller.dart';
+import 'src/state/sos_controller.dart';
 import 'src/app.dart';
 
 Future<void> main() async {
@@ -43,7 +48,13 @@ Future<void> main() async {
   bindLanguage(language);
   if (Firebase.apps.isNotEmpty) {
     push = PushService(api);
-    unawaited(push.initialize());
+    // a tapped push about an announcement opens it once the home page is up
+    unawaited(
+      push.initialize(
+        onTap: (data) =>
+            pendingAnnouncement.value = Announcement.idFromLink(data['link']),
+      ),
+    );
   }
 
   final socket = SocketService();
@@ -67,8 +78,22 @@ Future<void> main() async {
         Provider<DiscussionService>(create: (_) => DiscussionService(api)),
         Provider<PollService>(create: (_) => PollService(api)),
         Provider<NotificationService>(create: (_) => NotificationService(api)),
+        Provider<AnnouncementService>(
+          create: (_) => AnnouncementService(api),
+        ),
+        Provider<DirectoryService>(create: (_) => DirectoryService(api)),
+        Provider<SosService>(create: (_) => SosService(api)),
         ChangeNotifierProvider<AuthController>.value(value: auth),
         ChangeNotifierProvider<LanguageController>.value(value: language),
+        // not lazy: an SOS still open from before the app was closed is picked up at once
+        ChangeNotifierProvider<SosController>(
+          lazy: false,
+          create: (context) => SosController(
+            service: context.read<SosService>(),
+            auth: auth,
+            socket: socket,
+          ),
+        ),
       ],
       child: const EpsApp(),
     ),

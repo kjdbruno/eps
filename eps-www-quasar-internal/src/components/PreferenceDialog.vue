@@ -82,6 +82,8 @@
                         >
                             <q-tooltip v-if="submitDisabled && submitHint">{{ submitHint }}</q-tooltip>
                         </q-btn>
+                        <!-- an action of the page itself, where the save button would be (for a record that is only looked at) -->
+                        <slot name="foot-action" />
                     </div>
                 </div>
             </q-card-section>

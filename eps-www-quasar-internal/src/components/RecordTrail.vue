@@ -8,8 +8,9 @@
                 <div class="rt-title">
                     <div class="rt-name">{{ headline }}</div>
                     <div v-if="subline" class="rt-sub">{{ subline }}</div>
+                    <!-- under the name, not beside it: the panel is narrow and a reference number must stay on one line -->
+                    <span v-if="status" class="rc-pill rt-status" :class="`rc-pill--${status.tone}`">{{ status.label }}</span>
                 </div>
-                <span v-if="status" class="rc-pill" :class="`rc-pill--${status.tone}`">{{ status.label }}</span>
             </div>
             <div v-if="facts.length" class="rt-facts">
                 <div v-for="f in facts" :key="f.label" class="rt-fact">
@@ -140,12 +141,14 @@ useLiveRefresh(props.items ? ['none'] : [props.module], () => load());
 .rt-title { flex: 1; min-width: 0; }
 .rt-name { font-size: 14.5px; font-weight: 800; color: #16233A; line-height: 1.25; overflow-wrap: anywhere; }
 .rt-sub { margin-top: 2px; font-size: 12px; color: #6B7A99; overflow-wrap: anywhere; }
+.rt-status { display: inline-block; margin-top: 6px; }
 .rt-facts { padding: 4px 14px 6px; }
 .rt-fact { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-top: 1px solid #F0F3F8; font-size: 12.5px; }
 .rt-fact:first-child { border-top: 0; }
 .rt-fact-ico { flex: none; align-self: center; color: #8493AC; }
-.rt-fact-l { flex: none; width: 92px; color: #8493AC; }
-.rt-fact-v { flex: 1; min-width: 0; font-weight: 600; color: #16233A; text-align: right; overflow-wrap: anywhere; }
+/* only as wide as its words: the value is right-aligned, and an email needs the rest of the line */
+.rt-fact-l { flex: none; color: #8493AC; }
+.rt-fact-v { flex: 1; min-width: 0; font-weight: 600; letter-spacing: 0; color: #16233A; text-align: right; overflow-wrap: anywhere; }
 .rt-fact-v--dim { font-weight: 500; color: #A9B4C7; }
 .rt-cap { margin-top: 2px; }
 .rt-list { margin: 4px 0 14px 4px; }

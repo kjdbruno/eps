@@ -145,7 +145,11 @@ app.use('/api/preference/user', UserRoutes(User));
 app.use('/api/preference/office', require('./routes/OfficeRoutes'));
 app.use('/api/preference/complainttype', require('./routes/ComplaintTypeRoutes'));
 app.use('/api/preference/holiday', require('./routes/HolidayRoutes'));
+app.use('/api/announcement', require('./routes/AnnouncementRoutes'));
+app.use('/api/directory', require('./routes/DirectoryRoutes'));
+app.use('/api/sos', require('./routes/SosRoutes')(require('./controllers/SosController')(io)));
 app.use('/api/preference/canned', require('./routes/CannedMessageRoutes'));
+app.use('/api/preference/soscategory', require('./routes/SosCategoryRoutes'));
 app.use('/api/preference/clients', require('./routes/ClientAccountRoutes'));
 app.use('/api/change-password', require('./routes/PasswordRoutes'));
 app.use('/api/feedback', require('./routes/FeedbackRoutes'))

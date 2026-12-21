@@ -3,7 +3,7 @@ const express = require('express');
 const { verifyToken, requireRole } = require('../middlewares/AuthMiddleware');
 
 // Messaging is between staff accounts. A citizen's account is signed in too, but has no business reading or writing here.
-const staffOnly = requireRole('super', 'admin', 'workstation', 'monitoring');
+const staffOnly = requireRole('super', 'admin', 'workstation', 'monitoring', 'dispatcher');
 
 module.exports = (MessageController) => {
     const router = express.Router();

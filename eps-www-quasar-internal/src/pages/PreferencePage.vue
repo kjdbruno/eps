@@ -28,6 +28,7 @@ import OfficePreferenceComponent from '../components/OfficePreferenceComponent.v
 import HolidayPreferenceComponent from '../components/HolidayPreferenceComponent.vue';
 import CannedPreferenceComponent from '../components/CannedPreferenceComponent.vue';
 import ClientPreferenceComponent from '../components/ClientPreferenceComponent.vue';
+import SosCategoryPreferenceComponent from '../components/SosCategoryPreferenceComponent.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -42,6 +43,7 @@ const SECTIONS = [
     { name: 'holiday preference', label: 'holiday', to: '/preference/holiday', component: HolidayPreferenceComponent, roles: ['super', 'admin'] },
     { name: 'canned preference', label: 'canned messages', to: '/preference/canned', component: CannedPreferenceComponent, roles: ['super', 'admin'] },
     { name: 'client preference', label: 'client accounts', to: '/preference/clients', component: ClientPreferenceComponent, roles: ['super', 'admin'] },
+    { name: 'sos category preference', label: 'SOS categories', to: '/preference/sos-categories', component: SosCategoryPreferenceComponent, roles: ['super', 'admin'] },
 ];
 const allowed = computed(() => SECTIONS.filter(s => s.roles.includes(authStore.user?.role)));
 

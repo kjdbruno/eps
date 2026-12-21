@@ -4,7 +4,7 @@
 //   README.txt             how to put it back
 //   db/<table>.ndjson      every table: a first line with the column names, then one line per row
 //   files/storage/...      the evidence photos and documents (the private storage folder)
-//   files/uploads/...      the staff profile pictures
+//   files/uploads/...      the staff profile pictures and the announcement photos
 //
 // The database is read inside ONE consistent snapshot (so the tables agree with each other even while people keep working), one row
 // at a time, and goes into the zip as it is read: a big database never has to fit in memory. The photos are copied as they are (a

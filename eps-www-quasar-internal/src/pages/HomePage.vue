@@ -68,7 +68,7 @@
                     <q-btn no-caps unelevated size="sm" label="Month" class="hp-period-btn" :class="overviewPeriod === 'month' ? 'hp-period-btn--active' : ''" @click="setOverviewPeriod('month')" />
                     <q-btn no-caps unelevated size="sm" label="Year" class="hp-period-btn" :class="overviewPeriod === 'year' ? 'hp-period-btn--active' : ''" @click="setOverviewPeriod('year')" />
                 </div>
-                <q-btn flat dense round size="sm" icon="bi-arrow-clockwise" :loading="overviewLoading" @click="loadOverview">
+                <q-btn flat dense round size="sm" icon="bi-arrow-clockwise" :loading="overviewLoading" @click="refreshAll">
                     <q-tooltip>Refresh</q-tooltip>
                 </q-btn>
             </div>
@@ -84,6 +84,9 @@
                 <div class="ov-attn-sub">{{ t.sub }}</div>
             </div>
         </div>
+
+        <!-- Emergencies: the live count, then the figures of the same period -->
+        <SosAnalytics v-if="canViewAll" ref="sosFigures" compact class="q-mb-lg" :period="overviewPeriod" :year="overviewYear" />
 
         <!-- How it is going, across the modules -->
         <div class="ov-title">how it is going</div>
@@ -330,6 +333,7 @@ import { Toast } from 'src/boot/sweetalert';
 import { socket } from 'src/boot/socket';
 import { useAuthStore } from 'src/stores/auth-store';
 import Apexchart from 'vue3-apexcharts';
+import SosAnalytics from 'src/components/SosAnalytics.vue';
 import TeamMemberModal from 'src/components/TeamMemberModal.vue';
 import DataAnalysisModal from 'src/components/DataAnalysisModal.vue';
 
@@ -934,6 +938,11 @@ const loadOverview = async (opts = {}) => {
     }
 };
 
+const sosFigures = ref(null);
+const refreshAll = () => {
+    sosFigures.value?.load();
+    loadOverview();
+};
 const setOverviewPeriod = (period) => {
     if (overviewPeriod.value === period) return;
     overviewPeriod.value = period;

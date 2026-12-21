@@ -403,8 +403,8 @@ const statusItems = computed(() => [
     { label: 'active', count: counts.value.active, color: 'positive' },
     { label: 'inactive', count: counts.value.inactive, color: 'grey-6' },
 ]);
-const ROLE_COLORS = { super: 'primary', admin: 'info', workstation: 'positive', monitoring: 'grey-6' };
-const roleItems = computed(() => ['super', 'admin', 'workstation', 'monitoring']
+const ROLE_COLORS = { super: 'primary', admin: 'info', workstation: 'positive', monitoring: 'grey-6', dispatcher: 'negative' };
+const roleItems = computed(() => ['super', 'admin', 'workstation', 'monitoring', 'dispatcher']
     .map(r => ({ label: r === 'super' ? 'super admin' : r, count: rows.value.filter(u => u.role === r).length, color: ROLE_COLORS[r] }))
     .filter(i => i.count));
 
@@ -429,6 +429,8 @@ const roleOptions = [
     // preference page, which stays super-only) but never create/edit/close/reopen/respond/vote/
     // reassign anywhere. See middlewares/AuthMiddleware.js.
     { label: 'Monitoring', value: 'monitoring' },
+    // answers the citizens' SOS alerts, and can open nothing else (see the API's AuthMiddleware.js)
+    { label: 'Emergency Dispatcher', value: 'dispatcher' },
 ];
 const officeOptions = ref([]);
 
@@ -520,6 +522,7 @@ const ROLE_NOTES = {
     admin: 'A supervisor: routes, completes, cancels and reopens feedback, and runs discussions and surveys.',
     super: 'Everything an admin does, plus the Office and User preferences.',
     monitoring: 'Reads everything an admin can, but never changes anything.',
+    dispatcher: 'Answers the SOS alerts of citizens: is rung, sees their position and number, and closes the alert. Opens no other module.',
 };
 const PAGE_INFO = {
     overview: { icon: 'bi-grid', bg: '#E5EEFC', fg: '#204888', title: 'The overview', hint: 'The account and every module at a glance.' },
@@ -659,7 +662,7 @@ const loadProfile = async (userId) => {
 };
 const fmt = (v) => (v ? `${moment(v).format('MMM DD, YYYY hh:mm A')} (${moment(v).fromNow()})` : 'Never');
 const STATUS_TONE = { completed: 'ok', cancelled: 'off', ongoing: 'info', pending: 'warn', unassigned: 'warn' };
-const ROLE_LABELS = { super: 'Super Admin', admin: 'Admin', workstation: 'Workstation Staff', monitoring: 'Monitoring' };
+const ROLE_LABELS = { super: 'Super Admin', admin: 'Admin', workstation: 'Workstation Staff', monitoring: 'Monitoring', dispatcher: 'Emergency Dispatcher' };
 const tiles = computed(() => {
     const s = profile.value?.summary;
     if (!s) return [];

@@ -17,7 +17,7 @@
 
                 <q-space />
 
-                <span class="app-date gt-xs"><q-icon name="bi-calendar3" size="13px" /> {{ todayLabel }}</span>
+                <span class="app-date gt-xs"><q-icon name="bi-calendar3" size="13px" /> <span class="app-date-full">{{ todayLabel }}</span><span class="app-date-short">{{ todayShort }}</span></span>
 
                 <span class="app-live" :class="{ 'app-live--off': !authStore.isSocketConnected }">
                     <i /> <span class="gt-xs">{{ authStore.isSocketConnected ? 'Online' : 'Reconnecting…' }}</span>
@@ -78,8 +78,8 @@
                                 <q-icon :name="entry.icon" :color="isActive(entry.label) ? 'primary' : 'grey-8'" />
                             </q-item-section>
                             <q-item-section class="dr-label text-capitalize" :class="{ 'dr-label--on': isActive(entry.label) }">{{ entry.text }}</q-item-section>
-                            <q-item-section side v-if="entry.badgeKey && navBadges[entry.badgeKey] > 0">
-                                <q-badge color="negative" rounded>{{ navBadges[entry.badgeKey] }}</q-badge>
+                            <q-item-section side v-if="badgeOf(entry) > 0">
+                                <q-badge color="negative" rounded>{{ badgeOf(entry) }}</q-badge>
                             </q-item-section>
                         </q-item>
 
@@ -125,6 +125,9 @@
              full-page NotificationPage.vue/'notification' route entirely (both removed). -->
         <NotificationModal v-model="notificationModalOpen" />
 
+        <!-- an SOS that nobody has answered, over whatever page is open -->
+        <SosAlarmBar v-if="showHeader" />
+
         <!-- an account that still has the password it was given has to choose its own before anything else -->
         <ForcePasswordDialog />
     </q-layout>
@@ -144,6 +147,8 @@ import NotificationMenu from 'src/components/NotificationMenu.vue';
 import MessageMenu from 'src/components/MessageMenu.vue';
 import SidebarFooter from 'src/components/SidebarFooter.vue';
 import ForcePasswordDialog from 'src/components/ForcePasswordDialog.vue';
+import SosAlarmBar from 'src/components/SosAlarmBar.vue';
+import { useSosStore } from 'src/stores/sos-store';
 import { desktopPermission, desktopMuted, setDesktopMuted, askDesktopPermission, showDesktopNotification } from 'src/utils/desktopNotify';
 import { useMessageStore } from 'src/stores/message-store';
 import { socket } from 'src/boot/socket';
@@ -167,6 +172,7 @@ const route = useRoute();
 const authStore = useAuthStore();
 const PreferenceStore = usePreferenceStore();
 const messageStore = useMessageStore();
+const sosStore = useSosStore();
 
 const leftDrawerOpen = ref(false);
 const width = ref(400);
@@ -244,23 +250,41 @@ const PREFERENCE_ITEMS = [
     { name: 'holiday preference', label: 'Holiday', to: '/preference/holiday', roles: ['super', 'admin'] },
     { name: 'canned preference', label: 'Canned messages', to: '/preference/canned', roles: ['super', 'admin'] },
     { name: 'client preference', label: 'Client accounts', to: '/preference/clients', roles: ['super', 'admin'] },
+    { name: 'sos category preference', label: 'SOS categories', to: '/preference/sos-categories', roles: ['super', 'admin'] },
 ];
 
 // One entry per drawer row: a plain page (has `to`), or a group (has `items`, opens/closes).
 const navEntries = computed(() => {
     const role = authStore.user?.role;
     const preferenceItems = PREFERENCE_ITEMS.filter(i => i.roles.includes(role));
+    const sosEntry = { icon: 'bi-exclamation-octagon', label: 'sos', text: 'SOS', to: '/sos' };
+    if (role === 'dispatcher') return [sosEntry];
     return [
         { icon: 'bi-house', label: 'home', text: 'home', to: '/home' },
+        ...(['super', 'admin', 'monitoring'].includes(role) ? [sosEntry] : []),
         { icon: 'bi-emoji-expressionless', label: 'feedback', text: 'CSM report', to: '/feedback', badgeKey: 'feedback' },
         { icon: 'bi-chat-quote', label: 'complaint', text: 'feedback', to: '/complaint', badgeKey: 'complaint' },
         { icon: 'bi-people', label: 'discussion', text: 'discussion', to: '/discussion', badgeKey: 'discussion' },
         { icon: 'bi-ui-checks', label: 'poll', text: 'survey', to: '/poll', badgeKey: 'poll' },
+        ...(['super', 'admin'].includes(role) ? [
+            { icon: 'bi-megaphone', label: 'announcement', text: 'announcements', to: '/announcement' },
+            { icon: 'bi-telephone', label: 'directory', text: 'directory', to: '/directory' },
+        ] : []),
         ...(preferenceItems.length ? [{ icon: 'bi-sliders', label: 'preference', text: 'preference', items: preferenceItems }] : []),
         ...(['super', 'admin', 'monitoring'].includes(role) ? [{ icon: 'bi-file-earmark-bar-graph', label: 'report', text: 'report', to: '/report' }] : []),
         ...(['super', 'admin'].includes(role) ? [{ icon: 'bi-hdd-stack', label: 'maintenance', text: 'maintenance', to: '/maintenance' }] : []),
     ];
 });
+
+// the SOS row counts the alerts nobody has answered; the others come from the server's "since you last looked"
+const badgeOf = (entry) => (entry.label === 'sos' ? sosStore.openCount : (entry.badgeKey ? navBadges.value[entry.badgeKey] : 0));
+
+// watch the SOS alerts from whatever page is open, for the accounts that have the page
+watch(() => (authStore.isAuthenticated ? authStore.user?.role : null), (role) => {
+    if (['super', 'admin', 'dispatcher', 'monitoring'].includes(role)) sosStore.start({ alarm: role !== 'monitoring' });
+    else sosStore.stop();
+}, { immediate: true });
+onBeforeUnmount(() => sosStore.stop());
 
 const goTo = (entry) => {
     onNavClick(entry);
@@ -330,6 +354,7 @@ const crumbs = computed(() => {
 const today = ref(new Date());
 let dayTimer = null;
 const todayLabel = computed(() => today.value.toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }));
+const todayShort = computed(() => today.value.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }));
 onMounted(() => {
     dayTimer = setInterval(() => { today.value = new Date(); }, 60000);
     railObserver = new MutationObserver(queueSyncRail);
@@ -349,7 +374,7 @@ const displayName = computed(() => {
     return u.firstname && u.lastname ? `${u.firstname} ${u.lastname}` : (u.username || '');
 });
 const initials = computed(() => displayName.value.split(' ').filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 2));
-const ROLE_LABELS = { super: 'Super Admin', admin: 'Admin', workstation: 'Workstation', monitoring: 'Monitoring' };
+const ROLE_LABELS = { super: 'Super Admin', admin: 'Admin', workstation: 'Workstation', monitoring: 'Monitoring', dispatcher: 'Emergency Dispatcher' };
 const roleLabel = computed(() => ROLE_LABELS[authStore.user?.role] || authStore.user?.role || '');
 
 const formatPhoto = (user) => {
@@ -420,15 +445,19 @@ const toggleDesktop = async () => {
 
 /* the dense top bar */
 .app-hdr { background: #fff; color: #1E2A44; border-bottom: 1px solid #E4EAF3; height: 48px; right: var(--app-rail, 0px) !important; width: auto !important; }
-.app-hdr-in { height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 28px; }
+.app-hdr-in { container: app-bar / inline-size; height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 28px; }
 @media (max-width: 1023px) { .app-hdr-in { padding-left: 8px; } }
 .app-hdr-btn { color: #4C5C79; }
-.app-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; color: #6B7A99; white-space: nowrap; }
+.app-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #6B7A99; white-space: nowrap; }
 .app-crumb-root { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--q-primary); }
 .app-crumb-sep { color: #B3BED2; }
 .app-crumb-part { text-transform: capitalize; }
 .app-crumb-part--now { color: var(--q-primary); font-weight: 800; padding: 3px 12px; border-radius: 99px; background: #E5EEFC; }
-.app-date { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #6B7A99; margin-right: 6px; }
+.app-date { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #6B7A99; margin-right: 6px; white-space: nowrap; }
+/* a narrow bar (the drawer and a list on the right) shortens the date, and a narrower one leaves it out */
+.app-date-short { display: none; }
+@container app-bar (max-width: 720px) { .app-date-full { display: none; } .app-date-short { display: inline; } }
+@container app-bar (max-width: 560px) { .app-date { display: none; } }
 .app-live { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; margin-right: 4px; border-radius: 99px; background: #E8F7EE; color: #1B7A43; font-size: 12px; font-weight: 700; }
 .app-live i { width: 7px; height: 7px; border-radius: 50%; background: #21BA45; box-shadow: 0 0 0 3px rgba(33, 186, 69, .2); }
 .app-live--off { background: #FDECEE; color: #C10015; }

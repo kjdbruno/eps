@@ -28,7 +28,14 @@ const isAccountStillValid = async (decoded) => {
 };
 
 // Only these roles are staff: they are the ones that see who is online (the 'loadLogs' list). A citizen's socket joins no room.
-const STAFF_ROLES = ['super', 'admin', 'workstation', 'monitoring'];
+const STAFF_ROLES = ['super', 'admin', 'workstation', 'monitoring', 'dispatcher'];
+// and these are told when an SOS alert changes (only its number: see controllers/SosController.js)
+const SOS_ROLES = ['super', 'admin', 'monitoring', 'dispatcher'];
+
+const joinRooms = (socket, role) => {
+    if (STAFF_ROLES.includes(role)) socket.join('staff');
+    if (SOS_ROLES.includes(role)) socket.join('sos');
+};
 
 // Printing every connection and timer to the console costs time on a busy server and fills the logs; SOCKET_DEBUG=true turns it back on.
 const debug = process.env.SOCKET_DEBUG === 'true' ? console.log.bind(console) : () => {};
@@ -78,7 +85,7 @@ module.exports = function (io) {
                 socket.userId = userId; // Attach userId to the socket
                 socket.role = decoded.role;
                 // the staff list of who is online goes only to signed-in staff, never to a stranger who merely connected
-                if (STAFF_ROLES.includes(decoded.role)) socket.join('staff');
+                joinRooms(socket, decoded.role);
 
                 // Add socket to connected users
                 addUserSocket(userId, socket.id);
@@ -178,7 +185,7 @@ module.exports = function (io) {
                 debug(`Socket ${socket.id} registered for user ${userId}`);
                 socket.userId = userId;
                 socket.role = decoded.role;
-                if (STAFF_ROLES.includes(decoded.role)) socket.join('staff');
+                joinRooms(socket, decoded.role);
 
                 //Emit logged users
                 emitLoggedUsers();

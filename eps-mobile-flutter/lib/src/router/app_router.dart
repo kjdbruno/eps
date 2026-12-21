@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../state/auth_controller.dart';
+import '../ui/screens/account_forms_screen.dart';
+import '../ui/screens/announcements_screen.dart';
 import '../ui/screens/change_password_screen.dart';
 import '../ui/screens/complaint_detail_screen.dart';
 import '../ui/screens/discussion_list_screen.dart';
 import '../ui/screens/discussion_thread_screen.dart';
 import '../ui/screens/file_complaint_screen.dart';
 import '../ui/screens/home_screen.dart';
+import '../ui/screens/hotlines_screen.dart';
 import '../ui/screens/my_complaints_screen.dart';
 import '../ui/screens/onboarding_screen.dart';
 import '../ui/screens/poll_list_screen.dart';
 import '../ui/screens/poll_vote_screen.dart';
+import '../ui/screens/profile_screen.dart';
+import '../ui/screens/sos_history_screen.dart';
 import '../ui/shell/home_shell.dart';
 import 'transitions.dart';
 
@@ -76,6 +81,25 @@ class AppRouter {
       ),
       GoRoute(path: '/polls', builder: (_, __) => const PollListScreen()),
 
+      // The numbers to call: for everyone, signed in or not.
+      GoRoute(path: '/hotlines', builder: (_, __) => const HotlinesScreen()),
+
+      // The profile, over the shell; its path keeps it behind the sign-in like the tabs.
+      GoRoute(path: '/home/profile', builder: (_, __) => const ProfileScreen()),
+      GoRoute(path: '/home/sos', builder: (_, __) => const SosHistoryScreen()),
+      GoRoute(
+        path: '/home/edit-details',
+        builder: (_, __) => const EditDetailsScreen(),
+      ),
+      GoRoute(
+        path: '/home/password',
+        builder: (_, __) => const NewPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/home/announcements',
+        builder: (_, __) => const AnnouncementsScreen(),
+      ),
+
       // Authenticated area — bottom-nav shell.
       StatefulShellRoute.indexedStack(
         parentNavigatorKey: _rootKey,
@@ -92,6 +116,15 @@ class AppRouter {
               GoRoute(
                 path: '/home/complaints',
                 builder: (_, __) => const MyComplaintsScreen(),
+              ),
+            ],
+          ),
+          // the middle tab: the new feedback form as a page of its own
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home/file',
+                builder: (_, __) => const FileComplaintScreen(page: true),
               ),
             ],
           ),

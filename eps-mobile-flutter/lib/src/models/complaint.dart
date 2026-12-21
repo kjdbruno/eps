@@ -175,3 +175,22 @@ class Complaint {
         history: asMapList(json['history']).map(HistoryEntry.fromJson).toList(),
       );
 }
+
+/// How far along a feedback is, 0..1, from its status alone — the five steps of the
+/// "where it stands" path (filed, routed, received, responded, done).
+double complaintProgress(String status) {
+  switch (status) {
+    case 'unassigned':
+      return 1 / 5;
+    case 'pending':
+      return 2 / 5;
+    case 'received':
+      return 3 / 5;
+    case 'ongoing':
+      return 4 / 5;
+    case 'completed':
+      return 1;
+    default:
+      return 0.05;
+  }
+}

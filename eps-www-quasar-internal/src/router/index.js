@@ -151,6 +151,11 @@ export default route(function ({ store }) { // <--- store is injected here by Qu
         return next('/home'); // If already logged in, redirect from login page
     }
 
+    // an emergency dispatcher's desk is the SOS page: the API refuses that account everything else
+    if (authStore.user?.role === 'dispatcher' && !['/', '/sos', '/me', '/message'].includes(to.path)) {
+        return next('/sos');
+    }
+
     next(); // Continue navigation
   });
 

@@ -86,8 +86,9 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
     // preference, which is super-only) but can never create/update/close/reopen/assign/respond/
     // vote/etc. See middlewares/AuthMiddleware.js and each controller's own scoping for how this
     // is enforced — there's no single gate for it.
+    // 'dispatcher' — answers the citizens' SOS alerts and nothing else: see DISPATCHER_PATHS in AuthMiddleware.js.
     role: {
-      type: DataTypes.ENUM('super', 'admin', 'workstation', 'citizen', 'monitoring'),
+      type: DataTypes.ENUM('super', 'admin', 'workstation', 'citizen', 'monitoring', 'dispatcher'),
       allowNull: false
     },
     // the Philippine mobile number of a staff account (09XXXXXXXXX)

@@ -424,7 +424,15 @@ class FilterPill extends StatelessWidget {
 
 /// A one-line note with an icon, on a pale blue ground (`lgn-note` / `pt-side-note`).
 class SoftNote extends StatelessWidget {
-  const SoftNote(this.text, {super.key, this.icon = Icons.info_outline});
+  const SoftNote(
+    this.text, {
+    super.key,
+    this.icon = Icons.info_outline,
+    this.leading,
+  });
+
+  /// Drawn in place of [icon].
+  final Widget? leading;
 
   final String text;
   final IconData icon;
@@ -441,7 +449,7 @@ class SoftNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppTheme.primary),
+          leading ?? Icon(icon, size: 18, color: AppTheme.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

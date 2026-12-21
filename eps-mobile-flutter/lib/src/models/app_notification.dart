@@ -8,6 +8,7 @@ class AppNotification {
     required this.content,
     required this.isRead,
     required this.createdAt,
+    this.link,
   });
 
   final int id;
@@ -15,11 +16,15 @@ class AppNotification {
   final bool isRead;
   final DateTime? createdAt;
 
+  /// What it is about, when the server says: "announcement:12".
+  final String? link;
+
   factory AppNotification.fromJson(Map<String, dynamic> json) =>
       AppNotification(
         id: asInt(json['id']),
         content: asString(json['content']),
         isRead: asBool(json['isRead']),
         createdAt: asDate(json['createdAt']),
+        link: asStringOrNull(json['link']),
       );
 }

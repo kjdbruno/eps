@@ -937,6 +937,9 @@ const MODULE_ICONS = {
     canned: 'bi-chat-square-text',
     client: 'bi-person-check',
     feedback: 'bi-emoji-expressionless',
+    announcement: 'bi-megaphone',
+    directory: 'bi-telephone',
+    sos: 'bi-exclamation-octagon',
 };
 // Display-only relabel of the raw ComplaintHistory/ActivityLog `module` value ('complaint'/
 // 'feedback' — unchanged server-side) to match the Feedback/CSM Report rebrand everywhere this
@@ -967,6 +970,10 @@ const activityModuleOptions = [
     { label: 'canned message', value: 'canned' },
     { label: 'client account', value: 'client' },
     { label: 'CSM report', value: 'feedback' },
+    { label: 'announcement', value: 'announcement' },
+    { label: 'directory', value: 'directory' },
+    { label: 'SOS', value: 'sos' },
+    { label: 'SOS category', value: 'soscategory' },
 ];
 
 const activityLog = ref([]);

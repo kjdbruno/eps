@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,6 +12,8 @@ import '../widgets/app_snack.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/detail_scaffold.dart';
+import '../widgets/duo_icon.dart';
+import '../widgets/feed_page.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_loader.dart';
@@ -21,7 +24,15 @@ import '../../l10n/lang.dart';
 ///  - signed in  → `POST /complaint/account`, no OTP
 ///  - guest      → no form: asked to sign in or sign up (the API no longer takes guest filings)
 class FileComplaintScreen extends StatefulWidget {
-  const FileComplaintScreen({super.key, this.scrollController});
+  const FileComplaintScreen({
+    super.key,
+    this.scrollController,
+    this.page = false,
+  });
+
+  /// The middle tab of the navigation bar: the same form as a page, which empties itself after
+  /// filing and goes on to the Feedback tab.
+  final bool page;
 
   /// Set when the form is shown in a slide-up sheet.
   final ScrollController? scrollController;
@@ -32,6 +43,7 @@ class FileComplaintScreen extends StatefulWidget {
 
 class _FileComplaintScreenState extends State<FileComplaintScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _what = GlobalKey();
   final _content = TextEditingController();
 
   bool _anonymous = false;
@@ -45,6 +57,12 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   double? _longitude;
   bool _locationLoading = true;
   String? _locationError;
+
+  /// When the location was taken: a page left open must not send where the phone was before.
+  DateTime? _locatedAt;
+
+  /// Goes up after filing from the page, so the photo picker starts empty.
+  int _round = 0;
 
   @override
   void initState() {
@@ -91,6 +109,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
       setState(() {
         _latitude = position.latitude;
         _longitude = position.longitude;
+        _locatedAt = DateTime.now();
         _locationLoading = false;
       });
     } catch (e) {
@@ -105,15 +124,36 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     }
   }
 
+  static const _scrolls = Duration(milliseconds: 250);
+
   Future<void> _submit() async {
     if (_isGuest) return; // filing needs a verified account
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      // the button may be pinned far from the box it is about
+      final box = _what.currentContext;
+      if (box != null) {
+        Scrollable.ensureVisible(box, duration: _scrolls, alignment: 0.1);
+      }
+      return;
+    }
+    final taken = _locatedAt;
+    if (taken != null &&
+        DateTime.now().difference(taken) > const Duration(minutes: 2)) {
+      setState(() => _loading = true);
+      await _captureLocation();
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
     if (_latitude == null || _longitude == null) {
       setState(() {
         _locationError ??= tr(
             'Location access is required to file feedback. Please allow it and try again.');
+        // in the sheet a toast would sit behind it, so it goes above the button
+        if (widget.scrollController != null) _error = _locationError;
       });
-      showSnack(context, _locationError!, error: true);
+      if (widget.scrollController == null) {
+        showSnack(context, _locationError!, error: true);
+      }
       return;
     }
     setState(() {
@@ -137,7 +177,12 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
                   {'ref': filed.referenceNo})
               : tr('Feedback {ref} submitted. It will be routed shortly.',
                   {'ref': filed.referenceNo});
-      if (widget.scrollController != null) {
+      if (widget.page) {
+        showSnack(context, message);
+        _empty();
+        feedbackFiled.value++;
+        context.go('/home/complaints');
+      } else if (widget.scrollController != null) {
         Navigator.of(context).pop(_Filed(message));
       } else {
         showSnack(context, message);
@@ -158,6 +203,18 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     }
   }
 
+  /// Ready for the next one.
+  void _empty() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _formKey.currentState?.reset();
+    _content.clear();
+    setState(() {
+      _anonymous = false;
+      _photos = const [];
+      _round++;
+    });
+  }
+
   /// "File anonymously" — only for a signed-in citizen: it hides who filed it from the offices and
   /// the staff, and nothing else.
   Widget _anonymousTile() {
@@ -169,7 +226,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         decoration: BoxDecoration(
           color: _anonymous
               ? AppTheme.primary.withValues(alpha: 0.06)
-              : AppTheme.accent,
+              : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: _anonymous ? AppTheme.primary : AppTheme.field,
@@ -177,10 +234,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         ),
         child: Row(
           children: [
-            const IconBox(
-              Icons.visibility_off_outlined,
-              size: 42,
-            ),
+            const _DuoBadge(DuoGlyph.anonymous, filled: true),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -239,98 +293,340 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         ],
       );
     }
-    return DetailScaffold(
-      colors: DetailColors.feedback,
-      scrollController: widget.scrollController,
-      icon: Icons.description_rounded,
-      tag: tr('Signed in'),
+    return widget.scrollController == null ? _page() : _sheet();
+  }
+
+  Widget _form() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _anonymousTile(),
+          const SizedBox(height: 18),
+          // ---- what happened ----
+          _Section(
+            key: _what,
+            glyph: DuoGlyph.write,
+            title: tr('What happened'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _content,
+                  validator: _req,
+                  minLines: 5,
+                  maxLines: 9,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: tr('Summary of your feedback'),
+                    hintText:
+                        tr('Tell us what is wrong, where, and since when...'),
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SoftNote(
+                  tr('No category to pick — we read what you write and send it to the right department automatically.'),
+                  leading: const DuoIcon(DuoGlyph.info, size: 20, filled: true),
+                ),
+              ],
+            ),
+          ),
+
+          // ---- evidence ----
+          _Section(
+            glyph: DuoGlyph.camera,
+            title: tr('Evidence'),
+            hint: 'optional',
+            child: PhotoPicker(
+              key: ValueKey(_round),
+              onChanged: (p) => _photos = p,
+              addIcon: const DuoIcon(DuoGlyph.camera, size: 30, filled: true),
+            ),
+          ),
+
+          if (widget.scrollController == null) ...[
+            const SizedBox(height: 6),
+            ..._send(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Where you are, in the page's header: what the search and filter are on the other pages.
+  Widget _placeRow() {
+    final bad = _locationError != null;
+    final loading = _locationLoading;
+    final ink = bad
+        ? const Color(0xFFC0392B)
+        : loading
+            ? AppTheme.primary
+            : const Color(0xFF1C7A3D);
+    final title = loading
+        ? tr('Getting your location…')
+        : bad
+            ? tr('Location access is required')
+            : tr('Location captured');
+    final text = loading
+        ? tr('Please allow location access when asked.')
+        : bad
+            ? tr('Tap the button to try again.')
+            : tr('So the office can find the place.');
+    return Row(
       children: [
-        Text(
-          tr('File feedback'),
-          style: const TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.ink,
+        Expanded(
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: loading
+                      ? const Center(
+                          child: DotsSpinner(color: AppTheme.primary, size: 5),
+                        )
+                      : DuoIcon(
+                          DuoGlyph.place,
+                          size: 28,
+                          filled: true,
+                          color: ink,
+                          fill: ink.withValues(alpha: 0.22),
+                        ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (words, style) in [
+                        (
+                          title,
+                          TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: ink,
+                          ),
+                        ),
+                        (
+                          text,
+                          const TextStyle(fontSize: 11, color: AppTheme.mute),
+                        ),
+                      ])
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(words, maxLines: 1, style: style),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          tr('It goes straight to processing and is routed to the right office.'),
-          style: const TextStyle(color: AppTheme.body, height: 1.5),
+        const SizedBox(width: 10),
+        Tooltip(
+          message: tr('Try again'),
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: loading ? null : _captureLocation,
+              child: const SizedBox(
+                width: 52,
+                height: 52,
+                child: Center(
+                  child: DuoIcon(DuoGlyph.locate, size: 26, filled: true),
+                ),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 18),
-        Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      ],
+    );
+  }
+
+  /// What went wrong, if anything, and the button that files it.
+  List<Widget> _send() => [
+        if (_error != null) ...[
+          ErrorBox(_error!),
+          const SizedBox(height: 10),
+        ],
+        FilledButton(
+          onPressed: _loading ? null : _submit,
+          child: _loading
+              ? const DotsSpinner(color: Colors.white)
+              : Text(tr('Submit feedback')),
+        ),
+      ];
+
+  /// The header card, the same size as the ones on the other pages, with where you are in it.
+  Widget _header({required Widget corner}) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: DetailColors.feedback,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.deep.withValues(alpha: 0.22),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 46, child: corner),
+          const SizedBox(height: 6),
+          HeaderWords(
+            tr('File feedback'),
+            tr('It goes straight to processing and is routed to the right office.'),
+          ),
+          const SizedBox(height: 16),
+          _placeRow(),
+        ],
+      ),
+    );
+  }
+
+  /// A round white button in a corner of the header.
+  Widget _closer(IconData icon, String name) => Tooltip(
+        message: name,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => Navigator.of(context).maybePop(),
+            child: SizedBox(
+              width: 46,
+              height: 46,
+              child: Icon(icon, size: 22, color: AppTheme.primary),
+            ),
+          ),
+        ),
+      );
+
+  /// As a page: the middle tab of the navigation bar, or on its own with a way back.
+  Widget _page() {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: kListBackground,
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              14,
+              8,
+              14,
+              MediaQuery.paddingOf(context).bottom + 16,
+            ),
             children: [
-              _anonymousTile(),
-              const SizedBox(height: 18),
-              // ---- what happened ----
-              _Section(
-                number: 1,
-                title: tr('What happened'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              _header(
+                corner: Row(
                   children: [
-                    TextFormField(
-                      controller: _content,
-                      validator: _req,
-                      minLines: 5,
-                      maxLines: 9,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        labelText: tr('Summary of your feedback'),
-                        hintText: tr(
-                            'Tell us what is wrong, where, and since when...'),
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SoftNote(
-                      tr('No category to pick — we read what you write and send it to the right department automatically.'),
-                      icon: Icons.signpost_outlined,
+                    if (!widget.page)
+                      _closer(Icons.arrow_back_rounded, tr('Close')),
+                    const Spacer(),
+                    const _DuoBadge(
+                      DuoGlyph.newFeedback,
+                      size: 46,
+                      filled: true,
                     ),
                   ],
                 ),
               ),
-
-              // ---- where ----
-              _Section(
-                number: 2,
-                title: tr('Where'),
-                child: _LocationCard(
-                  loading: _locationLoading,
-                  error: _locationError,
-                  onRetry: _captureLocation,
-                ),
-              ),
-
-              // ---- evidence ----
-              _Section(
-                number: 3,
-                title: tr('Evidence'),
-                hint: 'optional',
-                child: PhotoPicker(onChanged: (p) => _photos = p),
-              ),
-
-              const SizedBox(height: 6),
-              if (_error != null) ...[
-                ErrorBox(_error!),
-                const SizedBox(height: 12),
-              ],
-              FilledButton.icon(
-                onPressed: _loading ? null : _submit,
-                icon: _loading
-                    ? const DotsSpinner(color: Colors.white)
-                    : const Icon(Icons.send_rounded, size: 18),
-                label:
-                    Text(_loading ? tr('Sending...') : tr('Submit feedback')),
-              ),
+              const SizedBox(height: 16),
+              _form(),
             ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  /// As the slide-up sheet: the same header and cards, with the button pinned under them.
+  Widget _sheet() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: kListBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SheetFrame(
+        bottomBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE6ECF5))),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _send(),
+              ),
+            ),
+          ),
+        ),
+        // not a lazy list: the form must stay whole for the pinned button to check it
+        child: SingleChildScrollView(
+          controller: widget.scrollController,
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC6D0E3),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              _header(
+                corner: Row(
+                  children: [
+                    const _DuoBadge(
+                      DuoGlyph.newFeedback,
+                      size: 46,
+                      filled: true,
+                    ),
+                    const Spacer(),
+                    _closer(Icons.close_rounded, tr('Close')),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _form(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -338,16 +634,17 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
       (v == null || v.trim().isEmpty) ? tr('Required.') : null;
 }
 
-/// A numbered card of the form (`cf-sec`): a numbered dot, a title, an optional hint.
+/// A white card of the form: its icon, a title, an optional hint.
 class _Section extends StatelessWidget {
   const _Section({
-    required this.number,
+    super.key,
+    required this.glyph,
     required this.title,
     required this.child,
     this.hint,
   });
 
-  final int number;
+  final DuoGlyph glyph;
   final String title;
   final String? hint;
   final Widget child;
@@ -358,7 +655,7 @@ class _Section extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.accent,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppTheme.line),
       ),
@@ -367,23 +664,7 @@ class _Section extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppTheme.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '$number',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              _DuoBadge(glyph, size: 36, filled: true),
               const SizedBox(width: 10),
               Text(
                 title.toUpperCase(),
@@ -411,82 +692,25 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// The location as a status card: neutral while loading, green once captured, red when
-/// the permission is refused (with a "Try again").
-class _LocationCard extends StatelessWidget {
-  const _LocationCard({
-    required this.loading,
-    required this.error,
-    required this.onRetry,
-  });
+/// A two-tone icon on a soft round tile.
+class _DuoBadge extends StatelessWidget {
+  const _DuoBadge(this.glyph, {this.size = 42, this.filled = false});
 
-  final bool loading;
-  final String? error;
-  final VoidCallback onRetry;
+  final DuoGlyph glyph;
+  final double size;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
-    final bad = error != null;
-    final ok = !loading && !bad;
-    final bg = bad
-        ? const Color(0xFFFCE8E6)
-        : ok
-            ? const Color(0xFFE4F6EA)
-            : AppTheme.accent;
-    final edge = bad
-        ? const Color(0xFFF3C4BE)
-        : ok
-            ? const Color(0xFFBFE6CC)
-            : AppTheme.field;
-    final ink = bad
-        ? const Color(0xFFA52E22)
-        : ok
-            ? const Color(0xFF1C6B35)
-            : AppTheme.body;
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: edge),
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Color(0xFFF0F4FD),
+        shape: BoxShape.circle,
       ),
-      child: Row(
-        children: [
-          if (loading)
-            const DotsSpinner(color: AppTheme.primary)
-          else
-            Icon(
-              bad ? Icons.error_outline_rounded : Icons.location_on_rounded,
-              color: ink,
-            ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  loading
-                      ? tr('Getting your location…')
-                      : bad
-                          ? tr('Location access is required')
-                          : tr('Location captured'),
-                  style: TextStyle(fontWeight: FontWeight.w800, color: ink),
-                ),
-                Text(
-                  bad
-                      ? error!
-                      : loading
-                          ? tr('Please allow location access when asked.')
-                          : tr(
-                              'It is attached to your feedback so the office can find the place.'),
-                  style: TextStyle(fontSize: 12, height: 1.4, color: ink),
-                ),
-              ],
-            ),
-          ),
-          if (bad) TextButton(onPressed: onRetry, child: Text(tr('Try again'))),
-        ],
-      ),
+      child: DuoIcon(glyph, size: size * 0.62, filled: filled),
     );
   }
 }
@@ -497,6 +721,10 @@ class _Filed {
 
   final String message;
 }
+
+/// Goes up with every feedback filed while the app is open, wherever it was filed from; the lists
+/// showing feedback load again when it does.
+final feedbackFiled = ValueNotifier<int>(0);
 
 /// Opens the "file feedback" form as a slide-up sheet. When it was filed the sheet closes by
 /// itself, the confirmation shows on the page underneath, and this returns true — so the caller
@@ -510,5 +738,6 @@ Future<bool> showFileFeedbackSheet(BuildContext context) async {
   );
   if (filed == null) return false;
   snackOn(messenger, filed.message);
+  feedbackFiled.value++;
   return true;
 }

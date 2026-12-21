@@ -3,20 +3,19 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/api_exception.dart';
+import '../../l10n/lang.dart';
 import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
-import '../widgets/status_chip.dart';
-import '../widgets/format.dart';
 import '../widgets/detail_scaffold.dart';
-import '../widgets/complaint_body.dart';
-import '../widgets/eps_ui.dart';
-import '../widgets/photo_picker.dart';
-import '../widgets/sign_in_prompt.dart';
+import '../widgets/duo_icon.dart';
 import '../widgets/eps_loader.dart';
-import '../../l10n/lang.dart';
+import '../widgets/eps_ui.dart';
+import '../widgets/evidence_gallery.dart';
+import '../widgets/feedback_detail.dart';
+import '../widgets/sign_in_prompt.dart';
 
 /// Opens a feedback as a sheet that slides up over the page (like the notifications), instead
 /// of a new page. Drag it down or tap the close button to dismiss it.
@@ -28,19 +27,26 @@ Future<void> showComplaintSheet(BuildContext context, int id) {
     // over the whole app, so the floating navigation bar does not sit on top of the sheet
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.92,
-      minChildSize: 0.5,
-      maxChildSize: 0.97,
-      builder: (context, controller) =>
-          ComplaintDetailScreen(id: id, scrollController: controller),
+    builder: (sheetContext) => Padding(
+      // lift the sheet above the keyboard
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.94,
+        minChildSize: 0.5,
+        maxChildSize: 0.97,
+        builder: (context, controller) =>
+            ComplaintDetailScreen(id: id, scrollController: controller),
+      ),
     ),
   );
 }
 
-/// A feedback's detail. Shown as a full page by default; with a [scrollController] it is the
-/// content of the slide-up sheet [showComplaintSheet] opens.
+/// A feedback's detail: the photos on top, then Overview, Updates and History, with the
+/// follow-up bar pinned under them. With a [scrollController] it is the content of the slide-up
+/// sheet [showComplaintSheet] opens; without one, a page.
 class ComplaintDetailScreen extends StatefulWidget {
   const ComplaintDetailScreen({
     super.key,
@@ -58,10 +64,20 @@ class ComplaintDetailScreen extends StatefulWidget {
 }
 
 class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
+  static const _overview = 0;
+  static const _updates = 1;
+  static const _history = 2;
+
   final _followUp = TextEditingController();
+  final _followUpFocus = FocusNode();
+  final _pages = PageController();
   final _cancelReason = TextEditingController();
+  late final ScrollController _scroll =
+      widget.scrollController ?? ScrollController();
+  int _tab = _overview;
   bool _sending = false;
   bool _cancelOpen = false;
+  final _cancelKey = GlobalKey();
   bool _cancelling = false;
   List<XFile> _photos = const [];
   late Future<Complaint> _future;
@@ -82,8 +98,31 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   @override
   void dispose() {
     _followUp.dispose();
+    _followUpFocus.dispose();
+    _pages.dispose();
     _cancelReason.dispose();
+    if (widget.scrollController == null) _scroll.dispose();
     super.dispose();
+  }
+
+  /// Slides to a tab, as a swipe would.
+  Future<void> _show(int tab) async {
+    if (!_pages.hasClients) return;
+    await _pages.animateToPage(
+      tab,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _onPage(int tab) {
+    if (tab != _updates) _followUpFocus.unfocus();
+    setState(() => _tab = tab);
+  }
+
+  Future<void> _writeFollowUp() async {
+    await _show(_updates);
+    if (mounted) _followUpFocus.requestFocus();
   }
 
   Future<void> _sendFollowUp() async {
@@ -97,6 +136,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       );
       _followUp.clear();
       _photos = const [];
+      _followUpFocus.unfocus();
       if (mounted) showSnack(context, tr('Follow-up sent.'));
       _refresh();
     } on ApiException catch (e) {
@@ -123,29 +163,139 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     }
   }
 
-  /// "Cancel feedback", offered until the feedback is completed: a button that opens a small
-  /// panel with an optional reason.
-  Widget _cancelBlock() {
-    if (!_cancelOpen) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          onPressed: () => setState(() => _cancelOpen = true),
-          icon: const Icon(Icons.cancel_outlined, size: 18),
-          label: Text(tr('Cancel this feedback')),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFC0392B)),
+  static const _danger = Color(0xFFC0392B);
+  static const _dangerSoft = Color(0xFFFDF1F0);
+  static const _dangerLine = Color(0xFFF3CFCB);
+
+  /// The round red mark that leads both forms of the cancel card.
+  Widget _cancelMark() => Container(
+        width: 42,
+        height: 42,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+        child: const Center(
+          child: DuoIcon(
+            DuoGlyph.cancelled,
+            size: 26,
+            filled: true,
+            color: _danger,
+            fill: _dangerLine,
+          ),
         ),
       );
-    }
-    return InfoBlock(
-      title: 'cancel this feedback',
+
+  /// "Cancel feedback", offered until the feedback is completed: a soft red card that opens into
+  /// the confirmation, with an optional reason.
+  Widget _cancelBlock() {
+    return Padding(
+      key: _cancelKey,
+      padding: const EdgeInsets.only(top: 4),
+      child: Material(
+        color: _dangerSoft,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: _dangerLine),
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _cancelOpen ? _cancelForm() : _cancelOffer(),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the confirmation; its buttons take the place of the one under the tabs.
+  void _openCancel() {
+    setState(() => _cancelOpen = true);
+    // counted from the frame that starts the card growing, so it is done by then
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => Future.delayed(const Duration(milliseconds: 280), () {
+        // after the next layout, which has the card at its full height
+        WidgetsBinding.instance
+          ..addPostFrameCallback((_) => _showCancel())
+          ..ensureVisualUpdate();
+      }),
+    );
+  }
+
+  /// Once the card has grown, brings all of it into view.
+  void _showCancel() {
+    final card = _cancelKey.currentContext;
+    if (!_cancelOpen || card == null || !card.mounted) return;
+    Scrollable.ensureVisible(
+      card,
+      alignment: 1,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Widget _cancelOffer() {
+    return InkWell(
+      onTap: _openCancel,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            _cancelMark(),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('Cancel this feedback'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: _danger,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    tr('No longer needed? Close it here.'),
+                    style: const TextStyle(fontSize: 12, color: AppTheme.body),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: _danger),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cancelForm() {
+    return Padding(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              _cancelMark(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  tr('Cancel this feedback?'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Text(
             tr('The offices handling it will be told and it will be closed. This cannot be undone.'),
-            style:
-                const TextStyle(color: const Color(0xFF6B7488), height: 1.45),
+            style: const TextStyle(color: AppTheme.body, height: 1.45),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -154,41 +304,20 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             maxLines: 4,
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: tr('Reason (optional)')),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _cancelling
-                      ? null
-                      : () => setState(() => _cancelOpen = false),
-                  child: Text(tr('Keep it')),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFC0392B),
-                  ),
-                  onPressed: _cancelling ? null : _cancel,
-                  child: _cancelling
-                      ? const ButtonSpinner()
-                      : Text(tr('Cancel feedback')),
-                ),
-              ),
-            ],
+            decoration: InputDecoration(
+              hintText: tr('Reason (optional)'),
+              filled: true,
+              fillColor: Colors.white,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _rate(int responseId, int stars) async {
+  Future<void> _rate(int responseId, int rate) async {
     try {
-      await _service.rateResponse(responseId, stars);
+      await _service.rateResponse(responseId, rate);
       if (mounted) showSnack(context, tr('Thanks for rating this response!'));
       _refresh();
     } on ApiException catch (e) {
@@ -196,210 +325,254 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     }
   }
 
-  /// The body under the header: what was reported and where it stands, the ratings, and the
-  /// follow-up box (or a note that it is finalized).
-  List<Widget> _content(Complaint c) {
+  List<Widget> _overviewTab(Complaint c) {
+    final documents = c.files.where((f) => f.isPdf).toList();
+    // the server lists the newest first
+    final latest = c.responses.isEmpty ? null : c.responses.first;
     return [
-      ComplaintBody(complaint: c, showHeader: false),
-      if (c.responses.any((r) => r.author?.role != 'citizen'))
-        InfoBlock(
-          title: 'rate these responses',
-          child: Column(
-            children: [
-              for (final r in c.responses)
-                if (r.author?.role != 'citizen')
-                  _RatingRow(
-                    label:
-                        '${r.department} · ${r.content.length > 40 ? '${r.content.substring(0, 40)}…' : r.content}',
-                    value: r.myRating,
-                    onRate: (v) => _rate(r.id, v),
-                  ),
-            ],
-          ),
-        ),
-      if (c.isTerminal)
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F2F5),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.lock_outline_rounded,
-                size: 18,
-                color: Color(0xFF6B7488),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  tr(
-                    'This feedback is finalized as {status} — no further follow-ups can be added.',
-                    {'status': tr(c.status).toUpperCase()},
-                  ),
-                  style:
-                      const TextStyle(color: Color(0xFF6B7488), height: 1.45),
-                ),
-              ),
-            ],
-          ),
-        )
-      else
-        InfoBlock(
-          title: 'add a follow-up',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _followUp,
-                minLines: 4,
-                maxLines: 7,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  hintText: tr(
-                      'Add more details, or ask about the status of your feedback...'),
-                ),
-              ),
+      WhereItStands(c),
+      DetailCard(
+        title: tr('What you reported'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              c.content,
+              style: const TextStyle(height: 1.55, color: Color(0xFF3A4A68)),
+            ),
+            if (documents.isNotEmpty) ...[
               const SizedBox(height: 12),
-              PhotoPicker(onChanged: (p) => _photos = p),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: _sending ? null : _sendFollowUp,
-                icon: _sending
-                    ? const ButtonSpinner()
-                    : const Icon(Icons.send_rounded, size: 18),
-                label: Text(_sending ? tr('Sending...') : tr('Send follow-up')),
-              ),
+              EvidenceGallery(files: documents),
             ],
+          ],
+        ),
+      ),
+      HandledBy(c),
+      if (latest != null)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _show(_updates),
+          child: DetailCard(
+            title: tr('Latest update'),
+            trailing: Text(
+              tr('See all'),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primary,
+              ),
+            ),
+            child: Text(
+              latest.content,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(height: 1.5, color: Color(0xFF3A4A68)),
+            ),
           ),
         ),
       if (!c.isTerminal) _cancelBlock(),
     ];
   }
 
-  /// The slide-up version: a blue header (grab handle, reference, status, a close button) over a
-  /// white, scrolling body — the same shape as the notifications sheet.
-  Widget _sheet(BuildContext context) {
-    return Container(
+  List<Widget> _updatesTab(Complaint c) {
+    if (c.responses.isEmpty) {
+      return [
+        const SizedBox(height: 30),
+        EmptyState(
+          icon: Icons.forum_outlined,
+          title: tr('No updates yet'),
+          text: tr('Replies from City Hall will show here.'),
+        ),
+      ];
+    }
+    return [
+      // oldest at the top, so it reads down to the box to write in
+      for (final r in c.responses.reversed) UpdateBubble(r, onRate: _rate),
+    ];
+  }
+
+  List<Widget> _historyTab(Complaint c) {
+    if (c.history.isEmpty) {
+      return [
+        const SizedBox(height: 30),
+        EmptyState(
+          icon: Icons.history_rounded,
+          title: tr('Nothing here yet'),
+          text: tr('What happens to this feedback will be listed here.'),
+        ),
+      ];
+    }
+    return [HistoryTimeline(c.history)];
+  }
+
+  /// Under the tabs: the box to write in on Updates, a button that goes there on Overview, or a
+  /// note that the feedback is closed.
+  Widget? _bottomBar(Complaint c) {
+    if (_tab == _history) return null;
+    final Widget child;
+    if (c.isTerminal) {
+      child = Row(
+        children: [
+          const DuoIcon(DuoGlyph.lock, size: 22, filled: true),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              tr(
+                'This feedback is finalized as {status} — no further follow-ups can be added.',
+                {'status': tr(c.status).toUpperCase()},
+              ),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF6B7488),
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      );
+    } else if (_tab == _overview && _cancelOpen) {
+      child = Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _cancelling
+                  ? null
+                  : () => setState(() => _cancelOpen = false),
+              child: Text(tr('Keep it')),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _danger),
+              onPressed: _cancelling ? null : _cancel,
+              child: _cancelling
+                  ? const ButtonSpinner()
+                  : Text(tr('Yes, cancel it')),
+            ),
+          ),
+        ],
+      );
+    } else if (_tab == _overview) {
+      child = SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _writeFollowUp,
+          child: Text(tr('Add a follow-up')),
+        ),
+      );
+    } else {
+      child = FollowUpBar(
+        controller: _followUp,
+        focusNode: _followUpFocus,
+        photos: _photos,
+        onPhotos: (p) => setState(() => _photos = p),
+        sending: _sending,
+        onSend: _sendFollowUp,
+      );
+    }
+    return DecoratedBox(
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        border: Border(top: BorderSide(color: Color(0xFFE6ECF5))),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: SheetFrame(
-        child: FutureBuilder<Complaint>(
-          future: _future,
-          builder: (context, snap) {
-            final c = snap.data;
-            return Column(
-              children: [
-                // ---- the header, which doubles as the grab area ----
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 10, 12, 18),
-                  decoration:
-                      const BoxDecoration(gradient: AppTheme.heroGradient),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Text(
-                            tr('FEEDBACK'),
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                          const Spacer(),
-                          if (c != null) StatusChip(c.status),
-                          IconButton(
-                            color: Colors.white,
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        c?.referenceNo ?? tr('Loading…'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                      if (c != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '${tr('Filed {when}', {
-                                'when': timeAgo(c.createdAt)
-                              })}  ·  ${c.offices.isEmpty ? tr('Not yet routed') : c.offices.first.label}',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                // ---- the body ----
-                Expanded(
-                  child: snap.connectionState == ConnectionState.waiting
-                      ? const EpsLoader()
-                      : snap.hasError
-                          ? ListView(
-                              controller: widget.scrollController,
-                              children: [
-                                EmptyState(
-                                  icon: Icons.cloud_off_rounded,
-                                  title: tr('Could not load'),
-                                  text: snap.error is ApiException
-                                      ? (snap.error as ApiException).message
-                                      : tr('Something went wrong.'),
-                                  action: OutlinedButton(
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(140, 46),
-                                    ),
-                                    onPressed: _refresh,
-                                    child: Text(tr('Retry')),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : EpsRefresh(
-                              onRefresh: () async => _refresh(),
-                              child: ListView(
-                                controller: widget.scrollController,
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                padding:
-                                    const EdgeInsets.fromLTRB(20, 18, 20, 32),
-                                children: _content(c!),
-                              ),
-                            ),
-                ),
-              ],
-            );
-          },
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: child,
         ),
       ),
+    );
+  }
+
+  Widget _view(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return FutureBuilder<Complaint>(
+      future: _future,
+      builder: (context, snap) {
+        final c = snap.data;
+        return SheetFrame(
+          bottomBar: c == null
+              ? null
+              : AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child:
+                      _bottomBar(c) ?? const SizedBox(width: double.infinity),
+                ),
+          child: ColoredBox(
+            color: const Color(0xFFF6F9FC),
+            child: Column(
+              children: [
+                FeedbackHero(
+                  complaint: c,
+                  asSheet: widget.asSheet,
+                  compact: keyboard,
+                  onClose: () => Navigator.of(context).maybePop(),
+                ),
+                if (c != null)
+                  FeedbackTabs(
+                    tabs: [
+                      tr('Overview'),
+                      c.responses.isEmpty
+                          ? tr('Updates')
+                          : '${tr('Updates')} · ${c.responses.length}',
+                      tr('History'),
+                    ],
+                    pages: _pages,
+                    index: _tab,
+                    onTap: _show,
+                  ),
+                Expanded(child: _body(c, snap.error)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The loader, what went wrong, or the three pages side by side.
+  Widget _body(Complaint? c, Object? error) {
+    if (c == null) {
+      if (error == null) return const EpsLoader();
+      return ListView(
+        controller: _scroll,
+        children: [
+          EmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: tr('Could not load'),
+            text: error is ApiException
+                ? error.message
+                : tr('Something went wrong.'),
+            action: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(140, 46),
+              ),
+              onPressed: _refresh,
+              child: Text(tr('Retry')),
+            ),
+          ),
+        ],
+      );
+    }
+    DetailPage page(int tab, List<Widget> children, {int? endCount}) =>
+        DetailPage(
+          sheetController: _tab == tab ? _scroll : null,
+          onRefresh: () async => _refresh(),
+          endCount: endCount,
+          children: children,
+        );
+    return PageView(
+      controller: _pages,
+      onPageChanged: _onPage,
+      children: [
+        page(_overview, _overviewTab(c)),
+        page(_updates, _updatesTab(c), endCount: c.responses.length),
+        page(_history, _historyTab(c)),
+      ],
     );
   }
 
@@ -407,96 +580,37 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   Widget build(BuildContext context) {
     // Complaint threads, follow-ups and response ratings are account-only.
     if (!context.watch<AuthController>().isAuthenticated) {
+      final prompt = Padding(
+        padding: const EdgeInsets.all(16),
+        child: SignInPrompt(
+          message: tr(
+            'Sign in to view this feedback, post a follow-up, or rate a response.',
+          ),
+        ),
+      );
       return widget.asSheet
-          ? Padding(
-              padding: const EdgeInsets.all(16),
-              child: SignInPrompt(
-                message: tr(
-                    'Sign in to view this feedback, post a follow-up, or rate a response.'),
-              ),
-            )
+          ? prompt
           : Scaffold(
               appBar: AppBar(title: Text(tr('Feedback'))),
-              body: Padding(
-                padding: const EdgeInsets.all(16),
-                child: SignInPrompt(
-                  message: tr(
-                      'Sign in to view this feedback, post a follow-up, or rate a response.'),
-                ),
-              ),
+              body: prompt,
             );
     }
-    if (widget.asSheet) return _sheet(context);
-    return DetailLoader<Complaint>(
-      future: _future,
-      colors: DetailColors.feedback,
-      icon: Icons.description_rounded,
-      onRetry: _refresh,
-      builder: (context, c) => DetailScaffold(
-        colors: DetailColors.feedback,
-        icon: Icons.description_rounded,
-        tag: tr('Feedback'),
-        onRefresh: () async => _refresh(),
-        children: [
-          SheetHead(
-            title: c.referenceNo,
-            chip: StatusChip(c.status),
-            facts: [
-              (
-                Icons.schedule,
-                tr('Filed {when}', {'when': timeAgo(c.createdAt)})
-              ),
-              (
-                Icons.account_tree_outlined,
-                c.offices.isEmpty
-                    ? tr('Not yet routed')
-                    : c.offices.first.label,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          ..._content(c),
-        ],
-      ),
-    );
-  }
-}
-
-class _RatingRow extends StatelessWidget {
-  const _RatingRow({
-    required this.label,
-    required this.value,
-    required this.onRate,
-  });
-
-  final String label;
-  final int value;
-  final ValueChanged<int> onRate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 13, height: 1.4)),
-          Row(
-            children: [
-              for (var i = 1; i <= 5; i++)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: Icon(
-                    i <= value ? Icons.star : Icons.star_border,
-                    color: Colors.amber,
-                  ),
-                  onPressed: () => onRate(i),
-                ),
-            ],
-          ),
-        ],
+    if (widget.asSheet) {
+      return Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: _view(context),
+      );
+    }
+    return Material(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: _view(context),
       ),
     );
   }

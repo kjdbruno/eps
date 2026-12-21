@@ -7,6 +7,7 @@ import '../widgets/app_snack.dart';
 import '../widgets/auth_scaffold.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/pill_field.dart';
+import '../widgets/privacy_consent.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/google_button.dart';
 import '../../l10n/lang.dart';
@@ -60,6 +61,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    if (!await PrivacyConsent.ensure(context) || !mounted) return;
     setState(() => _loading = true);
     try {
       await context.read<AuthController>().register(
@@ -171,7 +174,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               validator: (v) =>
                   v != _password.text ? tr('Passwords do not match.') : null,
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 10),
+            const PrivacyConsentRow(),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: _loading ? null : _submit,
               child: _loading

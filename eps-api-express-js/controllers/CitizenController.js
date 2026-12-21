@@ -6,7 +6,7 @@ const path = require('path');
 const mailQueue = require('../utils/mailQueue');
 const mailFrom = require('../utils/mailFrom');
 const otpGenerator = require('../utils/otp');
-const { User, Citizen, DeviceToken, sequelize } = require('../models');
+const { User, Citizen, DeviceToken, SosAlert, SosAlertLocation, sequelize } = require('../models');
 const googleAuth = require('../utils/googleAuth');
 
 const sendVerificationEmail = async (email, code) => {
@@ -185,6 +185,34 @@ module.exports = {
     // The email is replaced with a unique placeholder so the person can register again later with
     // the same address. Their password is asked again so a phone left signed in can't be used to
     // close someone's account.
+    getProfile: async (req, res) => {
+        try {
+            const citizen = await Citizen.findOne({ where: { userId: req.userId }, include: { model: User, as: 'user' } });
+            if (!citizen) return res.status(404).json({ message: 'Citizen account not found.' });
+            return res.json({ user: withProfile(citizen) });
+        } catch (error) {
+            console.error('Error reading the citizen profile:', error);
+            return res.status(500).json({ message: 'Server error.' });
+        }
+    },
+
+    // Name and contact number only: the email is what they sign in with.
+    updateProfile: async (req, res) => {
+        const { firstname, lastname, phoneNo } = req.body;
+        try {
+            const citizen = await Citizen.findOne({ where: { userId: req.userId }, include: { model: User, as: 'user' } });
+            if (!citizen) return res.status(404).json({ message: 'Citizen account not found.' });
+            await sequelize.transaction(async (transaction) => {
+                await citizen.user.update({ firstname, lastname }, { transaction });
+                await citizen.update({ phoneNo }, { transaction });
+            });
+            return res.json({ message: 'Your details were saved.', user: withProfile(citizen) });
+        } catch (error) {
+            console.error('Error saving the citizen profile:', error);
+            return res.status(500).json({ message: 'Server error.' });
+        }
+    },
+
     closeAccount: async (req, res) => {
         const { password, idToken } = req.body;
 
@@ -214,7 +242,19 @@ module.exports = {
                 });
             }
 
+            // somebody who is waiting for help must not disappear from the dispatcher's screen
+            if (await SosAlert.count({ where: { userId: user.id, status: ['open', 'acknowledged'] } })) {
+                return res.status(409).json({ message: 'You have an SOS that is still open. Cancel it first.' });
+            }
+
             await sequelize.transaction(async (transaction) => {
+                // the positions sent with past SOS alerts are personal details too
+                const alerts = await SosAlert.findAll({ where: { userId: user.id }, attributes: ['id'], transaction, raw: true });
+                await SosAlertLocation.destroy({ where: { sosAlertId: alerts.map((a) => a.id) }, transaction });
+                await SosAlert.update(
+                    { latitude: null, longitude: null, accuracy: null, locatedAt: null },
+                    { where: { userId: user.id }, transaction },
+                );
                 await user.citizen.update({
                     email: `closed-${user.id}@closed.invalid`,
                     phoneNo: '',

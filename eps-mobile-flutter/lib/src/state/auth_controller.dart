@@ -179,6 +179,24 @@ class AuthController extends ChangeNotifier {
     await _setMustChangePassword(false);
   }
 
+  /// The citizen saved new details: the profile shown (and kept on the phone) follows.
+  Future<void> updateProfile({
+    required String firstname,
+    required String lastname,
+    required String phoneNo,
+  }) async {
+    _user = await _auth.updateProfile(
+      firstname: firstname,
+      lastname: lastname,
+      phoneNo: phoneNo,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey(_userKey)) {
+      await prefs.setString(_userKey, jsonEncode(_user!.toJson()));
+    }
+    notifyListeners();
+  }
+
   Future<String> resendVerification(String email) =>
       _auth.resendVerification(email);
 

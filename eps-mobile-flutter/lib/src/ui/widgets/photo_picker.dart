@@ -5,7 +5,15 @@ import 'package:image_picker/image_picker.dart';
 
 /// Up to [max] evidence photos. Wraps `image_picker` and shows removable thumbs.
 class PhotoPicker extends StatefulWidget {
-  const PhotoPicker({super.key, required this.onChanged, this.max = 5});
+  const PhotoPicker({
+    super.key,
+    required this.onChanged,
+    this.max = 5,
+    this.addIcon,
+  });
+
+  /// Drawn on the add button in place of the usual camera.
+  final Widget? addIcon;
 
   final int max;
   final ValueChanged<List<XFile>> onChanged;
@@ -88,9 +96,12 @@ class _PhotoPickerState extends State<PhotoPicker> {
                     border: Border.all(color: const Color(0xFFB8C4D9)),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
-                    Icons.add_a_photo_outlined,
-                    color: Color(0xFF204888),
+                  child: Center(
+                    child: widget.addIcon ??
+                        const Icon(
+                          Icons.add_a_photo_outlined,
+                          color: Color(0xFF204888),
+                        ),
                   ),
                 ),
               ),

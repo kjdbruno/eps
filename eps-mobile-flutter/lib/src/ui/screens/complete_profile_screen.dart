@@ -11,6 +11,7 @@ import '../widgets/app_snack.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/pill_field.dart';
+import '../widgets/privacy_consent.dart';
 
 /// The last step for someone who continued with Google for the first time: Google gave a name and
 /// a verified email; the City also needs a contact number to reach them about their feedback.
@@ -52,6 +53,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    // a Google sign-up creates the account here, so the policy is agreed to here
+    if (!await PrivacyConsent.ensure(context) || !mounted) return;
     setState(() => _loading = true);
     try {
       await context.read<AuthController>().completeGoogleProfile(
@@ -167,7 +171,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 10),
+            const PrivacyConsentRow(),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: _loading ? null : _submit,
               child: _loading

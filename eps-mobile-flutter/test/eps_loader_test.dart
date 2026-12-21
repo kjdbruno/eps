@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('the e with its gold ring and the dots animate without errors',
+  testWidgets('the loader and the button dots animate without errors',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -20,7 +20,8 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Loading...'), findsOneWidget);
+    expect(find.byType(LoaderDisc), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading...'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

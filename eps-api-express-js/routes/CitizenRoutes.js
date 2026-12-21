@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 
-const { register, verify, resend, login, googleSignIn, googleComplete, forgotPassword, verifyResetCode, resetPassword, closeAccount } = require('../controllers/CitizenController');
+const { register, verify, resend, login, googleSignIn, googleComplete, forgotPassword, verifyResetCode, resetPassword, closeAccount, getProfile, updateProfile } = require('../controllers/CitizenController');
 const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
-const { validateGoogleToken, validateGoogleComplete, validateRegister, validateVerify, validateEmailOnly, validateLogin, validateVerifyResetCode, validateResetPassword } = require('../middlewares/CitizenValidator');
+const { validateGoogleToken, validateGoogleComplete, validateRegister, validateVerify, validateEmailOnly, validateLogin, validateVerifyResetCode, validateResetPassword, validateProfile } = require('../middlewares/CitizenValidator');
 const { loginLimiter, otpLimiter, registerLimiter } = require('../middlewares/rateLimiter');
 
 router.post('/register', validateApiKey, registerLimiter, validateRegister, register);
@@ -23,6 +23,10 @@ router.post('/verify-reset-code', validateApiKey, otpLimiter, validateVerifyRese
 router.post('/reset-password', validateApiKey, otpLimiter, validateResetPassword, resetPassword);
 
 // "Delete my account" in the mobile app: shuts the account and clears its personal details; feedback stays (see closeAccount).
+// "Edit my details" in the mobile app: name and contact number (the email is the sign-in and is not changed here).
+router.get('/profile', validateApiKey, verifyToken, requireRole('citizen'), getProfile);
+router.post('/profile', validateApiKey, verifyToken, requireRole('citizen'), validateProfile, updateProfile);
+
 router.post('/close-account', validateApiKey, verifyToken, requireRole('citizen'), loginLimiter, closeAccount);
 
 module.exports = (ComplaintController) => {

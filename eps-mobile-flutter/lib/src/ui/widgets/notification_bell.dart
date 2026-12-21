@@ -1,12 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/api_exception.dart';
+import '../../models/announcement.dart';
 import '../../models/app_notification.dart';
 import '../../services/complaint_service.dart';
 import '../../services/notification_service.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
+import '../screens/announcements_screen.dart';
 import '../screens/complaint_detail_screen.dart';
 import 'app_snack.dart';
 import 'eps_ui.dart';
@@ -28,28 +32,47 @@ class NotificationBell extends StatelessWidget {
   Widget build(BuildContext context) {
     final count =
         context.select<AuthController, int>((a) => a.notificationCount);
+    final still = MediaQuery.disableAnimationsOf(context);
     return Stack(
+      clipBehavior: Clip.none,
       alignment: Alignment.center,
       children: [
         IconButton(
-          icon: Icon(Icons.notifications_outlined, color: iconColor),
+          // the bell fills and swings when something new arrives
+          icon: TweenAnimationBuilder<double>(
+            key: ValueKey(count),
+            tween: Tween(begin: 0, end: 1),
+            duration: still ? Duration.zero : const Duration(milliseconds: 900),
+            builder: (_, t, child) => Transform.rotate(
+              angle: count > 0 ? math.sin(t * math.pi * 6) * 0.3 * (1 - t) : 0,
+              alignment: Alignment.topCenter,
+              child: child,
+            ),
+            child: Icon(
+              count > 0
+                  ? Icons.notifications_rounded
+                  : Icons.notifications_none_rounded,
+              color: iconColor,
+              size: 26,
+            ),
+          ),
           tooltip: tr('Notifications'),
           onPressed: () => _open(context),
         ),
-        // something new: a dot on the icon's top-right corner — no number
         if (count > 0)
           Positioned(
-            right: 7,
-            top: 7,
+            right: -1,
+            top: 0,
             child: IgnorePointer(
-              child: Container(
-                width: 11,
-                height: 11,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFC10015),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.8),
-                ),
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(count),
+                tween: Tween(begin: still ? 1 : 0.4, end: 1),
+                duration:
+                    still ? Duration.zero : const Duration(milliseconds: 600),
+                curve: Curves.elasticOut,
+                builder: (_, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: _CountBadge(count),
               ),
             ),
           ),
@@ -104,12 +127,61 @@ class NotificationBell extends StatelessWidget {
           auth.markNotificationsSeen();
           service.markAllRead().catchError((_) {});
         },
-        refOf: (n) => _ref.firstMatch(n.content)?.group(0),
+        refOf: (n) => Announcement.idFromLink(n.link) != null
+            ? n.link
+            : _ref.firstMatch(n.content)?.group(0),
       ),
     );
-    // Tapped a notification about a feedback: close the tray, then open that feedback.
-    if (ref != null && context.mounted) await _openComplaint(context, ref);
+    // Tapped a notification that is about something: close the tray, then open it.
+    if (ref == null || !context.mounted) return;
+    final announcement = Announcement.idFromLink(ref);
+    if (announcement != null) {
+      await showAnnouncementSheet(context, announcement);
+    } else {
+      await _openComplaint(context, ref);
+    }
   }
+}
+
+/// How many are new, in a red pill that sits on the bell's top-right corner.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 22),
+        height: 22,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFF5A6E), Color(0xFFC10015)],
+          ),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFC10015).withValues(alpha: 0.45),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Text(
+          count > 9 ? '9+' : '$count',
+          textScaler: TextScaler.noScaling,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 10.5,
+            height: 1,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
 }
 
 class _NotificationsSheet extends StatefulWidget {
@@ -124,7 +196,7 @@ class _NotificationsSheet extends StatefulWidget {
   final NotificationService service;
   final VoidCallback onSeen;
 
-  /// The feedback reference a notification is about, or null if it names none.
+  /// The feedback reference or announcement link a notification is about, or null if it has none.
   final String? Function(AppNotification n) refOf;
 
   @override
@@ -226,10 +298,10 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
           icon: _failed
               ? Icons.cloud_off_rounded
               : Icons.notifications_off_outlined,
-          title: _failed ? tr('Could not load') : "You're all caught up",
+          title: _failed ? tr('Could not load') : tr("You're all caught up"),
           text: _failed
               ? tr('Pull down to try again.')
-              : tr('Updates on your feedback will show up here.'),
+              : tr('News and updates on your feedback show up here.'),
         ),
       );
     }

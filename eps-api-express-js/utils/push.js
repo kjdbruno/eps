@@ -82,4 +82,36 @@ const sendPushToUser = async (userId, { title = 'ePS', body, data = {} } = {}) =
     }
 };
 
-module.exports = { hasPush, sendPushToUser };
+// The same message to many accounts at once (an announcement to every citizen): the devices are sent to in the batches
+// Firebase allows. Best-effort, like sendPushToUser.
+const sendPushToMany = async (userIds, { title = 'ePS', body, data = {} } = {}) => {
+    const firebaseApp = init();
+    if (!body || !firebaseApp || !userIds.length) return;
+
+    try {
+        const { DeviceToken } = require('../models');
+        const tokens = await DeviceToken.findAll({ where: { userId: userIds }, attributes: ['id', 'token'], raw: true });
+        const dead = [];
+        for (let i = 0; i < tokens.length; i += 500) {
+            const batch = tokens.slice(i, i + 500);
+            const response = await admin.messaging(firebaseApp).sendEachForMulticast({
+                tokens: batch.map(t => t.token),
+                notification: { title, body },
+                data,
+                android: { priority: 'high' },
+                apns: { payload: { aps: { sound: 'default' } } },
+            });
+            response.responses.forEach((r, j) => {
+                const code = r.error?.code;
+                if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {
+                    dead.push(batch[j].id);
+                }
+            });
+        }
+        if (dead.length) await DeviceToken.destroy({ where: { id: dead } });
+    } catch (error) {
+        console.error('Failed to send a push notification to many users:', error.message);
+    }
+};
+
+module.exports = { hasPush, sendPushToUser, sendPushToMany };

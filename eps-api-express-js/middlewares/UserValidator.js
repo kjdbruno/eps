@@ -1,11 +1,11 @@
 const { body, validationResult } = require("express-validator");
 const { strongPassword } = require("../utils/passwordPolicy");
 
-// This admin panel only ever creates/edits STAFF accounts (workstation/admin/super/monitoring) —
+// This admin panel only ever creates/edits STAFF accounts (workstation/admin/super/monitoring/dispatcher) —
 // citizen accounts are created through the public complaint/feedback flows instead, never here.
 // 'monitoring' is read-only oversight (see models/user.js) — it doesn't change anything here,
 // this list only governs which values the role dropdown may submit.
-const STAFF_ROLES = ['workstation', 'admin', 'super', 'monitoring'];
+const STAFF_ROLES = ['workstation', 'admin', 'super', 'monitoring', 'dispatcher'];
 
 // 09XXXXXXXXX, +639XXXXXXXXX or 639XXXXXXXXX (spaces and dashes are ignored)
 const PH_MOBILE = /^(?:09|\+?639)\d{9}$/;

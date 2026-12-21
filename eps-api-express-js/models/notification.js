@@ -31,6 +31,11 @@ module.exports = (sequelize, DataTypes) => { // <--- THIS IS THE REQUIRED FUNCTI
       type: DataTypes.TEXT('long'),
       allowNull: false,
     },
+    // where tapping it leads, e.g. "announcement:12"; null when the text says it all
+    link: {
+      type: DataTypes.STRING(60),
+      allowNull: true,
+    },
     isRead: {
       type: DataTypes.BOOLEAN,
       defaultValue: false,

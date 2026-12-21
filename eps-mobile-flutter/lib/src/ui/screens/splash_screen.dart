@@ -10,9 +10,8 @@ import '../../theme/app_theme.dart';
 /// This is the Flutter-side splash. It plays once, in about 2.4 seconds:
 ///  1. a soft blue sky fades in and the ePS "e" scales in, while the two words of the name slide in
 ///     from the left and the right and meet under it;
-///  2. a white circle grows from the middle and wipes the blue away;
-///  3. the gold ring starts to circle the "e" (see [EpsLoader]) and keeps going until the router
-///     leaves the splash.
+///  2. a white circle grows from the middle and wipes the blue away, leaving the "e" until the
+///     router leaves the splash.
 ///
 /// The OS-level launch screen (visible before the engine starts) is configured via
 /// `flutter_native_splash` — see `pubspec.yaml` and run `dart run flutter_native_splash:create`.

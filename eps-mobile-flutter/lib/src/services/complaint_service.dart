@@ -81,21 +81,6 @@ class ComplaintService {
   }
 
   /// Link a previously-filed complaint to the account —
-  /// `POST /complaint/claim`.
-  Future<String> claim({
-    required String referenceNo,
-    required String otp,
-  }) async {
-    final res = await _api.post<Map<String, dynamic>>(
-      '/complaint/claim',
-      body: {'referenceNo': referenceNo, 'otp': otp},
-    );
-    return asString(
-      res.data?['message'],
-      fallback: 'Feedback linked to your account.',
-    );
-  }
-
   /// `GET /citizen/complaints` (auth) → the account's complaints.
   Future<List<Complaint>> myComplaints() async {
     final res = await _api.get<Map<String, dynamic>>('/citizen/complaints');

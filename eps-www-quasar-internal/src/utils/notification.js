@@ -1,6 +1,7 @@
 // A picture and a page for each kind of EPS notification, from what it says (the content strings
 // are written by the API controllers: new complaint, new comment on a discussion, new poll, new response...).
 const KINDS = [
+    { test: /\bsos\b/, icon: 'bi-exclamation-octagon-fill', tone: 'warn', to: '/sos' },
     { test: /discussion|comment/, icon: 'bi-people-fill', tone: '', to: '/discussion' },
     { test: /poll|vote/, icon: 'bi-bar-chart-line-fill', tone: 'warn', to: '/poll' },
     { test: /response|replied|follow-up/, icon: 'bi-reply-fill', tone: 'ok', to: '/complaint' },

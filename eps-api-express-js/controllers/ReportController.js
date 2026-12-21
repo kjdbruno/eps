@@ -811,7 +811,7 @@ exports.exportPdf = async (req, res) => {
 // with a common shape, merged, and sorted newest-first here.
 // The history of ONE record of a Preference (an account, an office, a holiday, a canned message, a client, a discussion, a survey): the activity log lines
 // about it, newest first. It is the trail panel of that record's dialog. The User preference is super-only, so its history is too.
-const RECORD_MODULES = ['user', 'office', 'holiday', 'canned', 'client', 'discussion', 'poll'];
+const RECORD_MODULES = ['user', 'office', 'holiday', 'canned', 'client', 'discussion', 'poll', 'announcement', 'directory', 'soscategory'];
 exports.getRecordHistory = async (req, res) => {
     const module = String(req.query.module || '');
     const entityId = parseInt(req.query.entityId, 10);

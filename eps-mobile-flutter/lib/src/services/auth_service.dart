@@ -174,6 +174,23 @@ class AuthService {
     return _parse(res.data);
   }
 
+  /// `POST /citizen/profile` — the citizen's own name and contact number.
+  Future<AppUser> updateProfile({
+    required String firstname,
+    required String lastname,
+    required String phoneNo,
+  }) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      '/citizen/profile',
+      body: {
+        'firstname': firstname,
+        'lastname': lastname,
+        'phoneNo': phoneNo,
+      },
+    );
+    return AppUser.fromJson(asMap(res.data?['user']));
+  }
+
   /// `POST /change-password` — the first login of an account that still has the temporary password
   /// it was emailed. Throws [ApiException] when the current password is wrong or the new one is
   /// rejected (same as the current one, or as the username).

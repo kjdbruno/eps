@@ -30,6 +30,18 @@ exports.sessionStillValid = sessionStillValid;
 // out, or check its session: every other request is refused with 428 until it does.
 const FIRST_LOGIN_ALLOWED = ['/api/change-password', '/api/logout', '/api/check-token'];
 
+// An emergency dispatcher's account is for the SOS desk. Many routes here let any staff role in, or keep out only one of
+// them, so this role is named the other way round: these paths (and what is under them) and nothing else.
+const DISPATCHER_PATHS = [
+    '/api/sos', '/api/messages', '/api/team/directory', '/api/notification', '/api/nav-badges',
+    '/api/change-password', '/api/logout', '/api/check-token',
+];
+const pathOf = (req) => String(req.originalUrl).split('?')[0].replace(/\/+$/, '');
+const dispatcherMay = (req) => {
+    const path = pathOf(req).toLowerCase(); // routes are matched whatever the case
+    return DISPATCHER_PATHS.some((allowed) => path === allowed || path.startsWith(`${allowed}/`));
+};
+
 exports.verifyToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     if (!authHeader) {
@@ -73,8 +85,11 @@ exports.verifyToken = (req, res, next) => {
             if (user.forceLogoutAt && decoded.iat * 1000 < new Date(user.forceLogoutAt).getTime()) {
                 return res.status(401).json({ error: 'Session invalidated', message: 'Your session has ended. Please log in again.' });
             }
-            if (user.mustChangePassword && user.role !== 'super' && !FIRST_LOGIN_ALLOWED.includes(String(req.originalUrl).split('?')[0].replace(/\/+$/, ''))) {
+            if (user.mustChangePassword && user.role !== 'super' && !FIRST_LOGIN_ALLOWED.includes(pathOf(req))) {
                 return res.status(428).json({ error: 'Password change required', mustChangePassword: true, message: 'Please choose your own password first.' });
+            }
+            if (user.role === 'dispatcher' && !dispatcherMay(req)) {
+                return res.status(403).json({ message: 'You do not have permission to perform this action.' });
             }
             req.userId = user.id;
             req.role = user.role;
@@ -101,7 +116,8 @@ exports.softAuth = (req, res, next) => {
             // a disabled or signed-out account is a guest here too, not still itself
             try {
                 const user = await getAccount(decoded.id);
-                if (sessionStillValid(user, decoded)) {
+                // on a public page a dispatcher is nobody in particular, outside the paths of that role
+                if (sessionStillValid(user, decoded) && (user.role !== 'dispatcher' || dispatcherMay(req))) {
                     req.userId = user.id;
                     req.role = user.role;
                 }
