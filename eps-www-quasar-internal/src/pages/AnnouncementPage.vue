@@ -69,7 +69,7 @@
                 <RecordTrail
                     v-if="current" module="announcement" :entity-id="current.id" :created-at="current.createdAt" icon="bi-megaphone"
                     :headline="current.title" :subline="kindOf(current.category).label" :status="trailStatus" :facts="trailFacts"
-                    link-text="Change it, publish or hide it in" @manage="wizard.go('manage')"
+                    link-text="Change or hide it in" @manage="wizard.go('manage')"
                 />
             </template>
 
@@ -109,7 +109,7 @@
                 </div>
 
                 <div class="rc-cap q-mt-md" :class="{ 'rc-cap--bad': tried && !textOk }">{{ tried && !textOk ? 'write what it is about' : 'what it says' }}</div>
-                <q-input v-model="form.body" type="textarea" outlined maxlength="5000" counter rows="7" hide-bottom-space />
+                <q-input v-model="form.body" type="textarea" outlined maxlength="5000" counter rows="3" hide-bottom-space />
             </div>
 
             <div v-show="page === 'photo'" class="rc-block">

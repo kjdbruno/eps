@@ -41,7 +41,7 @@
 
         <button v-if="showLink" type="button" class="rt-link" @click="emit('manage')">
             <q-icon name="bi-toggles" size="14px" />
-            <span>{{ linkText }} <b>Manage</b></span>
+            <span class="rt-link-t" :title="linkText + ' Manage'">{{ linkText }}</span><b class="rt-link-b">Manage</b>
             <q-icon name="bi-arrow-right-short" size="18px" />
         </button>
     </div>
@@ -79,7 +79,7 @@ const props = defineProps({
     status: { type: Object, default: null },
     facts: { type: Array, default: () => [] },
     // what Manage is for, in the link at the bottom
-    linkText: { type: String, default: 'Change it or switch it on or off in' },
+    linkText: { type: String, default: 'Change it in' },
 });
 const emit = defineEmits(['manage']);
 
@@ -163,7 +163,8 @@ useLiveRefresh(props.items ? ['none'] : [props.module], () => load());
 .rt-text { font-size: 13px; font-weight: 600; color: #16233A; line-height: 1.35; overflow-wrap: anywhere; }
 .rt-meta { margin-top: 2px; font-size: 11.5px; color: #8493AC; }
 .rt-ago { margin-left: 4px; }
-.rt-link { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 1px dashed #C9D4E5; border-radius: 10px; background: #F8FAFD; color: #4C5C79; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
-.rt-link span { flex: 1; }
+.rt-link { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 14px; border: 1px dashed #C9D4E5; border-radius: 100px; background: #F8FAFD; color: #4C5C79; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.rt-link .rt-link-b { flex: none; margin-left: -4px; }
+.rt-link span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rt-link:hover { border-color: var(--q-primary); background: #F2F7FF; color: var(--q-primary); }
 </style>

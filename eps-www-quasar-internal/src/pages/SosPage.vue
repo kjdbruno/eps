@@ -174,7 +174,7 @@
                     v-if="current" module="sos" :entity-id="current.id" :items="trailItems" icon="bi-exclamation-octagon"
                     :headline="current.citizen.name" :subline="current.citizen.phoneNo || 'No number on the account'"
                     :status="{ label: WORDS[current.status], tone: TONES[current.status] }" :facts="trailFacts"
-                    :show-link="canAct && page !== 'manage'" link-text="Answer or close it in" @manage="page = 'manage'"
+                    :show-link="canAct && page !== 'manage'" link-text="Answer or close in" @manage="page = 'manage'"
                 />
             </template>
 

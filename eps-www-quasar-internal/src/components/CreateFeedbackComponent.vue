@@ -166,7 +166,7 @@
 
             <div class="rc-block">
                 <div class="rc-block-title">anything else to share<span class="rc-count">optional</span></div>
-                <q-input dense outlined v-model="suggestion" type="textarea" rows="4" />
+                <q-input dense outlined v-model="suggestion" type="textarea" rows="3" />
             </div>
         </div>
         <template #rail>

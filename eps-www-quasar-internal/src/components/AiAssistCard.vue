@@ -36,7 +36,7 @@ const fire = () => { if (!props.loading && !props.disable) emit('click'); };
 </script>
 
 <style scoped>
-.aic { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; border: 2px dashed #C9D4E5; border-radius: 12px; background: #F6F9FC; color: #8493AC; text-align: center; cursor: pointer; transition: border-color .15s, background .15s, color .15s; outline: none; }
+.aic { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; border: 2px dashed #C9D4E5; border-radius: 22px; background: #F6F9FC; color: #8493AC; text-align: center; cursor: pointer; transition: border-color .15s, background .15s, color .15s; outline: none; }
 .aic:hover, .aic:focus-visible { border-color: var(--q-primary); background: #E5EEFC; color: var(--q-primary); }
 .aic-title { font-size: 13.5px; font-weight: 700; color: #16233A; }
 .aic-sub { font-size: 12.5px; }
@@ -44,7 +44,7 @@ const fire = () => { if (!props.loading && !props.disable) emit('click'); };
 .aic--disabled { opacity: .55; cursor: not-allowed; }
 .aic--error { border-color: #E4B4B4; background: #FDF3F3; color: #B23A3A; }
 .aic--error:hover, .aic--error:focus-visible { border-color: #D64545; background: #FBEAEA; color: #B23A3A; }
-.aic--compact { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 14px; border-width: 1.5px; border-radius: 10px; text-align: left; }
+.aic--compact { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 18px; border-width: 1.5px; border-radius: 100px; text-align: left; }
 .aic--compact .aic-text { display: flex; flex-direction: column; }
 .aic--compact .aic-title { font-size: 13px; }
 .aic--compact .aic-sub { display: none; }

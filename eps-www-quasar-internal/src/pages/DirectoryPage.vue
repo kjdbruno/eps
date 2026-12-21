@@ -77,7 +77,7 @@
                 <RecordTrail
                     v-if="current" module="directory" :entity-id="current.id" :created-at="current.createdAt" icon="bi-telephone"
                     :headline="current.name" :subline="kindOf(current.category).label" :status="trailStatus"
-                    link-text="Change it, show or hide it in" @manage="wizard.go('manage')"
+                    link-text="Change or hide it in" @manage="wizard.go('manage')"
                 />
             </template>
 

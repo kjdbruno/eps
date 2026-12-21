@@ -723,7 +723,7 @@
                                             <CannedMessagePills :items="cannedItems" :current="receiveContent" @pick="pickForReceive" />
                                             <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(receiveInput, receiveContent, v, (t) => { receiveContent = t; receiveTouched = false; })" />
                                             <q-input dense
-                                                ref="receiveInput" v-model="receiveContent" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                                ref="receiveInput" v-model="receiveContent" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="3" outlined hide-bottom-space class="rc-reply-text"
                                                 :error="receiveTouched && receiveProblems.length > 0" :no-error-icon="true" @blur="receiveTouched = true"
                                                 placeholder="Tell the citizen that their feedback has been received..."
                                             />
@@ -740,7 +740,7 @@
                                                 <CannedMessagePills :items="cannedItems" :current="responseContent" @pick="pickForResponse" />
                                                 <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(responseInput, responseContent, v, (t) => { responseContent = t; })" />
                                                 <q-input dense
-                                                    ref="responseInput" v-model="responseContent" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text q-mt-sm"
+                                                    ref="responseInput" v-model="responseContent" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="3" outlined hide-bottom-space class="rc-reply-text q-mt-sm"
                                                     placeholder="Write what you did, or what the citizen needs to know..."
                                                 />
                                             </div>
@@ -811,7 +811,7 @@
                             <q-card-section v-if="activeTab == 'manage' && canManage && manageType === 'extension' && ComplaintStore.details?.resolutionDeadline && !ComplaintStore.details?.extensionGrantedAt && canRequestExtension" class="rc-block rc-m-form rc-m-form--short">
                                 <div class="rc-block-title">reason for the extra 3 days</div>
                                 <q-input dense
-                                    v-model="extensionReason" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                    v-model="extensionReason" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="3" outlined hide-bottom-space class="rc-reply-text"
                                     :error="extensionTouched && extensionReason.trim().length < 5" :no-error-icon="true" @blur="extensionTouched = true"
                                     placeholder="Why is more time needed?"
                                 />
@@ -890,7 +890,7 @@
                             <q-card-section v-if="activeTab == 'manage' && isSupervisor && manageType === 'assign' && !isTerminal" class="rc-block rc-m-form rc-m-form--short">
                                 <div class="rc-block-title">reason <span class="text-lowercase" style="font-weight: 600;">(for offices with none above)</span></div>
                                 <q-input dense
-                                    outlined type="textarea" autogrow rows="2" hide-bottom-space class="rc-reply-text"
+                                    outlined type="textarea" autogrow rows="3" hide-bottom-space class="rc-reply-text"
                                     v-model="reassignReason" placeholder="Why these offices?"
                                 />
                                 <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" class="rc-send rc-reply-send" label="submit" :disable="!!assignProblems.length" @click="submitReassign" /></Teleport>
@@ -913,7 +913,7 @@
                             <q-card-section v-if="activeTab == 'manage' && !isSupervisor && manageType === 'handoff' && !isTerminal" class="rc-block rc-m-form rc-m-form--short">
                                 <div class="rc-block-title">why you are handing it over</div>
                                 <q-input dense
-                                    v-model="handoffReason" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                    v-model="handoffReason" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="3" outlined hide-bottom-space class="rc-reply-text"
                                     :error="handoffTouched && handoffReason.trim().length < 5" :no-error-icon="true" @blur="handoffTouched = true"
                                     placeholder="For example: this is a matter for their mandate, not ours."
                                 />
@@ -927,7 +927,7 @@
                                 <div class="rc-block-title">closing message to the citizen</div>
                                 <InsertDataPills :items="dataItems" @pick="v => insertAtCursor(doneInput, doneRemarks, v, (t) => { doneRemarks = t; })" />
                                 <q-input dense
-                                    ref="doneInput" v-model="doneRemarks" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="2" outlined hide-bottom-space class="rc-reply-text"
+                                    ref="doneInput" v-model="doneRemarks" type="textarea" autogrow :input-style="{ resize: 'none' }" rows="3" outlined hide-bottom-space class="rc-reply-text"
                                     :error="doneTouched && doneRemarks.trim().length < 5" :no-error-icon="true" @blur="doneTouched = true"
                                     placeholder="What your office did, and how it was resolved..."
                                 />
@@ -984,7 +984,7 @@
                             <q-card-section v-if="activeTab == 'manage' && isSupervisor && ['complete', 'cancel', 'reopen'].includes(manageType) && !(isTerminal && !canReopen)" class="rc-block rc-m-form">
                                 <div class="rc-block-title">{{ statusFieldLabel }}</div>
                                 <q-input dense
-                                    outlined type="textarea" autogrow rows="2" hide-bottom-space class="rc-reply-text"
+                                    outlined type="textarea" autogrow rows="3" hide-bottom-space class="rc-reply-text"
                                     v-model="statusRemarks" :error="remarksTouched && !remarksOk" :no-error-icon="true"
                                     :placeholder="statusFieldHint" @blur="remarksTouched = true"
                                 />

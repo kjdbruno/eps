@@ -251,7 +251,7 @@
                 <div v-else class="rc-block cc-fill">
                     <div class="rc-block-title">mandate<span class="rc-count">optional</span></div>
                     <div class="rc-cap">what this office is responsible for</div>
-                    <q-input dense v-model="form.mandate" type="textarea" outlined hide-bottom-space class="cc-textarea" placeholder="Describe the services, duties and concerns this office handles..." />
+                    <q-input dense v-model="form.mandate" type="textarea" rows="3" outlined hide-bottom-space class="cc-textarea" placeholder="Describe the services, duties and concerns this office handles..." />
                     <div class="rc-field-foot"><span>Filed items are matched against this text to send them here. Leave it blank and the office is skipped by the automatic routing.</span><span>{{ (form.mandate || '').trim().length }}</span></div>
                 </div>
             </div>

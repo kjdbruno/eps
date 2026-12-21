@@ -5,7 +5,7 @@
         <!-- Hero / welcome -->
         <q-card flat class="hp-hero radius-sm q-pa-lg q-mb-lg">
             <div class="row items-center q-gutter-lg no-wrap">
-                <q-avatar size="64px" class="hp-avatar">
+                <q-avatar size="72px" class="hp-avatar">
                     <img :src="avatarUrl" @error="onAvatarError">
                     <q-icon v-if="avatarFailed" name="bi-person-fill" size="32px" color="white" />
                 </q-avatar>
@@ -1153,11 +1153,39 @@ onUnmounted(() => {
     color: #9E9E9E;
 }
 .hp-hero {
-    background: linear-gradient(135deg, var(--q-primary) 0%, #004ea8 100%);
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px !important;
+    background: linear-gradient(135deg, #2F62B5 0%, #17418C 55%, #0B2E6B 100%);
+    box-shadow: 0 14px 30px rgba(23, 65, 140, 0.22);
 }
+/* two soft circles of light behind the words */
+.hp-hero::before,
+.hp-hero::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.hp-hero::before {
+    right: -70px;
+    top: -110px;
+    width: 320px;
+    height: 320px;
+    background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 70%);
+}
+.hp-hero::after {
+    left: 38%;
+    bottom: -150px;
+    width: 280px;
+    height: 280px;
+    background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 70%);
+}
+.hp-hero > * { position: relative; z-index: 1; }
 .hp-avatar {
     background: rgba(255, 255, 255, 0.25);
-    border: 2px solid rgba(255, 255, 255, 0.6);
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18);
 }
 .hp-eyebrow {
     color: rgba(255, 255, 255, 0.85);
@@ -1174,10 +1202,13 @@ onUnmounted(() => {
     align-items: center;
     gap: 10px;
     padding: 6px 16px;
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 100px;
     position: relative;
-    min-height: 44px;
+    min-height: 48px;
+    padding-left: 20px;
+    padding-right: 24px;
 }
 .hp-weather-temp {
     font-size: 1.15rem;

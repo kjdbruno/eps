@@ -46,7 +46,7 @@ body {
 
 .radius-sm
 {
-    border-radius: 15px;
+    border-radius: 22px;
 }
 
 .radius-md
@@ -949,8 +949,8 @@ body {
 // a step that is not open yet: dimmed, with a small lock
 .rc-side-foot { margin-top: auto; padding: 12px 0 4px; border-top: 1px solid #DCE4F0; }
 // Cancel, under the checks while an existing record is being modified: the same card as "Change it ... in Manage"
-.pd-cancel { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 9px 12px; border: 1px dashed #C9D4E5; border-radius: 10px; background: #F8FAFD; color: #4C5C79; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
-.pd-cancel span { flex: 1; }
+.pd-cancel { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 9px 14px; border: 1px dashed #C9D4E5; border-radius: 100px; background: #F8FAFD; color: #4C5C79; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.pd-cancel span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pd-cancel:hover { border-color: var(--q-primary); background: #F2F7FF; color: var(--q-primary); }
 .rc-side-item--locked, .rc-side-item--locked:hover { opacity: .55; cursor: not-allowed; background: transparent; }
 .cc-foot-hint { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 0 14px; font-size: 12px; color: #8493AC; }
@@ -974,38 +974,31 @@ body {
 .ov-attn-grid > * { flex: 1 1 160px; min-width: 0; }
 .ov-attn {
     position: relative;
-    padding: 12px 14px 12px 16px;
+    padding: 14px 18px;
     background: #FFFFFF;
     border: 1px solid #E3EAF4;
-    border-radius: 12px;
+    border-radius: 22px;
+    box-shadow: 0 4px 14px rgba(32, 72, 136, .06);
     overflow: hidden;
     transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
-.ov-attn::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: #DCE4F0;
-}
+.ov-attn::before { content: none; }
 .ov-attn--click { cursor: pointer; }
 .ov-attn--click:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(32, 72, 136, .10); }
-.ov-attn-ico { position: absolute; top: 12px; right: 12px; color: #B8C2D4; }
+.ov-attn-ico { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #F1F4F9; color: #8493AC; }
 .ov-attn-value { font-size: 28px; font-weight: 700; line-height: 1.1; color: #16233A; font-variant-numeric: tabular-nums; }
 .ov-attn-label { font-size: 12px; font-weight: 600; color: #16233A; margin-top: 4px; }
 .ov-attn-sub { font-size: 11px; color: #8493AC; margin-top: 1px; }
-.ov-attn--bad::before { background: #C10015; }
 .ov-attn--bad .ov-attn-value, .ov-attn--bad .ov-attn-ico { color: #C10015; }
-.ov-attn--warn::before { background: #FFC900; }
+.ov-attn--bad .ov-attn-ico { background: #FDECEE; }
 .ov-attn--warn .ov-attn-value, .ov-attn--warn .ov-attn-ico { color: #9A6B00; }
-.ov-attn--info::before { background: #204888; }
+.ov-attn--warn .ov-attn-ico { background: #FFF4CC; }
 .ov-attn--info .ov-attn-value, .ov-attn--info .ov-attn-ico { color: #204888; }
+.ov-attn--info .ov-attn-ico { background: #E5EEFC; }
 .ov-attn--zero .ov-attn-value { color: #B8C2D4; }
 .ov-attn--on { background: #C10015; border-color: #C10015; }
 .ov-attn--on .ov-attn-value, .ov-attn--on .ov-attn-label, .ov-attn--on .ov-attn-sub, .ov-attn--on .ov-attn-ico { color: #FFFFFF; }
-.ov-attn--on::before { background: #FFC900; }
+.ov-attn--on .ov-attn-ico { background: rgba(255, 255, 255, .22); }
 
 .ov-kpi-grid {
     display: flex;
@@ -1014,8 +1007,9 @@ body {
 }
 .ov-kpi-grid > * { flex: 1 1 170px; min-width: 0; }
 .ov-kpi {
-    padding: 14px 16px;
-    border-radius: 12px;
+    padding: 16px 20px;
+    border-radius: 22px;
+    box-shadow: 0 8px 18px rgba(32, 72, 136, .16);
     background: #204888;
     color: #FFFFFF;
     min-width: 0;
@@ -1302,6 +1296,22 @@ body {
 // (the code, a list, a translation). Only the first letter changes; the rest stays as written.
 .q-btn .q-btn__content .block::first-letter { text-transform: uppercase; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }
+
+// ---- Cards: one round shape for all of them ----
+.ov-card, .rc-block, .rc-panel, .hp-mod, .hp-team-card, .hp-kpi, .hp-stat, .hp-panel, .cp-kpi, .rc-kpi, .pp-kpi, .dp-kpi, .rp-kpi,
+.cp-panel, .fp-panel, .pp-panel, .dp-panel, .rc-rail-card, .pp-rail-card, .fp-rail-card, .dp-rail-card, .cp-rail-card, .fp-card,
+.an-card, .lg-card, .cl-card, .op-card, .rt-card, .up-card, .vc-card, .ai-card, .sp-card, .sf-card, .wzd-card { border-radius: 22px !important; }
+.rp-action { border-radius: 22px !important; }
+.rc-tile, .cl-tile, .cf-tile, .op-tile, .up-tile, .sp-tile, .choice-tile { border-radius: 16px !important; }
+.ov-card, .hp-mod, .cp-kpi, .rc-kpi, .pp-kpi, .dp-kpi, .rp-kpi, .hp-panel, .cp-panel, .fp-panel, .pp-panel, .dp-panel { box-shadow: 0 4px 14px rgba(32, 72, 136, .06); }
+
+// ---- The year stepper and the Week / Month / Year switch ----
+[class*="-year-group"] { background: #FFFFFF !important; border: 1px solid #DCE4F0 !important; padding: 3px !important; gap: 4px !important; box-shadow: 0 2px 8px rgba(32, 72, 136, .08); }
+[class*="-year-group"] .q-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; background: #EEF3FB; color: var(--q-primary); }
+[class*="-year-group"] .q-btn.disabled { background: #F4F6FA; color: #B8C2D4; opacity: 1 !important; }
+[class*="-year-value"] { min-width: 64px !important; font-size: 15px !important; font-weight: 800 !important; letter-spacing: .02em; color: #16233A !important; }
+[class*="-period-group"] { background: #EEF3FB !important; border: 0 !important; padding: 3px !important; gap: 2px !important; }
+[class*="-period-btn"] { border-radius: 100px !important; padding: 0 16px !important; font-weight: 600; }
 
 // the main action
 .q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline) { background: linear-gradient(135deg, #2F62B5, #1C3F7C) !important; box-shadow: 0 6px 14px rgba(32, 72, 136, .26) !important; }

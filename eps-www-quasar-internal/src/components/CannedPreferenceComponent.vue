@@ -122,7 +122,7 @@
                         <div class="rc-block-title">the message</div>
                         <div class="rc-cap" :class="{ 'rc-cap--bad': errors.message.type }">{{ errors.message.type ? errors.message.message : 'what the citizen reads' }}</div>
                         <q-input dense
-                            ref="messageInput" v-model="form.message" type="textarea" outlined hide-bottom-space class="cc-textarea" :error="errors.message.type" no-error-icon
+                            ref="messageInput" v-model="form.message" type="textarea" rows="3" outlined hide-bottom-space class="cc-textarea" :error="errors.message.type" no-error-icon
                             placeholder="Write the reply as it should reach the citizen..."
                         />
                         <div class="rc-field-foot"><span>Press Enter for a new line: it shows the same way in the conversation.</span><span>{{ form.message.trim().length }} / 1000</span></div>

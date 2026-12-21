@@ -9,7 +9,7 @@
     >
         <template #readonly-rail>
             <RecordTrail
-                v-if="client" module="client" link-text="Send their account details in" :entity-id="client.id" :created-at="profile?.account.createdAt || ''"
+                v-if="client" module="client" link-text="Send details in" :entity-id="client.id" :created-at="profile?.account.createdAt || ''"
                 icon="bi-person" :headline="fullName" :subline="client.email" :status="trailStatus" :facts="trailFacts" @manage="page = 'manage'"
             />
         </template>

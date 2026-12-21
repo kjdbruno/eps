@@ -387,7 +387,7 @@
                                     <div class="rc-block-title">your comment</div>
                                     <div class="rc-reply">
                                         <div class="rc-reply-grow">
-                                            <q-input dense v-model="commentContent" type="textarea" autogrow rows="2" :input-style="{ resize: 'none' }" outlined hide-bottom-space class="rc-reply-text" placeholder="Add to the discussion..." />
+                                            <q-input dense v-model="commentContent" type="textarea" autogrow rows="3" :input-style="{ resize: 'none' }" outlined hide-bottom-space class="rc-reply-text" placeholder="Add to the discussion..." />
                                         </div>
                                     </div>
                                     <Teleport defer to="#cd-foot"><q-btn no-caps unelevated color="primary" label="submit" class="rc-send rc-reply-send" :disable="!commentContent.trim()" :loading="commentLoading" @click="submitComment" /></Teleport>
