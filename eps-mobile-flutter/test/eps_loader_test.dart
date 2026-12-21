@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('the bouncing e and the dots animate without errors',
+  testWidgets('the e with its gold ring and the dots animate without errors',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

@@ -5,9 +5,15 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../l10n/lang.dart';
 
-/// The page loader: the ePS "e" hops and lands with a little squash, with a shadow on the ground.
+/// The page loader: the ePS "e" with a gold ring that keeps circling it. Once a round a soft glow lights up
+/// the handshake and a few sparkles fly out, like the opening animation of the ePS logo.
 class EpsLoader extends StatefulWidget {
-  const EpsLoader({super.key, this.size = 64, this.caption});
+  const EpsLoader({
+    super.key,
+    this.size = 64,
+    this.caption,
+    this.lively = 1,
+  });
 
   /// The width of the e.
   final double size;
@@ -15,15 +21,19 @@ class EpsLoader extends StatefulWidget {
   /// An optional line under the e ("Loading feedback...").
   final String? caption;
 
+  /// How much of the gold ring, glow and sparkles shows, 0 to 1. The splash screen fades them in.
+  final double lively;
+
   @override
   State<EpsLoader> createState() => _EpsLoaderState();
 }
 
 class _EpsLoaderState extends State<EpsLoader>
     with SingleTickerProviderStateMixin {
+  /// One round: the ring turns twice, the glow lights up once near the end.
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 3600),
   )..repeat();
 
   @override
@@ -32,16 +42,10 @@ class _EpsLoaderState extends State<EpsLoader>
     super.dispose();
   }
 
-  /// Eases from [a] to [b] as [t] goes from [from] to [to].
-  static double _seg(double t, double from, double to, double a, double b) {
-    final p = ((t - from) / (to - from)).clamp(0.0, 1.0);
-    return a + (b - a) * Curves.easeInOut.transform(p);
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    final hop = s * 0.25;
+    final box = s * 1.9;
     return Semantics(
       label: widget.caption ?? tr('Loading'),
       child: Center(
@@ -49,59 +53,47 @@ class _EpsLoaderState extends State<EpsLoader>
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              width: s * 1.6,
-              height: s + hop + s * 0.2,
+              width: box,
+              height: box,
               child: AnimatedBuilder(
                 animation: _c,
-                builder: (context, _) {
-                  final t = _c.value;
-                  // up (0 - .4), down and squash (.4 - .75), settle (.75 - 1)
-                  final lift =
-                      t < .4 ? _seg(t, 0, .4, 0, 1) : _seg(t, .4, .75, 1, 0);
-                  final sx = t < .4
-                      ? _seg(t, 0, .4, 1, .97)
-                      : t < .75
-                          ? _seg(t, .4, .75, .97, 1.08)
-                          : _seg(t, .75, 1, 1.08, 1);
-                  final sy = t < .4
-                      ? _seg(t, 0, .4, 1, 1.03)
-                      : t < .75
-                          ? _seg(t, .4, .75, 1.03, .92)
-                          : _seg(t, .75, 1, .92, 1);
-                  return Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      // the shadow shrinks while the e is up
-                      Container(
-                        width: s * 0.7 * (1 - lift * 0.4),
-                        height: s * 0.1,
-                        decoration: BoxDecoration(
-                          color: AppTheme.deep.withValues(
-                            alpha: 0.2 - lift * 0.1,
-                          ),
-                          borderRadius: BorderRadius.circular(99),
+                builder: (context, _) => Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: widget.lively,
+                        child: CustomPaint(
+                          painter: _GlowPainter(_c.value, s, behind: true),
                         ),
                       ),
-                      Positioned(
-                        bottom: s * 0.16 + lift * hop,
-                        child: Transform(
-                          alignment: Alignment.bottomCenter,
-                          transform: Matrix4.diagonal3Values(sx, sy, 1),
-                          child: Image.asset(
-                            'assets/branding/eps_e.png',
-                            width: s,
-                            filterQuality: FilterQuality.medium,
-                            gaplessPlayback: true,
-                          ),
+                    ),
+                    Image.asset(
+                      'assets/branding/eps_e.png',
+                      width: s,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
+                    ),
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: widget.lively,
+                        child: CustomPaint(
+                          painter: _GlowPainter(_c.value, s, behind: false),
                         ),
                       ),
-                    ],
-                  );
-                },
+                    ),
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: widget.lively,
+                        child: CustomPaint(painter: _RingPainter(_c.value, s)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (widget.caption != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               Text(
                 widget.caption!,
                 style: const TextStyle(color: AppTheme.mute, fontSize: 13),
@@ -112,6 +104,119 @@ class _EpsLoaderState extends State<EpsLoader>
       ),
     );
   }
+}
+
+/// How bright the glow is at [t] (0 - 1 through the round): it swells and fades around 80 % of the way.
+double _glowAt(double t) {
+  final p = ((t - 0.66) / 0.3).clamp(0.0, 1.0);
+  return math.sin(p * math.pi) * math.sin(p * math.pi);
+}
+
+/// The gold arc that circles the e: a bright head and a tail that fades out.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.t, this.s);
+
+  final double t;
+  final double s;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = s * 0.63;
+    const sweep = math.pi * 1.05;
+    final rect = Rect.fromCircle(center: Offset.zero, radius: r);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(t * math.pi * 4 - math.pi / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(2.0, s * 0.045)
+      ..shader = SweepGradient(
+        startAngle: math.pi * 2 - sweep,
+        endAngle: math.pi * 2,
+        colors: [
+          AppTheme.secondary.withValues(alpha: 0),
+          AppTheme.secondary.withValues(alpha: 0.55),
+          AppTheme.secondary,
+        ],
+        stops: const [0, 0.55, 1],
+      ).createShader(rect);
+    canvas.drawArc(rect, -sweep, sweep, false, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.t != t || old.s != s;
+}
+
+/// The soft light behind and over the handshake, and the sparkles that fly out of it.
+class _GlowPainter extends CustomPainter {
+  _GlowPainter(this.t, this.s, {required this.behind});
+
+  final double t;
+  final double s;
+
+  /// true: the wide halo under the e; false: the sparkles and the bright spot over the hands.
+  final bool behind;
+
+  static const _sparks = 14;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final g = _glowAt(t);
+    if (g <= 0) return;
+    // the handshake sits a little above the middle of the e
+    final c = size.center(Offset.zero) + Offset(0, -s * 0.2);
+    if (behind) {
+      final r = s * (0.55 + 0.45 * g);
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              AppTheme.secondary.withValues(alpha: 0.5 * g),
+              AppTheme.secondary.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
+      );
+      return;
+    }
+    // a bright spot over the handshake
+    final spot = s * 0.26;
+    canvas.drawCircle(
+      c,
+      spot,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.55 * g),
+            AppTheme.secondary.withValues(alpha: 0.18 * g),
+            AppTheme.secondary.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.55, 1],
+        ).createShader(Rect.fromCircle(center: c, radius: spot)),
+    );
+    // sparkles: they fly outwards while the glow fades
+    final p = ((t - 0.74) / 0.26).clamp(0.0, 1.0);
+    if (p <= 0) return;
+    final paint = Paint();
+    for (var i = 0; i < _sparks; i++) {
+      final a = i * (math.pi * 2 / _sparks) + (i.isEven ? 0.12 : -0.1);
+      final far = s * (0.62 + (i % 3) * 0.09);
+      final d = s * 0.45 + (far - s * 0.45) * Curves.easeOut.transform(p);
+      final o = c + Offset(math.cos(a), math.sin(a)) * d;
+      paint.color = (i % 4 == 0 ? Colors.white : AppTheme.secondary)
+          .withValues(alpha: (1 - p) * 0.95);
+      final radius = math.max(1.0, s * (i.isEven ? 0.014 : 0.02));
+      canvas.drawCircle(o, radius * (1 - p * 0.5), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlowPainter old) =>
+      old.t != t || old.s != s || old.behind != behind;
 }
 
 /// Three dots that rise in turn: the small spinner for buttons and pull-to-refresh.

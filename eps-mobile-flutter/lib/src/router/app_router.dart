@@ -12,8 +12,8 @@ import '../ui/screens/my_complaints_screen.dart';
 import '../ui/screens/onboarding_screen.dart';
 import '../ui/screens/poll_list_screen.dart';
 import '../ui/screens/poll_vote_screen.dart';
-import '../ui/screens/splash_screen.dart';
 import '../ui/shell/home_shell.dart';
+import 'transitions.dart';
 
 class AppRouter {
   AppRouter(this._auth);
@@ -28,13 +28,16 @@ class AppRouter {
     refreshListenable: _auth,
     redirect: _redirect,
     routes: [
-      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(path: '/splash', pageBuilder: (_, s) => splashPage(s)),
       // The welcome flow; `/?to=signin` opens it on its last page, the sign-in page (what Skip and every
       // "Sign in" button of the guest screens go to).
       GoRoute(
         path: '/',
-        builder: (_, s) => OnboardingScreen(
-          initialPage: s.uri.queryParameters['to'] == 'signin' ? 3 : 0,
+        pageBuilder: (_, s) => risePage(
+          s,
+          OnboardingScreen(
+            initialPage: s.uri.queryParameters['to'] == 'signin' ? 3 : 0,
+          ),
         ),
       ),
       // The first login of an account that still has the temporary password it was emailed
@@ -76,7 +79,7 @@ class AppRouter {
       // Authenticated area — bottom-nav shell.
       StatefulShellRoute.indexedStack(
         parentNavigatorKey: _rootKey,
-        builder: (_, __, shell) => HomeShell(shell: shell),
+        pageBuilder: (_, s, shell) => risePage(s, HomeShell(shell: shell)),
         branches: [
           StatefulShellBranch(
             navigatorKey: _shellKey,
