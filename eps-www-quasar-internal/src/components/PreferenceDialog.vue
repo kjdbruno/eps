@@ -71,13 +71,13 @@
 
                     <!-- the footer: Back and Next, and on the LAST step the save button in place of Next. Text, not icons -->
                     <div class="wzd-foot">
-                        <q-btn v-if="pageIndex > 0" flat no-caps color="grey-8" label="Back" @click="emit('step', -1)"><q-tooltip>Previous step</q-tooltip></q-btn>
+                        <q-btn v-if="pageIndex > 0" flat no-caps color="grey-8" icon="bi-arrow-left" label="Back" @click="emit('step', -1)"><q-tooltip>Previous step</q-tooltip></q-btn>
                         <q-space />
-                        <q-btn v-if="!isLast" unelevated no-caps color="primary" label="Next" class="rc-send" :disable="lockHint" @click="emit('step', 1)">
+                        <q-btn v-if="!isLast" unelevated no-caps color="primary" icon-right="bi-arrow-right" label="Next" class="rc-send" :disable="lockHint" @click="emit('step', 1)">
                             <q-tooltip v-if="lockHint">Fill in what this step needs first</q-tooltip>
                         </q-btn>
                         <q-btn
-                            v-else-if="!readonly" no-caps unelevated color="primary" :label="submitLabel"
+                            v-else-if="!readonly" no-caps unelevated color="primary" icon="bi-check-lg" :label="submitLabel"
                             class="rc-send" :disable="submitDisabled" @click="emit('submit')"
                         >
                             <q-tooltip v-if="submitDisabled && submitHint">{{ submitHint }}</q-tooltip>

@@ -211,17 +211,20 @@ body {
 
     // Affirmative action — the app's primary blue, pill-rounded.
     --swal2-confirm-button-background-color: #004EA8;
-    --swal2-confirm-button-border-radius: 4px;
+    --swal2-confirm-button-border-radius: 100px;
 
     // Cancel — neutral grey, same pill shape.
     --swal2-cancel-button-background-color: #6B7280;
-    --swal2-cancel-button-border-radius: 4px;
+    --swal2-cancel-button-border-radius: 100px;
 
-    --swal2-deny-button-border-radius: 4px;
+    --swal2-deny-button-border-radius: 100px;
 
     // Focus ring tinted to the confirm colour instead of SweetAlert's default cornflower blue.
     --swal2-outline: 0 0 0 3px rgba(0, 78, 168, 0.35);
 }
+.swal2-popup button.swal2-styled.swal2-confirm { background-image: linear-gradient(135deg, #2F62B5, #1C3F7C); }
+.swal2-popup .swal2-input, .swal2-popup .swal2-select { border-radius: 100px; }
+.swal2-popup .swal2-textarea { border-radius: 22px; }
 
 // ---------------------------------------------------------------------------
 // STANDARD MODAL (taken from the revapp apps' design layer) — a form/detail dialog is
@@ -291,7 +294,6 @@ body {
     border-top: 1px solid #E6ECF5;
     box-shadow: 0 -6px 16px rgba(22, 35, 58, .04);
 }
-.dialog .q-dialog__inner > .q-card > .q-card__actions .q-btn { border-radius: 4px; }
 
 @media (max-width: 1000px) {
     .dialog .q-dialog__inner > .q-card { width: 96vw; }
@@ -1279,19 +1281,47 @@ body {
 .cm .rc-codes { gap: 4px; }
 
 // ===== One look for every field and button in the staff app =====
-// Fields: outlined, square corners (4px), 44px tall (taller only when the content is, e.g. several chips or a text area).
-// Buttons: square corners (4px), no capitals, no shadow. Icon-only round buttons stay circles.
-.q-field--outlined .q-field__control { border-radius: 4px; }
+// Fields: outlined pills, 44px tall. A box of several lines (text area, many chips) is taller, with large round corners.
+// Buttons: pills, icon-only ones circles, no capitals. The main action is the blue pill, its sign in a white circle.
+.q-field--outlined .q-field__control,
+.q-field--filled .q-field__control { border-radius: 100px !important; padding-left: 16px; padding-right: 14px; }
+.q-field--outlined.q-textarea .q-field__control,
+.q-field--outlined.q-field--auto-height .q-field__control { border-radius: 22px !important; }
 .q-field--dense:not(.q-field--auto-height):not(.q-textarea) .q-field__control,
 .q-field--dense:not(.q-field--auto-height):not(.q-textarea) .q-field__marginal { height: 44px; }
 // a multi-line box keeps the height it is given (rows / autogrow); 44px is only its smallest
 .q-field--dense.q-textarea .q-field__control { height: auto; min-height: 44px; }
 .q-field--dense.q-field--auto-height .q-field__control { min-height: 44px; }
-.q-btn:not(.q-btn--round) { border-radius: 4px; text-transform: none; }
+.q-btn:not(.q-btn--round) { border-radius: 100px !important; text-transform: none; }
+.q-btn--round { border-radius: 50% !important; }
+// buttons joined into one control: round at the two ends only
+.q-btn-group { border-radius: 100px; }
+.q-btn-group > .q-btn:not(:first-child) { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+.q-btn-group > .q-btn:not(:last-child) { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 // A button's text always starts with a capital ("add" shows as "Add"), wherever the label comes from
 // (the code, a list, a translation). Only the first letter changes; the rest stays as written.
 .q-btn .q-btn__content .block::first-letter { text-transform: uppercase; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }
+
+// the main action
+.q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline) { background: linear-gradient(135deg, #2F62B5, #1C3F7C) !important; box-shadow: 0 6px 14px rgba(32, 72, 136, .26) !important; }
+.q-btn.bg-primary.disabled { box-shadow: none !important; }
+// a filled button's sign sits in a white circle
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--round):not(.q-btn--flat):not(.q-btn--outline) .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 22px; height: 22px; font-size: 12px; border-radius: 50%; background: #fff; }
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--round) .q-btn__content > .q-icon.on-left { margin-left: -8px; }
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--round) .q-btn__content > .q-icon.on-right { margin-right: -8px; }
+.q-btn.bg-primary .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #204888; }
+.q-btn.bg-negative .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #C10015; }
+.q-btn.bg-positive .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #17823B; }
+// a dialog's main button with no sign of its own gets the tick
+.dialog .q-card__actions .q-btn.bg-primary:not(:has(.q-icon)) .q-btn__content::before { content: '\f633'; font-family: bootstrap-icons; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 8px 0 -8px; border-radius: 50%; background: #fff; color: #204888; font-size: 12px; }
+
+// hand-made buttons and switches follow the same shape
+.hm-link, .pd-cancel, .rt-link, .rp-period-btn, .rp-seg-btn, .rp-period-group, .rp-year-group, .rp-seg, .rc-tabs, .sp-toggle,
+[class*="-period-group"], [class*="-year-group"] { border-radius: 100px !important; }
+.sc-icon { border-radius: 50% !important; }
+// the chosen one of a Week / Month / Year switch
+[class*="-period-btn--active"], .rp-period-btn--on, .rp-seg-btn--on, .rp-seg-btn--on:hover { background: linear-gradient(135deg, #2F62B5, #1C3F7C) !important; color: #fff !important; }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The wizard dialog (components/PreferenceDialog.vue): steps on the left, the step's header and ONE card in the middle that is
@@ -1339,8 +1369,11 @@ body {
 
 .wzd-foot { grid-column: 1; grid-row: 3; display: flex; align-items: center; padding: 14px 0 16px; background: #fff; }
 .wzd-foot .cc-foot-hint { flex: 1 1 0; min-width: 0; margin: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wzd-foot .q-btn { width: 120px; padding: 0 8px; text-transform: capitalize; white-space: nowrap; }
+.wzd-foot .q-btn { min-width: 132px; min-height: 44px; padding: 0 6px; text-transform: capitalize; white-space: nowrap; font-weight: 700; }
 .wzd-foot .q-btn .q-btn__content { flex-wrap: nowrap; }
+.wzd-foot .q-btn .block { flex: 1 1 auto; padding: 0 10px; }
+.wzd-foot .q-btn.q-btn--flat { background: #F1F5FB; }
+.wzd-foot .q-btn .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 32px !important; height: 32px !important; margin: 0 !important; font-size: 16px !important; border-radius: 50%; background: #fff; }
 
 @media (max-width: 1100px) {
     .wzd { display: flex; flex-direction: column; overflow: visible; padding: 16px; }
