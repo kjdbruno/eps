@@ -1386,11 +1386,11 @@ body {
 
 .wzd-foot { grid-column: 1; grid-row: 3; display: flex; align-items: center; padding: 14px 0 16px; background: #fff; }
 .wzd-foot .cc-foot-hint { flex: 1 1 0; min-width: 0; margin: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wzd-foot .q-btn { min-width: 132px; min-height: 44px; padding: 0 6px; text-transform: capitalize; white-space: nowrap; font-weight: 700; }
-.wzd-foot .q-btn .q-btn__content { flex-wrap: nowrap; }
-.wzd-foot .q-btn .block { flex: 1 1 auto; padding: 0 10px; }
-.wzd-foot .q-btn.q-btn--flat { background: #F1F5FB; }
-.wzd-foot .q-btn .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 32px !important; height: 32px !important; margin: 0 !important; font-size: 16px !important; border-radius: 50%; background: #fff; }
+.wzd-foot .q-btn, .rc-detail .rc-pg-foot .q-btn { min-width: 132px; min-height: 44px; padding: 0 6px; text-transform: capitalize; white-space: nowrap; font-weight: 700; }
+.wzd-foot .q-btn .q-btn__content, .rc-detail .rc-pg-foot .q-btn .q-btn__content { flex-wrap: nowrap; }
+.wzd-foot .q-btn .block, .rc-detail .rc-pg-foot .q-btn .block { flex: 1 1 auto; padding: 0 10px; }
+.wzd-foot .q-btn.q-btn--flat, .rc-detail .rc-pg-foot .q-btn.q-btn--flat { background: #F1F5FB; }
+.wzd-foot .q-btn .q-btn__content > .q-icon:is(.on-left, .on-right), .rc-detail .rc-pg-foot .q-btn .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 32px !important; height: 32px !important; margin: 0 !important; font-size: 16px !important; border-radius: 50%; background: #fff; }
 
 @media (max-width: 1100px) {
     .wzd { display: flex; flex-direction: column; overflow: visible; padding: 16px; }
@@ -1461,7 +1461,9 @@ body {
 // the details window: the footer (Back, Submit) is fixed under the page like the create windows, every button is 120px, one word, capitalised
 .rc-main.rc-detail:has(.rc-pg-side) .rc-pg-foot { display: flex; align-items: center; padding: 12px 0 16px; background: #fff; }
 .rc-detail .rc-pg-foot:not(:has(.q-btn)) { display: none; }
-.rc-detail .rc-pg-foot .q-btn { width: 120px; padding: 0 8px; text-transform: capitalize; white-space: nowrap; }
+.rc-detail .rc-pg-foot .q-btn { width: auto !important; flex: 0 0 auto; text-transform: capitalize; white-space: nowrap; }
+.rc-detail .rc-pg-foot .q-btn:last-child { margin-left: auto; }
+.rc-detail .rc-pg-foot .q-btn .q-btn__content > .q-icon { flex: none; }
 // the conversation page fits without scrolling: the reply box takes what is left, the pills are one row, the drop zone one line
 .rc-main.rc-detail .rc-pg-main > .rc-m-compose { flex: 1 0 auto; display: flex; flex-direction: column; }
 .rc-main.rc-detail .rc-m-compose .rc-reply { flex: 1 1 auto; min-height: 0; gap: 10px; }

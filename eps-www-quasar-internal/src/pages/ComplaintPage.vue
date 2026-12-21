@@ -539,7 +539,7 @@
                             <!-- fixed under the page, outside the scroll, like the create windows: Back on the left, Submit on the right
                                  (the Submit button of whatever form is open is placed here, see Teleport) -->
                             <div v-if="activeTab == 'responses' || (activeTab == 'manage' && canManage && manageType)" id="cd-foot" class="rc-pg-foot">
-                                <q-btn v-if="activeTab == 'manage'" flat no-caps color="grey-8" label="Cancel" @click="manageType = null"><q-tooltip>Leave this and go back to the choices</q-tooltip></q-btn>
+                                <q-btn v-if="activeTab == 'manage'" flat no-caps color="grey-8" icon="bi-x-lg" label="Cancel" @click="manageType = null"><q-tooltip>Leave this and go back to the choices</q-tooltip></q-btn>
                                 <q-space />
                             </div>
                             <!-- the Activity tab: the overview of the activity in the main column, the trail in the right-hand panel
@@ -777,7 +777,7 @@
                                     </template>
                                 </template>
                                 </div>
-                                <Teleport v-if="canAskAi" defer to="#cd-foot"><q-btn no-caps unelevated :color="(!aiActive && !replyPending && markAsDone) ? 'positive' : 'primary'" label="submit" class="rc-send rc-reply-send" :disable="replyDisabled" @click="submitReply" /></Teleport>
+                                <Teleport v-if="canAskAi" defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated :color="(!aiActive && !replyPending && markAsDone) ? 'positive' : 'primary'" label="submit" class="rc-send rc-reply-send" :disable="replyDisabled" @click="submitReply" /></Teleport>
                             </q-card-section>
                             <!-- The resolution time: 1 day to acknowledge and 3 days to resolve, and ONE 3-day extension the
                                  office handling the feedback (or a super/admin) can ask for. -->
@@ -996,7 +996,7 @@
                                     v-if="manageType === 'cancel'" v-model="confirmCancel" dense class="q-mt-sm rc-confirm"
                                     label="I understand this closes it for every office."
                                 />
-                                <Teleport defer to="#cd-foot"><q-btn no-caps unelevated :color="manageType === 'cancel' ? 'negative' : 'primary'" class="rc-send rc-reply-send" label="submit" :disable="!!statusProblems.length || !statusChoice" @click="remarksTouched = true; requestStatusChange(statusChoice)" /></Teleport>
+                                <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated :color="manageType === 'cancel' ? 'negative' : 'primary'" class="rc-send rc-reply-send" label="submit" :disable="!!statusProblems.length || !statusChoice" @click="remarksTouched = true; requestStatusChange(statusChoice)" /></Teleport>
                             </q-card-section>
                             </div>
                             <!-- Manage, before an action is picked: the details and the history of the feedback, like every other Manage -->
@@ -2511,6 +2511,11 @@ const resolutionHeadline = computed(() => {
 
 const fmtFull = (value) => (value ? moment(value).format('MMM DD, YYYY hh:mm A') : '—');
 // the dates and deadlines of this feedback, one row each; a row may carry one pill (the outcome) on the same line
+const SENTIMENT_LOOK = {
+    positive: { text: 'positive', tone: 'ok', row: 'teal', icon: 'bi-emoji-smile' },
+    neutral: { text: 'neutral', tone: 'warn', row: 'amber', icon: 'bi-emoji-neutral' },
+    negative: { text: 'negative', tone: 'bad', row: 'red', icon: 'bi-emoji-frown' },
+};
 const detailRows = computed(() => {
     const d = ComplaintStore.details;
     if (!d) return [];
@@ -2522,6 +2527,12 @@ const detailRows = computed(() => {
         { label: 'Reference', value: d.referenceNo, icon: 'bi-hash', tone: 'red' },
         { label: 'Filed', value: fmtFull(d.createdAt), icon: 'bi-calendar-check', tone: 'teal' },
         { label: 'Channel', value: VIA_CHANNEL[d.via] || d.via || '—', icon: 'bi-phone', tone: 'purple' },
+        // how the AI read the words when it was filed: the reading, and why
+        {
+            label: 'How it reads', icon: SENTIMENT_LOOK[d.sentiment]?.icon || 'bi-emoji-neutral', tone: SENTIMENT_LOOK[d.sentiment]?.row || 'blue',
+            value: d.sentiment ? (d.sentimentReason || 'Read by the AI when it was filed.') : 'The AI has not read this one yet.',
+            pill: { text: d.sentiment ? SENTIMENT_LOOK[d.sentiment].text : 'not read', tone: d.sentiment ? SENTIMENT_LOOK[d.sentiment].tone : 'off', tip: d.sentimentAt ? 'Read ' + fmtFull(d.sentimentAt) : '' },
+        },
         { label: 'Resolution due', value: d.resolutionDeadline ? fmtFull(d.resolutionDeadline) : 'Not routed yet', icon: 'bi-hourglass-split', tone: 'amber', pill: terminal ? null : outcome },
     ];
     if (d.extensionGrantedAt) {

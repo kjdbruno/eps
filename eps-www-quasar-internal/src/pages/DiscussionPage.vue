@@ -420,7 +420,7 @@
                         <!-- ===== manage: the same pages as the feedback window ===== -->
                         <div v-if="detailTab === 'manage' && isSupervisor" class="rc-page rc-page--manage">
                             <div v-if="manageType" id="cd-foot" class="rc-pg-foot">
-                                <q-btn flat no-caps color="grey-8" label="Cancel" @click="manageType = null"><q-tooltip>Leave this and go back to the choices</q-tooltip></q-btn>
+                                <q-btn flat no-caps color="grey-8" icon="bi-x-lg" label="Cancel" @click="manageType = null"><q-tooltip>Leave this and go back to the choices</q-tooltip></q-btn>
                                 <q-space />
                             </div>
 
@@ -475,7 +475,7 @@
                                             <div><b>{{ e.title }}</b><span>{{ e.text }}</span></div>
                                         </div>
                                     </div>
-                                    <Teleport defer to="#cd-foot"><q-btn no-caps unelevated :color="statusAction === 'close' ? 'negative' : 'positive'" class="rc-send rc-reply-send" label="submit" :loading="statusLoading" @click="toggleStatus(statusAction)" /></Teleport>
+                                    <Teleport defer to="#cd-foot"><q-btn icon="bi-check-lg" no-caps unelevated :color="statusAction === 'close' ? 'negative' : 'positive'" class="rc-send rc-reply-send" label="submit" :loading="statusLoading" @click="toggleStatus(statusAction)" /></Teleport>
                                 </div>
                             </div>
 
