@@ -94,14 +94,13 @@
 </template>
 
 <script setup>
+import { notify } from 'src/boot/sweetalert';
 import { ref, computed, onMounted } from 'vue';
-import { useQuasar } from 'quasar';
 import { api } from 'src/boot/axios';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import PreferenceRail from 'src/components/PreferenceRail.vue';
 import MaintenanceDialog from 'src/components/MaintenanceDialog.vue';
 
-const $q = useQuasar();
 const status = ref(null);
 const rows = ref([]);
 const loading = ref(false);
@@ -139,7 +138,7 @@ const load = async () => {
         status.value = s.data;
         rows.value = h.data.items;
     } catch (error) {
-        $q.notify({ type: 'negative', message: error?.response?.data?.message || 'The status could not be loaded.' });
+        notify({ type: 'negative', message: error?.response?.data?.message || 'The status could not be loaded.' });
     }
 };
 

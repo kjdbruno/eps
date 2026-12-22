@@ -138,8 +138,8 @@
 </template>
 
 <script setup>
+import { notify } from 'src/boot/sweetalert';
 import { ref, computed, onBeforeUnmount } from 'vue';
-import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import { api } from 'src/boot/axios';
 import { useAuthStore } from 'src/stores/auth-store';
@@ -157,7 +157,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'changed']);
 
-const $q = useQuasar();
 const router = useRouter();
 const authStore = useAuthStore();
 
@@ -205,7 +204,7 @@ const size = (b) => {
     return Math.max(1, Math.round(n / 1024)) + ' KB';
 };
 const when = (d) => (d ? new Date(d).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-const fail = (error, fallback) => $q.notify({ type: 'negative', message: error?.response?.data?.message || fallback });
+const fail = (error, fallback) => notify({ type: 'negative', message: error?.response?.data?.message || fallback });
 
 // ---- the pages: action, then the details of what was chosen, then the review
 const confirmed = computed(() => confirmText.value.trim() === 'RESTORE');
@@ -305,7 +304,7 @@ const download = async () => {
         started.value = true;
         // the window is done: the download goes on in the browser
         emit('update:modelValue', false);
-        $q.notify({ type: 'positive', message: 'Making the backup. The download starts as soon as it is ready.' });
+        notify({ type: 'positive', message: 'Making the backup. The download starts as soon as it is ready.' });
         setTimeout(() => { downloading.value = false; emit('changed'); }, 15000);
         setTimeout(() => emit('changed'), 60000);
     } catch (error) {

@@ -134,6 +134,7 @@
 </template>
 
 <script setup>
+import { notify } from 'src/boot/sweetalert';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useQuasar } from 'quasar';
@@ -400,7 +401,7 @@ const desktopState = computed(() => {
 const desktopLabel = computed(() => ({ on: 'On', off: 'Off', ask: 'Turn on', blocked: 'Blocked' }[desktopState.value] || ''));
 const toggleDesktop = async () => {
     if (desktopState.value === 'blocked') {
-        $q.notify({ type: 'warning', message: 'Desktop notifications are blocked. Allow them for this site in your browser settings (the lock icon beside the address).' });
+        notify({ type: 'warning', message: 'Desktop notifications are blocked. Allow them for this site in your browser settings (the lock icon beside the address).' });
         return;
     }
     if (desktopState.value === 'on') {

@@ -288,8 +288,8 @@
 </template>
 
 <script setup>
+import { notify } from 'src/boot/sweetalert';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useQuasar } from 'quasar';
 import { api } from 'src/boot/axios';
 import { useSosStore } from 'src/stores/sos-store';
 import { sosKind } from 'src/utils/sosKinds';
@@ -303,7 +303,6 @@ import EmptyState from 'src/components/EmptyState.vue';
 import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 const sos = useSosStore();
-const $q = useQuasar();
 
 const PILLS = { open: 'rc-pill--bad', acknowledged: 'rc-pill--warn', resolved: 'rc-pill--ok', cancelled: 'rc-pill--off' };
 const TONES = { open: 'bad', acknowledged: 'warn', resolved: 'ok', cancelled: 'off' };
@@ -513,7 +512,7 @@ watch(() => sos.wanted, (id) => {
     open(id);
 });
 
-const fail = (error) => $q.notify({ type: 'negative', message: error.response?.data?.message || 'That did not reach the server. Try again.' });
+const fail = (error) => notify({ type: 'negative', message: error.response?.data?.message || 'That did not reach the server. Try again.' });
 
 const acknowledge = async (id) => {
     busyId.value = id;
@@ -560,10 +559,10 @@ const resolve = async () => {
 const copy = async (text, message) => {
     try {
         await navigator.clipboard.writeText(text);
-        $q.notify({ message });
+        notify({ message });
     } catch {
         // the clipboard is closed to a page that is not on https or localhost
-        $q.notify({ message: text, timeout: 8000 });
+        notify({ message: text, timeout: 8000 });
     }
 };
 
