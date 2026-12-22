@@ -15,6 +15,7 @@ import '../../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
+import '../widgets/eps_prompt.dart';
 import '../widgets/evidence_gallery.dart';
 import '../widgets/feed_page.dart' show kListBackground;
 import '../widgets/feedback_feed_card.dart';
@@ -683,9 +684,10 @@ Future<void> _confirmCloseAccount(
   final navigator = Navigator.of(context);
   final router = GoRouter.of(page);
   final messengerOfApp = ScaffoldMessenger.of(page);
-  final closed = await showDialog<bool>(
-    context: context,
-    builder: (_) => _CloseAccountDialog(auth: auth),
+  final closed = await showEpsPromptSheet<bool>(
+    context,
+    (_) => _CloseAccountSheet(auth: auth),
+    dismissible: false,
   );
   if (closed != true) return;
   if (navigator.canPop()) navigator.pop();
@@ -693,16 +695,16 @@ Future<void> _confirmCloseAccount(
   snackOn(messengerOfApp, tr('Your account has been deleted.'));
 }
 
-class _CloseAccountDialog extends StatefulWidget {
-  const _CloseAccountDialog({required this.auth});
+class _CloseAccountSheet extends StatefulWidget {
+  const _CloseAccountSheet({required this.auth});
 
   final AuthController auth;
 
   @override
-  State<_CloseAccountDialog> createState() => _CloseAccountDialogState();
+  State<_CloseAccountSheet> createState() => _CloseAccountSheetState();
 }
 
-class _CloseAccountDialogState extends State<_CloseAccountDialog> {
+class _CloseAccountSheetState extends State<_CloseAccountSheet> {
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -764,64 +766,71 @@ class _CloseAccountDialogState extends State<_CloseAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(tr('Delete your account?')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            tr('You will be signed out and will not be able to sign in again. '
-                'Your name, email and contact number are removed from the account.\n\n'
-                'Feedback you already filed stays with the City so the offices can finish '
-                'acting on it, without your name on it.'),
-          ),
-          const SizedBox(height: 16),
-          if (_withGoogle) ...[
-            Text(
-              tr('You signed up with Google, so you will confirm with the same Google account.'),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: Color(0xFFC41E3A)),
-                ),
-              ),
-          ] else
-            TextField(
-              controller: _password,
-              obscureText: true,
-              enabled: !_busy,
-              autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(
-                labelText: tr('Your password'),
-                errorText: _error,
-              ),
-              onSubmitted: (_) => _submit(),
-            ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: Text(tr('Cancel')),
+    // not swiped away or backed out of while the account is being closed
+    return PopScope(
+      canPop: !_busy,
+      child: EpsPromptBody(
+        icon: Icons.delete_outline_rounded,
+        danger: true,
+        title: tr('Delete your account?'),
+        message: tr(
+          'You will be signed out and will not be able to sign in again. '
+          'Your name, email and contact number are removed from the account.\n\n'
+          'Feedback you already filed stays with the City so the offices can finish '
+          'acting on it, without your name on it.',
         ),
-        TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: const Color(0xFFC41E3A),
-          ),
-          onPressed: _busy ? null : _submit,
-          child: Text(
-            _busy
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_withGoogle) ...[
+              Text(
+                tr('You signed up with Google, so you will confirm with the same Google account.'),
+                textAlign: TextAlign.center,
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Color(0xFFC41E3A)),
+                  ),
+                ),
+            ] else
+              TextField(
+                controller: _password,
+                obscureText: true,
+                enabled: !_busy,
+                autofillHints: const [AutofillHints.password],
+                decoration: InputDecoration(
+                  labelText: tr('Your password'),
+                  errorText: _error,
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+          ],
+        ),
+        actions: [
+          EpsPromptButton<bool>(
+            EpsPromptAction(
+              tr('Delete account'),
+              true,
+              primary: true,
+              danger: true,
+            ),
+            label: _busy
                 ? tr('Deleting…')
                 : (_withGoogle
                     ? tr('Confirm with Google')
                     : tr('Delete account')),
+            onPressed: _busy ? null : _submit,
           ),
-        ),
-      ],
+          EpsPromptButton<bool>(
+            EpsPromptAction(tr('Cancel'), false),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
     );
   }
 }

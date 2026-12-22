@@ -6,6 +6,7 @@ import '../../l10n/lang.dart';
 import '../../state/sos_controller.dart';
 import '../../theme/app_theme.dart';
 import '../screens/hotlines_screen.dart' show dialNumber;
+import 'eps_prompt.dart';
 import 'sos_kinds.dart';
 
 const _red = Color(0xFFC41E3A);
@@ -15,28 +16,20 @@ Future<void> showSosSheet(BuildContext context) async {
   final sos = context.read<SosController>();
   // the Superadmin switched SOS off: the button stays, and says so (an SOS already open can still be followed)
   if (!sos.enabled && !sos.active) {
-    await showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(tr('SOS is currently disabled')),
-        content: Text(
-          tr('This part of the system is switched off for now. In an emergency call 911.'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: Text(tr('OK')),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialog);
-              dialNumber(context, '911');
-            },
-            child: Text(tr('Call 911')),
-          ),
-        ],
+    final call = await showEpsPrompt<bool>(
+      context,
+      icon: Icons.sos_rounded,
+      danger: true,
+      title: tr('SOS is currently disabled'),
+      message: tr(
+        'This part of the system is switched off for now. In an emergency call 911.',
       ),
+      actions: [
+        EpsPromptAction(tr('Call 911'), true, primary: true, danger: true),
+        EpsPromptAction(tr('OK'), false),
+      ],
     );
+    if (call == true && context.mounted) await dialNumber(context, '911');
     return;
   }
   sos.clearChoice();
@@ -62,24 +55,18 @@ class SosSheet extends StatelessWidget {
 
   Future<void> _confirmCancel(BuildContext context) async {
     final sos = context.read<SosController>();
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(tr('Cancel your SOS?')),
-        content: Text(
-          tr('The dispatcher is told you cancelled it, and your location stops being sent.'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: Text(tr('Keep it open')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(tr('Cancel SOS')),
-          ),
-        ],
+    final yes = await showEpsPrompt<bool>(
+      context,
+      icon: Icons.cancel_outlined,
+      danger: true,
+      title: tr('Cancel your SOS?'),
+      message: tr(
+        'The dispatcher is told you cancelled it, and your location stops being sent.',
       ),
+      actions: [
+        EpsPromptAction(tr('Cancel SOS'), true, primary: true, danger: true),
+        EpsPromptAction(tr('Keep it open'), false),
+      ],
     );
     if (yes == true) await sos.cancel();
   }
