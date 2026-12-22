@@ -117,7 +117,6 @@
         <q-page-container>
             <!-- the sign-in page fills the whole window by itself, so it gets no padding around it -->
             <q-page :class="route.name === 'login' ? 'q-pa-none' : 'q-pa-lg'">
-                <FeatureBar v-if="route.name !== 'login'" />
                 <router-view />
             </q-page>
         </q-page-container>
@@ -128,6 +127,7 @@
 
         <!-- an SOS that nobody has answered, over whatever page is open -->
         <SosAlarmBar v-if="showHeader" />
+        <FeatureBar v-if="showHeader" />
 
         <!-- an account that still has the password it was given has to choose its own before anything else -->
         <ForcePasswordDialog />

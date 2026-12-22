@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/lang.dart';
 import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
+import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/feed_page.dart';
@@ -87,7 +88,10 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
           (label, () => setState(() => _filter = without)),
       ],
       onFilter: _openFilter,
-      action: _fileButton(),
+      // switched off: nothing new can be filed, so no button
+      action: context.watch<FeaturesController>().on('feedback')
+          ? _fileButton()
+          : null,
       emptyIcon: Icons.description_outlined,
       emptyText: tr('Nothing filed yet'),
       loadingText: tr('Loading feedback...'),

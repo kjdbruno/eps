@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../l10n/lang.dart';
 import '../state/auth_controller.dart';
-import '../ui/widgets/feature_off.dart';
 import '../ui/screens/account_forms_screen.dart';
 import '../ui/screens/announcements_screen.dart';
 import '../ui/screens/change_password_screen.dart';
@@ -56,29 +54,19 @@ class AppRouter {
       // and the verification codes are slide-up sheets over it (see ui/widgets/auth_sheet.dart).
       GoRoute(
         path: '/file-complaint',
-        builder: (_, __) => FeatureGate(
-          feature: 'feedback',
-          name: tr('Feedback'),
-          child: const FileComplaintScreen(),
-        ),
+        builder: (_, __) => const FileComplaintScreen(),
       ),
 
       // Detail screens — top-level, so they cover the shell when pushed.
       GoRoute(
         path: '/discussions/:id',
-        builder: (_, s) => FeatureGate(
-          feature: 'discussion',
-          name: tr('Discussions'),
-          child: DiscussionThreadScreen(id: int.parse(s.pathParameters['id']!)),
-        ),
+        builder: (_, s) =>
+            DiscussionThreadScreen(id: int.parse(s.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/polls/:id',
-        builder: (_, s) => FeatureGate(
-          feature: 'survey',
-          name: tr('Surveys'),
-          child: PollVoteScreen(id: int.parse(s.pathParameters['id']!)),
-        ),
+        builder: (_, s) =>
+            PollVoteScreen(id: int.parse(s.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/my-complaints/:id',
@@ -89,30 +77,12 @@ class AppRouter {
       // Guest-accessible list screens (also reachable, unshelled, when logged out)
       GoRoute(
         path: '/discussions',
-        builder: (_, __) => FeatureGate(
-          feature: 'discussion',
-          name: tr('Discussions'),
-          child: const DiscussionListScreen(),
-        ),
+        builder: (_, __) => const DiscussionListScreen(),
       ),
-      GoRoute(
-        path: '/polls',
-        builder: (_, __) => FeatureGate(
-          feature: 'survey',
-          name: tr('Surveys'),
-          child: const PollListScreen(),
-        ),
-      ),
+      GoRoute(path: '/polls', builder: (_, __) => const PollListScreen()),
 
       // The numbers to call: for everyone, signed in or not.
-      GoRoute(
-        path: '/hotlines',
-        builder: (_, __) => FeatureGate(
-          feature: 'directory',
-          name: tr('Directory'),
-          child: const HotlinesScreen(),
-        ),
-      ),
+      GoRoute(path: '/hotlines', builder: (_, __) => const HotlinesScreen()),
 
       // The profile, over the shell; its path keeps it behind the sign-in like the tabs.
       GoRoute(path: '/home/profile', builder: (_, __) => const ProfileScreen()),
@@ -127,11 +97,7 @@ class AppRouter {
       ),
       GoRoute(
         path: '/home/announcements',
-        builder: (_, __) => FeatureGate(
-          feature: 'announcement',
-          name: tr('Announcements'),
-          child: const AnnouncementsScreen(),
-        ),
+        builder: (_, __) => const AnnouncementsScreen(),
       ),
 
       // Authenticated area — bottom-nav shell.
@@ -158,11 +124,7 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: '/home/file',
-                builder: (_, __) => FeatureGate(
-                  feature: 'feedback',
-                  name: tr('Feedback'),
-                  child: const FileComplaintScreen(page: true),
-                ),
+                builder: (_, __) => const FileComplaintScreen(page: true),
               ),
             ],
           ),
@@ -170,11 +132,7 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: '/home/discussions',
-                builder: (_, __) => FeatureGate(
-                  feature: 'discussion',
-                  name: tr('Discussions'),
-                  child: const DiscussionListScreen(),
-                ),
+                builder: (_, __) => const DiscussionListScreen(),
               ),
             ],
           ),
@@ -182,11 +140,7 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: '/home/polls',
-                builder: (_, __) => FeatureGate(
-                  feature: 'survey',
-                  name: tr('Surveys'),
-                  child: const PollListScreen(),
-                ),
+                builder: (_, __) => const PollListScreen(),
               ),
             ],
           ),

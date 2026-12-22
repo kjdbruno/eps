@@ -6,9 +6,11 @@ import '../../api/api_exception.dart';
 import '../../l10n/lang.dart';
 import '../../models/announcement.dart';
 import '../../services/announcement_service.dart';
+import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/announcement_card.dart';
 import '../widgets/detail_scaffold.dart';
+import '../widgets/feature_off.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/feed_page.dart';
@@ -191,6 +193,11 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
       icon: Icons.campaign_rounded,
       tag: a == null ? tr('Announcement') : tr(a.kind),
       children: [
+        if (!context.watch<FeaturesController>().on('announcement'))
+          FeatureBanner(
+            name: tr('Announcements'),
+            margin: const EdgeInsets.only(bottom: 14),
+          ),
         if (_error != null)
           EmptyState(
             icon: Icons.campaign_outlined,
@@ -235,21 +242,23 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Column(
-                children: [
-                  HeartButton(a),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${a.likeCount}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.body,
+              if (context.watch<FeaturesController>().on('announcement')) ...[
+                const SizedBox(width: 10),
+                Column(
+                  children: [
+                    HeartButton(a),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${a.likeCount}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.body,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 16),

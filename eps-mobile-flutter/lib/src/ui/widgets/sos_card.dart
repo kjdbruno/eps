@@ -14,6 +14,10 @@ class SosPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // switched off by the Superadmin: the button is not there (an SOS that is still open keeps it)
+    if (!context.select<SosController, bool>((sos) => sos.visible)) {
+      return const SizedBox.shrink();
+    }
     final on = context.select<SosController, bool>((sos) => sos.active);
     final ink = on ? AppTheme.ink : _red;
     return Semantics(
@@ -59,6 +63,9 @@ class SosCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.select<SosController, bool>((sos) => sos.visible)) {
+      return const SizedBox.shrink();
+    }
     final on = context.select<SosController, bool>((sos) => sos.active);
     final round = BorderRadius.circular(24);
     return DecoratedBox(

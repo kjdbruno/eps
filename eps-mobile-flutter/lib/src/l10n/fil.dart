@@ -3,6 +3,13 @@
 // Where the citizen web portal already says the same thing, its wording is reused (eps-www-quasar-external/src/i18n/fil.js).
 // A label missing here stays in English.
 const filipino = <String, String>{
+  'Read-only': 'Read-only',
+  'Locked: Feedback is read-only right now, so follow-ups cannot be added.':
+      'Naka-lock: read-only muna ang Feedback, kaya hindi makapagdagdag ng follow-up.',
+  'Locked: Discussion is read-only right now, so new comments cannot be added.':
+      'Naka-lock: read-only muna ang Discussion, kaya hindi makapagdagdag ng komento.',
+  'Locked: Survey is read-only right now, so answers cannot be added.':
+      'Naka-lock: read-only muna ang Survey, kaya hindi makapagsagot.',
   '{name} is read-only right now': 'Ang {name} ay read-only muna',
   'You can still read everything, but nothing new can be added until it is switched on again.':
       'Mababasa pa rin ang lahat, pero wala munang maidaragdag hangga\'t hindi ito muling binubuksan.',

@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/lang.dart';
 import '../../models/complaint.dart';
 import '../../models/discussion.dart';
 import '../../models/poll.dart';
+import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import 'duo_icon.dart';
 import 'evidence_gallery.dart';
+import 'feature_off.dart';
 import 'format.dart';
 
 /// The dark of the card titles and of the round arrow, as on the announcement cards.
@@ -75,10 +78,14 @@ class HomeCardData {
     required this.footer,
     required this.body,
     this.note = '',
+    this.feature,
   });
 
   /// "Feedback", "Discussion" or "Survey".
   final String kind;
+
+  /// The switch this card belongs to (Preference > Features): while it is off the card says it is read-only.
+  final String? feature;
   final DuoGlyph glyph;
   final String status;
   final String title;
@@ -105,6 +112,7 @@ class HomeCardData {
             : tr('With {office}', {'office': c.offices.first.label}),
         note: c.offices.length > 1 ? '+${c.offices.length - 1}' : '',
         body: _Journey(c.status),
+        feature: 'feedback',
       );
 
   factory HomeCardData.discussion(Discussion d) => HomeCardData(
@@ -115,6 +123,7 @@ class HomeCardData {
         meta: tr('Opened {when}', {'when': _when(d.createdAt)}),
         footer: _counted(d.commentCount, '{n} comment', '{n} comments'),
         body: _Talk(d),
+        feature: 'discussion',
       );
 
   factory HomeCardData.poll(Poll p) => HomeCardData(
@@ -128,6 +137,7 @@ class HomeCardData {
             ? tr('You answered')
             : (p.isOpen ? tr('Tap to answer') : tr('Closed')),
         body: _Ballot(p),
+        feature: 'survey',
       );
 }
 
@@ -194,11 +204,27 @@ class HomeDeckCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  data.meta,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppTheme.mute),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        data.meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.mute,
+                        ),
+                      ),
+                    ),
+                    if (data.feature != null &&
+                        !context
+                            .watch<FeaturesController>()
+                            .on(data.feature!)) ...[
+                      const SizedBox(width: 8),
+                      const ReadOnlyBadge(),
+                    ],
+                  ],
                 ),
               ],
             ),

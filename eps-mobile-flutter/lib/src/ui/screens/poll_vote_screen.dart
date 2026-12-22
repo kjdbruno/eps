@@ -8,6 +8,7 @@ import '../../services/poll_service.dart';
 import '../../state/auth_controller.dart';
 import '../../state/guest_identity.dart';
 import '../widgets/detail_scaffold.dart';
+import '../widgets/feature_off.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/eps_ui.dart';
@@ -139,6 +140,11 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
         icon: Icons.bar_chart_rounded,
         tag: tr('Public survey'),
         children: [
+          if (!context.watch<FeaturesController>().on('survey'))
+            FeatureBanner(
+              name: tr('Survey'),
+              margin: const EdgeInsets.only(bottom: 12),
+            ),
           SheetHead(
             title: poll.question,
             chip: StatusChip(poll.status),
@@ -174,10 +180,49 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
                 ),
               ),
             ),
-          if (!poll.showResults) ..._form(poll) else ..._results(poll),
+          if (!poll.showResults &&
+              !context.watch<FeaturesController>().on('survey'))
+            ..._locked(poll)
+          else if (!poll.showResults)
+            ..._form(poll)
+          else
+            ..._results(poll),
         ],
       ),
     );
+  }
+
+  // ------------------------------------------------------------------ switched off
+
+  /// The questions as they are, to read, with the place for the answers saying it is locked.
+  List<Widget> _locked(Poll poll) {
+    return [
+      const SectionLabel('the questions'),
+      for (var i = 0; i < poll.questions.length; i++)
+        _questionCard(
+          i + 1,
+          poll.questions[i],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final o in poll.questions[i].options)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '•  ${o.label}',
+                    style: const TextStyle(fontSize: 14, color: AppTheme.body),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 6),
+      LockedNote(
+        tr(
+          'Locked: Survey is read-only right now, so answers cannot be added.',
+        ),
+      ),
+    ];
   }
 
   // ------------------------------------------------------------------ the questions to answer

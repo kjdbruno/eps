@@ -701,10 +701,18 @@ class HandledBy extends StatelessWidget {
 /// One message of the conversation: City Hall's on the left with the faces to rate it, the
 /// citizen's own follow-ups on the right.
 class UpdateBubble extends StatelessWidget {
-  const UpdateBubble(this.response, {super.key, required this.onRate});
+  const UpdateBubble(
+    this.response, {
+    super.key,
+    required this.onRate,
+    this.canRate = true,
+  });
 
   final ComplaintResponse response;
   final void Function(int responseId, int rate) onRate;
+
+  /// False while Feedback is read-only: the faces to rate it are not shown.
+  final bool canRate;
 
   @override
   Widget build(BuildContext context) {
@@ -736,7 +744,7 @@ class UpdateBubble extends StatelessWidget {
             const SizedBox(height: 10),
             EvidenceGallery(files: r.files),
           ],
-          if (!mine) ...[
+          if (!mine && canRate) ...[
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 10),
               child: Divider(height: 1, color: Color(0xFFEEF2F8)),

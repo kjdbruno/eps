@@ -8,6 +8,7 @@ import '../../l10n/lang.dart';
 import '../../models/announcement.dart';
 import '../../services/announcement_service.dart';
 import '../../state/auth_controller.dart';
+import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import 'app_snack.dart';
 import 'format.dart';
@@ -70,6 +71,10 @@ class HeartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // switched off: nothing can be hearted any more
+    if (!context.watch<FeaturesController>().on('announcement')) {
+      return const SizedBox.shrink();
+    }
     return Semantics(
       button: true,
       toggled: item.liked,

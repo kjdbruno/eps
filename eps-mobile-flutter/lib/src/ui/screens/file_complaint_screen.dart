@@ -18,7 +18,6 @@ import '../widgets/photo_picker.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_loader.dart';
 import '../../l10n/lang.dart';
-import '../widgets/feature_off.dart';
 
 /// Handles both flows, deciding by auth state (same split as the web
 /// `ComplaintForm` `mode` prop):
@@ -731,8 +730,6 @@ final feedbackFiled = ValueNotifier<int>(0);
 /// itself, the confirmation shows on the page underneath, and this returns true — so the caller
 /// can refresh its list.
 Future<bool> showFileFeedbackSheet(BuildContext context) async {
-  if (!await ensureFeatureOn(context, 'feedback', tr('Feedback'))) return false;
-  if (!context.mounted) return false;
   // kept now: the sheet's own context is gone by the time the message is shown
   final messenger = ScaffoldMessenger.of(context);
   final filed = await showEpsSheet<_Filed>(

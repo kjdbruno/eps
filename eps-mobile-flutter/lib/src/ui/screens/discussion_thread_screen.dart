@@ -9,6 +9,7 @@ import '../../services/discussion_service.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/detail_scaffold.dart';
+import '../widgets/feature_off.dart';
 import '../widgets/format.dart';
 import '../widgets/sign_in_prompt.dart';
 import '../widgets/eps_ui.dart';
@@ -125,85 +126,102 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           child: SafeArea(
             top: false,
-            child: !d.isOpen
-                ? Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F2F5),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      tr('This discussion is closed to new comments.'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: const Color(0xFF6B7488), fontSize: 13),
+            child: !context.watch<FeaturesController>().on('discussion')
+                ? LockedNote(
+                    tr(
+                      'Locked: Discussion is read-only right now, so new comments cannot be added.',
                     ),
                   )
-                : !isAuthed
-                    ? SignInPrompt(
-                        message: tr('Sign in to join this discussion.'),
+                : !d.isOpen
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F2F5),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          tr('This discussion is closed to new comments.'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              color: const Color(0xFF6B7488), fontSize: 13),
+                        ),
                       )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (_error != null) ...[
-                            ErrorBox(_error!),
-                            const SizedBox(height: 8),
-                          ],
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                    : !isAuthed
+                        ? SignInPrompt(
+                            message: tr('Sign in to join this discussion.'),
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _comment,
-                                  minLines: 1,
-                                  maxLines: 4,
-                                  textCapitalization:
-                                      TextCapitalization.sentences,
-                                  decoration: InputDecoration(
-                                    hintText: tr('Share your thoughts...'),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(28),
-                                      borderSide: const BorderSide(
-                                        color: AppTheme.field,
-                                      ),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(28),
-                                      borderSide: const BorderSide(
-                                        color: AppTheme.field,
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(28),
-                                      borderSide: const BorderSide(
-                                        color: AppTheme.primary,
-                                        width: 1.5,
+                              if (_error != null) ...[
+                                ErrorBox(_error!),
+                                const SizedBox(height: 8),
+                              ],
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _comment,
+                                      minLines: 1,
+                                      maxLines: 4,
+                                      textCapitalization:
+                                          TextCapitalization.sentences,
+                                      decoration: InputDecoration(
+                                        hintText: tr('Share your thoughts...'),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(28),
+                                          borderSide: const BorderSide(
+                                            color: AppTheme.field,
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(28),
+                                          borderSide: const BorderSide(
+                                            color: AppTheme.field,
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(28),
+                                          borderSide: const BorderSide(
+                                            color: AppTheme.primary,
+                                            width: 1.5,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              IconButton.filled(
-                                onPressed: _posting ||
-                                        !context
-                                            .watch<FeaturesController>()
-                                            .on('discussion')
-                                    ? null
-                                    : _post,
-                                icon: _posting
-                                    ? const DotsSpinner(color: Colors.white)
-                                    : const Icon(Icons.send_rounded, size: 20),
+                                  const SizedBox(width: 8),
+                                  IconButton.filled(
+                                    onPressed: _posting ||
+                                            !context
+                                                .watch<FeaturesController>()
+                                                .on('discussion')
+                                        ? null
+                                        : _post,
+                                    icon: _posting
+                                        ? const DotsSpinner(color: Colors.white)
+                                        : const Icon(
+                                            Icons.send_rounded,
+                                            size: 20,
+                                          ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
           ),
         ),
         children: [
+          if (!context.watch<FeaturesController>().on('discussion'))
+            FeatureBanner(
+              name: tr('Discussion'),
+              margin: const EdgeInsets.only(bottom: 12),
+            ),
           SheetHead(
             title: d.title,
             chip: StatusChip(d.status),

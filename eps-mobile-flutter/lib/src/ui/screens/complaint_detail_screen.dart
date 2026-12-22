@@ -7,6 +7,7 @@ import '../../l10n/lang.dart';
 import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
+import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/detail_scaffold.dart';
@@ -14,6 +15,7 @@ import '../widgets/duo_icon.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/eps_ui.dart';
 import '../widgets/evidence_gallery.dart';
+import '../widgets/feature_off.dart';
 import '../widgets/feedback_detail.dart';
 import '../widgets/sign_in_prompt.dart';
 
@@ -370,7 +372,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             ),
           ),
         ),
-      if (!c.isTerminal) _cancelBlock(),
+      // no cancelling while Feedback is read-only
+      if (!c.isTerminal && context.watch<FeaturesController>().on('feedback'))
+        _cancelBlock(),
     ];
   }
 
@@ -387,7 +391,12 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     }
     return [
       // oldest at the top, so it reads down to the box to write in
-      for (final r in c.responses.reversed) UpdateBubble(r, onRate: _rate),
+      for (final r in c.responses.reversed)
+        UpdateBubble(
+          r,
+          onRate: _rate,
+          canRate: context.watch<FeaturesController>().on('feedback'),
+        ),
     ];
   }
 
@@ -429,6 +438,13 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             ),
           ),
         ],
+      );
+    } else if (!context.watch<FeaturesController>().on('feedback')) {
+      // switched off: where the follow-up would be written says it is locked
+      child = LockedNote(
+        tr(
+          'Locked: Feedback is read-only right now, so follow-ups cannot be added.',
+        ),
       );
     } else if (_tab == _overview && _cancelOpen) {
       child = Row(
@@ -524,6 +540,12 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     pages: _pages,
                     index: _tab,
                     onTap: _show,
+                  ),
+                if (c != null &&
+                    !context.watch<FeaturesController>().on('feedback'))
+                  FeatureBanner(
+                    name: tr('Feedback'),
+                    margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
                   ),
                 Expanded(child: _body(c, snap.error)),
               ],

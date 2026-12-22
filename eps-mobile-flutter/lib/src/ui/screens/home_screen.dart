@@ -10,7 +10,6 @@ import '../../models/discussion.dart';
 import '../../models/poll.dart';
 import '../../services/announcement_service.dart';
 import '../../services/complaint_service.dart';
-import '../../state/features_controller.dart';
 import '../../services/discussion_service.dart';
 import '../../services/poll_service.dart';
 import '../../state/auth_controller.dart';
@@ -21,7 +20,6 @@ import 'complaint_detail_screen.dart';
 import 'discussion_thread_screen.dart';
 import 'poll_vote_screen.dart';
 import '../../realtime/live_refresh.dart';
-import '../widgets/feature_off.dart';
 import '../widgets/home_deck.dart';
 import '../widgets/home_deck_card.dart';
 import '../widgets/sos_card.dart';
@@ -236,7 +234,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
-    final features = context.watch<FeaturesController>();
     final name = auth.user?.firstname ?? 'there';
 
     return Scaffold(
@@ -365,14 +362,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
 
               // ---- announcements (out of the way while searching the cards) ----
-              if (_query.trim().isEmpty) ...[
-                if (!features.on('announcement'))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                    child: FeatureBanner(name: tr('Announcements')),
-                  ),
-                if (_news.isNotEmpty) ..._newsRow(context),
-              ],
+              if (_news.isNotEmpty && _query.trim().isEmpty)
+                ..._newsRow(context),
 
               // ---- chips ----
               Padding(
@@ -414,19 +405,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
               // ---- the big cards ----
               const SizedBox(height: 14),
-              // a category the Superadmin switched off can still be read, and says so
-              if (switch (_kind) {
-                _Kind.discussion when !features.on('discussion') => tr(
-                    'Discussions',
-                  ),
-                _Kind.poll when !features.on('survey') => tr('Surveys'),
-                _ => null,
-              }
-                  case final offName?)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                  child: FeatureBanner(name: offName),
-                ),
               SizedBox(
                 height: 380,
                 child: FutureBuilder<List<_Card>>(
