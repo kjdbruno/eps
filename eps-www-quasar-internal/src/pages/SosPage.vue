@@ -8,12 +8,12 @@
                 </div>
                 <!-- the same buttons and sizes as the period filter on the other pages -->
                 <div class="row items-center q-gutter-sm sp-controls">
-                    <div v-if="sos.alarmOn" class="sp-period-group">
-                        <q-btn no-caps unelevated size="sm" class="sp-period-btn" :class="sos.muted ? 'sp-period-btn--muted' : 'sp-period-btn--sound'" :aria-pressed="!sos.muted" @click="sos.setMuted(!sos.muted)">
+                    <div v-if="sos.alarmOn" class="sp-alarm-group">
+                        <q-btn no-caps unelevated size="sm" class="sp-alarm-btn" :class="sos.muted ? 'sp-alarm-btn--muted' : 'sp-alarm-btn--sound'" :aria-pressed="!sos.muted" @click="sos.setMuted(!sos.muted)">
                             <q-icon :name="sos.muted ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'" size="13px" class="q-mr-xs" />{{ sos.muted ? 'Alarm off' : 'Alarm on' }}
                             <q-tooltip>{{ sos.muted ? 'Turn the alarm sound on' : 'Mute the alarm sound' }}</q-tooltip>
                         </q-btn>
-                        <q-btn no-caps unelevated size="sm" class="sp-period-btn" @click="sos.testSound()">
+                        <q-btn no-caps unelevated size="sm" class="sp-alarm-btn" @click="sos.testSound()">
                             <q-icon name="bi-bell" size="12px" class="q-mr-xs" />Test
                             <q-tooltip>Play the alarm once</q-tooltip>
                         </q-btn>
@@ -588,8 +588,11 @@ onBeforeUnmount(() => {
 .sp-period-group { display: inline-flex; background: #F6F9FC; border: 1px solid #DCE4F0; border-radius: 8px; padding: 2px; gap: 2px; }
 .sp-period-btn { background: transparent; color: #4C5C79; min-height: 26px; padding: 0 12px; border-radius: 4px; }
 .sp-period-btn--active { background: var(--q-primary); color: #FFFFFF; }
-.sp-period-btn--sound { color: var(--q-primary); }
-.sp-period-btn--muted { background: #FCE8E6; color: #A52E22; }
+/* the alarm switch: its own look (it is not a Week / Month / Year choice), as tall as the year stepper and the period switch beside it */
+.sp-alarm-group { display: inline-flex; align-items: center; height: 44px; box-sizing: border-box; padding: 3px; gap: 2px; background: #EEF3FB; border-radius: 100px; }
+.sp-alarm-btn { height: 38px; min-height: 38px; padding: 0 16px; border-radius: 100px !important; font-weight: 600; background: transparent; color: #4C5C79; }
+.sp-alarm-btn--sound { background: #FFFFFF !important; color: var(--q-primary); box-shadow: 0 2px 6px rgba(32, 72, 136, .16); }
+.sp-alarm-btn--muted { background: #FCE8E6 !important; color: #A52E22; }
 
 .sp-cards { display: flex; flex-direction: column; gap: 12px; }
 .sp-card { overflow: hidden; background: #fff; border: 1px solid #F3DDA8; border-radius: 14px; cursor: pointer; }
