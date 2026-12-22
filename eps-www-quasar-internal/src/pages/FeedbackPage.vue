@@ -300,6 +300,7 @@ import CreateFeedbackComponent from '../components/CreateFeedbackComponent.vue';
 import PdfPreviewDialog from '../components/PdfPreviewDialog.vue';
 import Apexchart from 'vue3-apexcharts';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
+import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 const AuthStore = useAuthStore();
 const FeedbackStore = useFeedbackStore();
@@ -438,6 +439,7 @@ const analyticsPeriod = ref('year');
 // the week/month/year period buttons).
 const currentYear = new Date().getFullYear();
 const analyticsYear = ref(currentYear);
+followSharedPeriod(analyticsPeriod, analyticsYear); // what is picked here is kept for the other pages
 const analyticsRangeLabel = ref('');
 const analyticsScopeLabel = ref('');
 const locked = ref(false);

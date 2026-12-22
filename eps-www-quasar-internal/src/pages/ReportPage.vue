@@ -372,6 +372,7 @@ import { api } from 'src/boot/axios';
 import Apexchart from 'vue3-apexcharts';
 import { Toast } from 'src/boot/sweetalert';
 import PdfPreviewDialog from 'src/components/PdfPreviewDialog.vue';
+import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 // Shuffled fresh on every page load so charts don't render in the exact same color order every
 // visit — same 10-color theme (5 distinct, repeated 3x below to match the array length every
@@ -396,6 +397,7 @@ const nextChartColor = () => SHUFFLED_COLORS[_nextColorIdx++ % SHUFFLED_COLORS.l
 const currentYear = moment().year();
 const year = ref(currentYear);
 const period = ref('year'); // 'week' | 'month' | 'year': the report covers that last week, month or the whole year
+followSharedPeriod(period, year); // what is picked here is kept for the other pages
 // the dates the period covers: the same windows the other pages use (for a past year, its last week or month)
 const periodLabel = computed(() => {
     if (period.value === 'year') return String(year.value);

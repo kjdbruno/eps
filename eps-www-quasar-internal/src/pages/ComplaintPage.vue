@@ -1324,6 +1324,7 @@ import Swal from 'sweetalert2/dist/sweetalert2.js';
 import Apexchart from 'vue3-apexcharts';
 import CreateComplaintComponent from 'src/components/CreateComplaintComponent.vue';
 import LocationMap from 'src/components/LocationMap.vue';
+import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 const $q = useQuasar();
 const ComplaintStore = useComplaintStore();
@@ -1793,6 +1794,7 @@ const analyticsPeriod = ref('year'); // 'week' | 'month' | 'year' — sent to GE
 // browse a past year's data. Same pattern as FeedbackPage.vue's year stepper.
 const currentYear = new Date().getFullYear();
 const analyticsYear = ref(currentYear);
+followSharedPeriod(analyticsPeriod, analyticsYear); // what is picked here is kept for the other pages
 const analyticsRangeLabel = ref('');
 // Matches the trend-bucketing convention in ComplaintController (and the same computed used by
 // FeedbackPage.vue/DiscussionPage.vue/PollPage.vue): week -> daily buckets, month -> weekly,

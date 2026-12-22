@@ -336,6 +336,7 @@ import Apexchart from 'vue3-apexcharts';
 import SosAnalytics from 'src/components/SosAnalytics.vue';
 import TeamMemberModal from 'src/components/TeamMemberModal.vue';
 import DataAnalysisModal from 'src/components/DataAnalysisModal.vue';
+import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 const router = useRouter();
 const AuthStore = useAuthStore();
@@ -528,6 +529,7 @@ const loadWeather = async () => {
 const currentYear = moment().year();
 const overviewPeriod = ref('year'); // 'week' | 'month' | 'year'
 const overviewYear = ref(currentYear);
+followSharedPeriod(overviewPeriod, overviewYear); // what is picked here is kept for the other pages
 const overviewLoading = ref(false);
 const overviewScopeLabel = ref('');
 const overviewRangeLabel = ref('');

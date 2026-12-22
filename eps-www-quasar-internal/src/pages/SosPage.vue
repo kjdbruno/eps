@@ -300,6 +300,7 @@ import PreferenceDialog from 'src/components/PreferenceDialog.vue';
 import ManageActions from 'src/components/ManageActions.vue';
 import RecordTrail from 'src/components/RecordTrail.vue';
 import EmptyState from 'src/components/EmptyState.vue';
+import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 const sos = useSosStore();
 const $q = useQuasar();
@@ -327,6 +328,7 @@ const currentYear = new Date().getFullYear();
 const history = ref([]); // the ended ones of the chosen period
 const period = ref('year');
 const year = ref(currentYear);
+followSharedPeriod(period, year); // what is picked here is kept for the other pages
 const rangeLabel = ref('');
 const rangeSince = ref(null); // the first day of the chosen period
 const refreshing = ref(false);

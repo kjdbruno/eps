@@ -560,6 +560,7 @@ import { useAuthStore } from 'src/stores/auth-store';
 import Apexchart from 'vue3-apexcharts';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useSaveIssues } from 'src/composables/useSaveIssues';
+import { followSharedPeriod } from 'src/utils/sharedPeriod';
 
 const AuthStore = useAuthStore();
 // isSupervisor gates TRANSACTIONS (create/close/reopen/reassign) — monitoring excluded on
@@ -630,6 +631,7 @@ const formatLag = (minutes) => {
 const analyticsPeriod = ref('year'); // 'week' | 'month' | 'year'
 const currentYear = new Date().getFullYear();
 const analyticsYear = ref(currentYear);
+followSharedPeriod(analyticsPeriod, analyticsYear); // what is picked here is kept for the other pages
 const analyticsRangeLabel = ref('');
 const bucketUnitLabel = computed(() => analyticsPeriod.value === 'week' ? 'day' : analyticsPeriod.value === 'month' ? 'week' : 'month');
 
