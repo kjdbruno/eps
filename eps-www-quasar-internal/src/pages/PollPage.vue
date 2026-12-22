@@ -249,10 +249,10 @@
                             <span class="sv-q-n">{{ qi + 1 }}</span>
                             <q-input v-model="q.prompt" outlined dense class="col" :placeholder="`Question ${qi + 1}`" :error="showErrors && !q.prompt.trim()" no-error-icon hide-bottom-space />
                             <div class="sv-q-acts">
-                                <q-btn flat round dense size="sm" icon="bi-arrow-up" color="grey-8" :disable="qi === 0" @click="moveQuestion(qi, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
-                                <q-btn flat round dense size="sm" icon="bi-arrow-down" color="grey-8" :disable="qi === form.questions.length - 1" @click="moveQuestion(qi, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
-                                <q-btn flat round dense size="sm" icon="bi-copy" color="grey-8" @click="duplicateQuestion(qi)"><q-tooltip>Duplicate</q-tooltip></q-btn>
-                                <q-btn flat round dense size="sm" icon="bi-trash3" color="grey-8" :disable="form.questions.length === 1" @click="form.questions.splice(qi, 1)"><q-tooltip>Delete the question</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-arrow-up" class="sv-act" :disable="qi === 0" @click="moveQuestion(qi, -1)"><q-tooltip>Move up</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-arrow-down" class="sv-act" :disable="qi === form.questions.length - 1" @click="moveQuestion(qi, 1)"><q-tooltip>Move down</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-copy" class="sv-act" @click="duplicateQuestion(qi)"><q-tooltip>Duplicate</q-tooltip></q-btn>
+                                <q-btn flat round dense size="sm" icon="bi-trash3" class="sv-act sv-act--del" :disable="form.questions.length === 1" @click="form.questions.splice(qi, 1)"><q-tooltip>Delete the question</q-tooltip></q-btn>
                             </div>
                         </div>
                         <div class="sv-q-sub">
@@ -262,7 +262,7 @@
                                     class="pp-chip" :class="q.type === t.value ? 'pp-chip--active' : ''" @click="setType(q, t.value)"
                                 ><q-tooltip>{{ t.hint }}</q-tooltip></q-btn>
                             </div>
-                            <q-toggle v-model="q.required" dense label="Required" />
+                            <q-toggle v-model="q.required" dense label="Required" class="sv-required" />
                         </div>
 
                         <div class="sv-q-body">
@@ -272,9 +272,9 @@
                                 <div v-for="(o, oi) in q.options" :key="oi" class="sv-opt">
                                     <q-icon :name="q.type === 'radio' ? 'bi-circle' : 'bi-square'" size="16px" class="sv-opt-ico" />
                                     <q-input v-model="q.options[oi]" outlined dense class="col" :placeholder="`Choice ${oi + 1}`" hide-bottom-space />
-                                    <q-btn v-if="q.options.length > 2" flat round dense size="sm" icon="bi-x-lg" color="grey-7" @click="q.options.splice(oi, 1)"><q-tooltip>Remove the choice</q-tooltip></q-btn>
+                                    <q-btn v-if="q.options.length > 2" flat round dense size="sm" icon="bi-x-lg" class="sv-act" @click="q.options.splice(oi, 1)"><q-tooltip>Remove the choice</q-tooltip></q-btn>
                                 </div>
-                                <q-btn flat no-caps size="sm" color="primary" icon="bi-plus-circle" label="add a choice" :disable="q.options.length >= 20" @click="q.options.push('')" />
+                                <q-btn flat no-caps size="sm" icon="bi-plus-lg" label="add a choice" class="sv-addopt" :disable="q.options.length >= 20" @click="q.options.push('')" />
                             </template>
                         </div>
 

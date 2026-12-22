@@ -1325,6 +1325,7 @@ import Apexchart from 'vue3-apexcharts';
 import CreateComplaintComponent from 'src/components/CreateComplaintComponent.vue';
 import LocationMap from 'src/components/LocationMap.vue';
 import { followSharedPeriod } from 'src/utils/sharedPeriod';
+import { assetUrl } from 'src/utils/appBase';
 
 const $q = useQuasar();
 const ComplaintStore = useComplaintStore();
@@ -2399,7 +2400,7 @@ const responderInitials = (r) => {
 };
 
 // An anonymous filer is shown as an animal, whose icon (a drawing, public/animals/<animal>.svg) is a file of this app, not of the API.
-const formatAvatar = (user) => user.avatar.startsWith('/animals/') ? user.avatar : `${process.env.VUE_APP_BACKEND_URL}${user.avatar}`;
+const formatAvatar = (user) => user.avatar.startsWith('/animals/') ? assetUrl(user.avatar) : `${process.env.VUE_APP_BACKEND_URL}${user.avatar}`;
 
 const isResponsePdf = (file) => file?.file?.startsWith('data:application/pdf') || /\.pdf$/i.test(file?.filename || '');
 
@@ -3547,7 +3548,7 @@ const filerName = computed(() => {
 });
 const filerPhoto = computed(() => {
     const photo = ComplaintStore.details?.complaintDetail?.user?.avatar;
-    return ComplaintStore.details?.isAnonymous && photo?.startsWith('/animals/') ? photo : randomAvatar.value;
+    return ComplaintStore.details?.isAnonymous && photo?.startsWith('/animals/') ? assetUrl(photo) : randomAvatar.value;
 });
 // a photo that is not there (or not loaded yet) is replaced by a plain picture, once
 const photoMissing = (event) => {

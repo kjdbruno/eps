@@ -14,6 +14,8 @@
 // not copied from a development machine. Options:
 //   --backend <url>    the public address of the API, e.g. https://api.example.gov.ph      (required; or EPS_BACKEND_URL)
 //   --kiosk-backend    a different API address for the kiosk, if it reaches the API another way (default: --backend)
+//   --workspace-path <p>  serve the staff app under this path of the portal's address, e.g. /workspace/ (nginx strips it; see
+//                      deploy/nginx). Default: the staff app is at the root of its own address.
 //   --api-key <key>    the API key; it must be the API_KEY of the API's .env. Default: the value in eps-api-express-js/.env
 //   --out <dir>        where to write the release (default: ./release)
 //   --only <list>      comma separated: api,internal,external,kiosk (default: all)
@@ -37,6 +39,11 @@ const only = opt('only', 'api,internal,external,kiosk').split(',').map(s => s.tr
 const backend = (opt('backend') || process.env.EPS_BACKEND_URL || '').replace(/\/+$/, '');
 const kioskBackend = (opt('kiosk-backend') || backend).replace(/\/+$/, '');
 const apiDir = path.join(root, 'eps-api-express-js');
+// '/workspace/' (a slash at both ends) or '' for the root
+const workspacePath = (() => {
+    const p = opt('workspace-path').trim();
+    return p ? `/${p.replace(/^\/+|\/+$/g, '')}/` : '';
+})();
 
 const readEnvValue = (file, key) => {
     try {
@@ -76,7 +83,7 @@ for (const k of ['internal', 'external', 'kiosk']) if (only.includes(k)) fs.rmSy
 
 // ---------------------------------------------------------------- the web apps
 const WEB = [
-    { key: 'internal', dir: 'eps-www-quasar-internal', url: backend },
+    { key: 'internal', dir: 'eps-www-quasar-internal', url: backend, publicPath: workspacePath },
     { key: 'external', dir: 'eps-www-quasar-external', url: backend },
     { key: 'kiosk', dir: 'eps-www-quasar-kiosk', url: kioskBackend },
 ];
@@ -88,6 +95,7 @@ for (const app of WEB.filter(a => only.includes(a.key))) {
         EPS_BACKEND_URL: app.url,
         EPS_API_KEY: apiKey,
         EPS_DIST_DIR: path.join(out, 'web', app.key),
+        ...(app.publicPath ? { EPS_PUBLIC_PATH: app.publicPath } : {}),
     });
     if (!fs.existsSync(path.join(out, 'web', app.key, 'index.html'))) fail(`${app.key}: the build produced no index.html in ${path.join(out, 'web', app.key)}`);
 }

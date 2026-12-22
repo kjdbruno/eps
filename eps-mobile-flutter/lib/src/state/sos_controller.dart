@@ -68,9 +68,11 @@ class SosController extends ChangeNotifier with WidgetsBindingObserver {
     _changes = socket?.changes.listen((module) {
       if (active && (module == 'sos' || module == '*')) refresh();
       if (module == 'soscategory') loadKinds();
+      if (module == 'feature' || module == '*') loadFeatures();
     });
     WidgetsBinding.instance.addObserver(this);
     _accountChanged();
+    loadFeatures();
   }
 
   final SosService _service;
@@ -93,6 +95,7 @@ class SosController extends ChangeNotifier with WidgetsBindingObserver {
   ({String? kind})? _changing; // a kind on its way to the server
   SosFix _fix = SosFix.none;
   List<SosKind> _kinds = builtInSosKinds;
+  bool _enabled = true;
   bool _busy = false;
   bool _offline = false;
   String? _error;
@@ -105,6 +108,24 @@ class SosController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The kinds of help offered.
   List<SosKind> get kinds => _kinds;
+
+  /// SOS is switched on for the app (the Superadmin can turn it off in Preference > Features).
+  bool get enabled => _enabled;
+
+  /// What the screens show: the SOS button while it is on, and also while one is still open, so it can be followed and cancelled.
+  bool get visible => _enabled || active;
+
+  /// Asks whether SOS is switched on. When the answer cannot be had the last one stays (first time: on).
+  Future<void> loadFeatures() async {
+    try {
+      final on = await _service.enabled();
+      if (on == _enabled) return;
+      _enabled = on;
+      _changed();
+    } catch (_) {
+      // no network, or a server from before the switch
+    }
+  }
 
   /// Asks for the city's list; what is already shown stays when it cannot be had.
   Future<void> loadKinds() async {
@@ -186,7 +207,10 @@ class SosController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && active) tick();
+    if (state == AppLifecycleState.resumed) {
+      loadFeatures();
+      if (active) tick();
+    }
   }
 
   /// Looks for the position ahead of time (when the SOS sheet opens), so it is ready by the time it is sent.
@@ -238,9 +262,14 @@ class SosController extends ChangeNotifier with WidgetsBindingObserver {
       _start();
       if (sent == null) unawaited(tick());
     } on ApiException catch (e) {
-      _error = e.statusCode == 429
-          ? tr('Too many tries. Call 911 now.')
-          : tr('Your SOS was not sent. Call 911 now.');
+      if (e.data?['code'] == 'sos_disabled') {
+        _enabled = false;
+        _error = tr('SOS is turned off for now. Call 911 now.');
+      } else {
+        _error = e.statusCode == 429
+            ? tr('Too many tries. Call 911 now.')
+            : tr('Your SOS was not sent. Call 911 now.');
+      }
     } catch (_) {
       _error = tr('Your SOS was not sent. Call 911 now.');
     } finally {

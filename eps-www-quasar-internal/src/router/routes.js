@@ -130,7 +130,8 @@ const routes = [
       { path: 'holiday', component: () => import('src/pages/PreferencePage.vue'), name: 'holiday preference', beforeEnter: preferenceGuard(['super', 'admin']) },
       { path: 'canned', component: () => import('src/pages/PreferencePage.vue'), name: 'canned preference', beforeEnter: preferenceGuard(['super', 'admin']) },
       { path: 'clients', component: () => import('src/pages/PreferencePage.vue'), name: 'client preference', beforeEnter: preferenceGuard(['super', 'admin']) },
-      { path: 'sos-categories', component: () => import('src/pages/PreferencePage.vue'), name: 'sos category preference', beforeEnter: preferenceGuard(['super', 'admin']) }
+      { path: 'sos-categories', component: () => import('src/pages/PreferencePage.vue'), name: 'sos category preference', beforeEnter: preferenceGuard(['super', 'admin']) },
+      { path: 'features', component: () => import('src/pages/PreferencePage.vue'), name: 'feature preference', beforeEnter: preferenceGuard(['super']) }
     ]
   },
   {

@@ -37,6 +37,7 @@ db.DirectoryEntry = require('./directoryEntry')(sequelize, Sequelize.DataTypes);
 db.SosAlert = require('./sosAlert')(sequelize, Sequelize.DataTypes);
 db.SosAlertLocation = require('./sosAlertLocation')(sequelize, Sequelize.DataTypes);
 db.SosCategory = require('./sosCategory')(sequelize, Sequelize.DataTypes);
+db.AppSetting = require('./appSetting')(sequelize, Sequelize.DataTypes);
 db.CannedMessage = require('./cannedMessage')(sequelize, Sequelize.DataTypes);
 db.ClientInvite = require('./clientInvite')(sequelize, Sequelize.DataTypes);
 db.Response = require('./response')(sequelize, Sequelize.DataTypes);

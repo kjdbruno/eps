@@ -1,7 +1,15 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
+const { isEnabled } = require('../utils/appFeatures');
 const { sosRaiseLimiter, sosLocationLimiter, sosCategoryLimiter } = require('../middlewares/rateLimiter');
+
+// Superadmin can switch SOS off for the mobile app (Preference > Features): a NEW alert is refused then. An alert already open
+// is still answered, cancelled and followed (its other routes stay as they are).
+const sosOn = async (req, res, next) => {
+    if (await isEnabled('sos')) return next();
+    res.status(503).json({ message: 'SOS is turned off for now. In an emergency call 911.', code: 'sos_disabled' });
+};
 
 const check = (req, res, next) => {
     const errors = validationResult(req);
@@ -38,7 +46,7 @@ module.exports = (SosController) => {
     router.get('/categories', ...anyone, SosController.categories); // before '/:id'
 
     // the citizen's side
-    router.post('/', ...citizen, sosRaiseLimiter, ...place(false), SosController.create);
+    router.post('/', ...citizen, sosOn, sosRaiseLimiter, ...place(false), SosController.create);
     router.get('/mine', ...citizen, SosController.mine);
     router.get('/history', ...citizen, SosController.history); // before '/:id', which is for staff
     router.post('/:id/category', ...citizen, sosCategoryLimiter, SosController.category);

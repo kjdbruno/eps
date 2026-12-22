@@ -50,14 +50,15 @@ export default defineConfig((/* ctx */) => {
 
     // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#build
     build: {
-      publicPath: '/',
+      // '/workspace/' when the app is served under that path of the portal's address (build-release.mjs --workspace-path)
+      publicPath: process.env.EPS_PUBLIC_PATH || '/',
       target: {
         browser: [ 'es2022', 'firefox115', 'chrome115', 'safari14' ],
         node: 'node20'
       },
 
       vueRouterMode: 'history', // available values: 'hash', 'history'
-      // vueRouterBase,
+      vueRouterBase: process.env.EPS_PUBLIC_PATH || '/',
       // vueDevtools,
       // vueOptionsAPI: false,
 

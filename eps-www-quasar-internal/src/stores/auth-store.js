@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia';
 import { api } from 'src/boot/axios';
 import { Router } from 'src/router/index';
+import { TOKEN_KEY, USER_KEY } from 'src/utils/appBase';
 
 export const useAuthStore = defineStore('auth', {
     state: () => ({
-        token: localStorage.getItem('token') || null,
-        isAuthenticated: !!localStorage.getItem('token'),
-        user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null,
+        token: localStorage.getItem(TOKEN_KEY) || null,
+        isAuthenticated: !!localStorage.getItem(TOKEN_KEY),
+        user: localStorage.getItem(USER_KEY) ? JSON.parse(localStorage.getItem(USER_KEY)) : null,
         accounts: [],
         //
         loggedUsers: [],
@@ -35,8 +36,8 @@ export const useAuthStore = defineStore('auth', {
                 this.user = response.data.user;
                 this.isAuthenticated = true;
 
-                localStorage.setItem("token", response.data.token);
-                localStorage.setItem("user", JSON.stringify(response.data.user));
+                localStorage.setItem(TOKEN_KEY, response.data.token);
+                localStorage.setItem(USER_KEY, JSON.stringify(response.data.user));
 
                 // The socket connection and authentication will be handled by the $subscribe in src/boot/socket.js
                 // once isAuthenticated becomes true.
@@ -86,8 +87,8 @@ export const useAuthStore = defineStore('auth', {
             this.notificationList = [];
             this.hasNotifications = null;
             this.loggedUsers = [];
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
             // The socket's disconnect will be triggered by the $subscribe in src/boot/socket.js
         },
         async checkAuthStatus() {

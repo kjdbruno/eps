@@ -9,6 +9,7 @@
 <script setup>
 import { watch } from 'vue';
 import { useAuthStore } from 'src/stores/auth-store';
+import { assetUrl } from 'src/utils/appBase';
 
 const AuthStore = useAuthStore();
 
@@ -55,7 +56,7 @@ const buildBadgedFavicon = () => new Promise((resolve) => {
     };
     // Best-effort — a failed draw (e.g. the icon file 404s) just leaves the real favicon in place.
     img.onerror = () => resolve(null);
-    img.src = '/icons/favicon-32x32.png';
+    img.src = assetUrl('icons/favicon-32x32.png');
 });
 
 const replaceIconLinks = (linkEls) => {
@@ -134,7 +135,7 @@ const showDesktopNotification = () => {
         const latest = AuthStore.notificationList?.[0];
         const notification = new Notification('ePS — New notification', {
             body: latest?.content || 'You have new notifications.',
-            icon: '/icons/icon-192x192.png',
+            icon: assetUrl('icons/icon-192x192.png'),
             tag: 'eps-notification', // collapses a burst into one toast instead of stacking many
         });
         notification.onclick = () => {

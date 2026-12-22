@@ -77,6 +77,7 @@ import { computed, reactive, ref } from 'vue';
 import { api } from 'src/boot/axios';
 import { useAuthStore } from 'src/stores/auth-store';
 import { Toast } from 'src/boot/sweetalert';
+import { USER_KEY } from 'src/utils/appBase';
 
 // Shown, and impossible to dismiss, for an account that still has the password it was given (a seeded one: see
 // User.mustChangePassword in the API). The API refuses everything else until it is changed, so there is nothing to
@@ -123,7 +124,7 @@ const save = async () => {
     try {
         await api.post('/change-password', { currentPassword: form.currentPassword, newPassword: form.newPassword });
         authStore.user = { ...authStore.user, mustChangePassword: false };
-        localStorage.setItem('user', JSON.stringify(authStore.user));
+        localStorage.setItem(USER_KEY, JSON.stringify(authStore.user));
         Object.assign(form, { currentPassword: '', newPassword: '', confirm: '' });
         Toast.fire({ icon: 'success', html: '<div class="text-h6 text-bold text-uppercase">saved!</div><div class="text-caption">Your password was changed.</div>' });
     } catch (error) {

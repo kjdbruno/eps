@@ -28,6 +28,12 @@ class SosService {
     return _alert(res.data);
   }
 
+  /// `GET /features` — is SOS switched on? (the Superadmin can switch it off for the app). A server without the switch means on.
+  Future<bool> enabled() async {
+    final res = await _api.get<Object>('/features');
+    return asMap(asMap(res.data)['data'])['sos'] != false;
+  }
+
   /// `GET /sos/categories` — the kinds of help offered now.
   Future<List<SosKind>> kinds() async {
     final res = await _api.get<Object>('/sos/categories');

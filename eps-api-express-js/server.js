@@ -150,6 +150,8 @@ app.use('/api/directory', require('./routes/DirectoryRoutes'));
 app.use('/api/sos', require('./routes/SosRoutes')(require('./controllers/SosController')(io)));
 app.use('/api/preference/canned', require('./routes/CannedMessageRoutes'));
 app.use('/api/preference/soscategory', require('./routes/SosCategoryRoutes'));
+app.use('/api/features', require('./routes/FeatureRoutes').open);
+app.use('/api/preference/features', require('./routes/FeatureRoutes').manage);
 app.use('/api/preference/clients', require('./routes/ClientAccountRoutes'));
 app.use('/api/change-password', require('./routes/PasswordRoutes'));
 app.use('/api/feedback', require('./routes/FeedbackRoutes'))

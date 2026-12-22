@@ -252,6 +252,7 @@ const PREFERENCE_ITEMS = [
     { name: 'canned preference', label: 'Canned messages', to: '/preference/canned', roles: ['super', 'admin'] },
     { name: 'client preference', label: 'Client accounts', to: '/preference/clients', roles: ['super', 'admin'] },
     { name: 'sos category preference', label: 'SOS categories', to: '/preference/sos-categories', roles: ['super', 'admin'] },
+    { name: 'feature preference', label: 'Features', to: '/preference/features', roles: ['super'] },
 ];
 
 // One entry per drawer row: a plain page (has `to`), or a group (has `items`, opens/closes).

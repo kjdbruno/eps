@@ -101,11 +101,15 @@
                 <q-input v-model="form.name" dense outlined maxlength="120" hide-bottom-space />
 
                 <div class="rc-cap q-mt-md">kind</div>
-                <div class="row items-center q-gutter-xs">
-                    <q-btn
-                        v-for="k in KINDS" :key="k.value" no-caps unelevated size="sm" :icon="k.icon" :label="k.label"
-                        class="dr-chip" :class="{ 'dr-chip--active': form.category === k.value }" @click="form.category = k.value"
-                    />
+                <div class="dr-kinds" role="radiogroup" aria-label="Kind">
+                    <button
+                        v-for="k in KINDS" :key="k.value" type="button" role="radio" :aria-checked="form.category === k.value"
+                        class="dr-kind" :class="{ 'dr-kind--on': form.category === k.value }" @click="form.category = k.value"
+                    >
+                        <span class="dr-kind-ic"><q-icon :name="k.icon" size="17px" /></span>
+                        <span class="dr-kind-label">{{ k.label }}</span>
+                        <span class="dr-kind-tick"><q-icon name="bi-check-lg" size="12px" /></span>
+                    </button>
                 </div>
 
                 <div class="rc-cap q-mt-md" :class="{ 'rc-cap--bad': tried && !numbersOk }">{{ tried && !numbersOk ? 'give a number: digits, spaces, + - ( )' : 'numbers (one, or several separated by /)' }}</div>
@@ -321,6 +325,16 @@ const trailStatus = computed(() => (current.value?.isActive ? { label: 'shown', 
 .dr-name { font-size: 13px; font-weight: 700; color: #16233A; }
 .dr-numbers { font-size: 13px; color: #4C5C79; overflow-wrap: anywhere; }
 .dr-warn { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #F3DDA8; border-radius: 12px; background: #FFF6E0; color: #8A5B00; font-size: 13px; }
-.dr-chip { background: #fff; color: #4C5C79; border: 1px solid #DCE4F0; padding: 0 12px; }
-.dr-chip--active { background: var(--q-primary); color: #fff; border-color: var(--q-primary); }
+/* the kind of entry: a tile for each, the one picked has a blue frame, a filled symbol and a tick */
+.dr-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.dr-kind { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 7px; border: 2px solid #E3EAF4; border-radius: 16px; background: #fff; color: #3B4A66; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s, transform .15s; }
+.dr-kind:hover { border-color: #C5D5F0; background: #FAFCFF; }
+.dr-kind:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(0, 78, 168, .35); }
+.dr-kind:active { transform: scale(.98); }
+.dr-kind-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #EEF3FB; color: #4C6FA8; transition: background .15s, color .15s; }
+.dr-kind-label { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.dr-kind-tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--q-primary); color: #fff; opacity: 0; transform: scale(.5); transition: opacity .15s, transform .2s cubic-bezier(.34, 1.56, .64, 1); }
+.dr-kind--on { border-color: var(--q-primary); background: #EEF3FB; box-shadow: 0 8px 20px -14px rgba(0, 78, 168, .6); color: #16233A; }
+.dr-kind--on .dr-kind-ic { background: linear-gradient(135deg, #2F62B5, #1C3F7C); color: #fff; }
+.dr-kind--on .dr-kind-tick { opacity: 1; transform: scale(1); }
 </style>

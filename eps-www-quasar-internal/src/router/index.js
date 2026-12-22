@@ -112,7 +112,7 @@ const createVueRouter = () => createRouter({
   history: process.env.SERVER
     ? createMemoryHistory()
     : process.env.VUE_ROUTER_MODE === 'history'
-    ? createWebHistory()
+    ? createWebHistory(process.env.VUE_ROUTER_BASE)
     : createWebHashHistory(),
 });
 

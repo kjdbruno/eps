@@ -35,6 +35,7 @@
 import { boot } from 'quasar/wrappers';
 import axios from 'axios';
 import { useAuthStore } from 'src/stores/auth-store'; // Import your auth store
+import { TOKEN_KEY, USER_KEY } from 'src/utils/appBase';
 
 const api = axios.create({
   baseURL: `${process.env.VUE_APP_BACKEND_URL}/api`, // Your Express.js backend API URL
@@ -55,7 +56,7 @@ export default boot(({ app, router }) => {
 
   // Request Interceptor: Add JWT to every request
   api.interceptors.request.use(config => {
-    const token = localStorage.getItem('token'); // Assuming you store the JWT in localStorage
+    const token = localStorage.getItem(TOKEN_KEY);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
       // If you have an API key that needs to be sent with every request:
@@ -77,7 +78,7 @@ export default boot(({ app, router }) => {
       // 428: the account has to choose its own password first (see ForcePasswordDialog.vue): raise the flag, keep the session
       if (error.response?.status === 428 && error.response.data?.mustChangePassword && authStore.user) {
         authStore.user = { ...authStore.user, mustChangePassword: true };
-        localStorage.setItem('user', JSON.stringify(authStore.user));
+        localStorage.setItem(USER_KEY, JSON.stringify(authStore.user));
       }
 
       // Only a failure of the SESSION sends the person back to the start page: no or a bad token, an expired or ended session, a

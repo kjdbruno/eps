@@ -976,6 +976,7 @@ const activityModuleOptions = [
     { label: 'directory', value: 'directory' },
     { label: 'SOS', value: 'sos' },
     { label: 'SOS category', value: 'soscategory' },
+    { label: 'features', value: 'feature' },
 ];
 
 const activityLog = ref([]);
