@@ -10,6 +10,8 @@ import '../../models/discussion.dart';
 import '../../models/poll.dart';
 import '../../services/announcement_service.dart';
 import '../../services/complaint_service.dart';
+import '../../state/features_controller.dart';
+import '../../state/sos_controller.dart';
 import '../../services/discussion_service.dart';
 import '../../services/poll_service.dart';
 import '../../state/auth_controller.dart';
@@ -23,6 +25,7 @@ import '../../realtime/live_refresh.dart';
 import '../widgets/home_deck.dart';
 import '../widgets/home_deck_card.dart';
 import '../widgets/sos_card.dart';
+import '../widgets/sos_sheet.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/announcement_card.dart';
@@ -223,10 +226,21 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Whether the cards of [k] are shown: discussions and surveys the Superadmin switched off are not. Feedback stays: it is the
+  /// citizen's own, and what they sent remains theirs to read.
+  bool _kindOn(_Kind k, FeaturesController f) => switch (k) {
+        _Kind.discussion => f.on('discussion'),
+        _Kind.poll => f.on('survey'),
+        _ => true,
+      };
+
   List<_Card> _visible(List<_Card> all) {
     final q = _query.trim().toLowerCase();
+    final features = context.read<FeaturesController>();
+    final kind = _kindOn(_kind, features) ? _kind : _Kind.all;
     return all.where((c) {
-      if (_kind != _Kind.all && c.kind != _kind) return false;
+      if (!_kindOn(c.kind, features)) return false;
+      if (kind != _Kind.all && c.kind != kind) return false;
       return q.isEmpty || c.words.contains(q);
     }).toList();
   }
@@ -234,6 +248,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
+    final features = context.watch<FeaturesController>();
+    final sosOn = context.select<SosController, bool>((s) => s.visible);
     final name = auth.user?.firstname ?? 'there';
 
     return Scaffold(
@@ -353,16 +369,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-              // ---- the numbers to call ----
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                child: _HotlinesStrip(
-                  onTap: () => context.push('/hotlines'),
+              // ---- the numbers to call (with the SOS button on it) ----
+              if (features.on('directory') || sosOn)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  child: _HotlinesStrip(
+                    // the directory switched off: the card still opens the SOS
+                    onTap: () => features.on('directory')
+                        ? context.push('/hotlines')
+                        : showSosSheet(context),
+                  ),
                 ),
-              ),
 
               // ---- announcements (out of the way while searching the cards) ----
-              if (_news.isNotEmpty && _query.trim().isEmpty)
+              if (features.on('announcement') &&
+                  _news.isNotEmpty &&
+                  _query.trim().isEmpty)
                 ..._newsRow(context),
 
               // ---- chips ----
@@ -383,22 +405,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
-                    for (final k in _Kind.values) ...[
-                      _Chip(
-                        label: switch (k) {
-                          _Kind.all => tr('All'),
-                          _Kind.feedback => tr('Feedback'),
-                          _Kind.discussion => tr('Discussions'),
-                          _Kind.poll => tr('Surveys'),
-                        },
-                        selected: _kind == k,
-                        onTap: () => setState(() {
-                          _kind = k;
-                          if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
-                        }),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
+                    for (final k in _Kind.values)
+                      if (_kindOn(k, features)) ...[
+                        _Chip(
+                          label: switch (k) {
+                            _Kind.all => tr('All'),
+                            _Kind.feedback => tr('Feedback'),
+                            _Kind.discussion => tr('Discussions'),
+                            _Kind.poll => tr('Surveys'),
+                          },
+                          selected: _kind == k,
+                          onTap: () => setState(() {
+                            _kind = k;
+                            if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
+                          }),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                   ],
                 ),
               ),

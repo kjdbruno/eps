@@ -15,6 +15,7 @@ const upload = multer({
 });
 
 const { verifyToken, requireRole } = require('../middlewares/AuthMiddleware');
+const featureGate = require('../middlewares/featureGate');
 
 module.exports = (ResponseController) => {
 
@@ -31,14 +32,14 @@ module.exports = (ResponseController) => {
     // their own complaint — ownership is checked in the controller, since a citizen isn't scoped
     // to a single complaint the way a route param could express).
     router.post('/receive', verifyToken, requireRole('workstation', 'super', 'admin'), requireIds('complaintId'), ResponseController.receive);
-    router.post('/respond', verifyToken, requireRole('workstation', 'super', 'admin', 'citizen'), upload.array('files', 5), checkUploads({ pdf: true }), requireIds('complaintId'), ResponseController.respond);
+    router.post('/respond', verifyToken, requireRole('workstation', 'super', 'admin', 'citizen'), featureGate('feedback'), upload.array('files', 5), checkUploads({ pdf: true }), requireIds('complaintId'), ResponseController.respond);
     router.post('/complete', verifyToken, requireRole('workstation'), requireIds('complaintId'), ResponseController.complete);
     // Send-back for a single office's own "completed" mark, before the whole complaint is
     // finalized — see reopen on ComplaintController for after it's already finalized.
     router.post('/reopen', verifyToken, requireRole('super', 'admin'), ResponseController.reopenOffice);
 
     // Citizen-only: rate a response to their own complaint.
-    router.post('/rate', verifyToken, requireRole('citizen'), ResponseController.rate);
+    router.post('/rate', verifyToken, requireRole('citizen'), featureGate('feedback'), ResponseController.rate);
 
     router.get('/:id', verifyToken, ResponseController.getAllResponses);
 

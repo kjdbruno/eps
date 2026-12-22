@@ -9,7 +9,7 @@
                     <h1 class="lp-h1">{{ t('landing.h1a') }}<br />{{ t('landing.h1b') }} <span class="lp-mark">{{ t('landing.h1c') }}</span></h1>
                     <p class="lp-lead">{{ t('landing.lead') }}</p>
                     <div class="lp-cta">
-                        <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" icon-right="bi-arrow-right" :label="t('landing.ctaFile')" class="lp-btn" :to="authed ? '/home/complaint?action=file' : '/file-complaint'" />
+                        <q-btn v-if="featuresStore.on('feedback')" rounded unelevated no-caps size="lg" color="secondary" text-color="dark" icon-right="bi-arrow-right" :label="t('landing.ctaFile')" class="lp-btn" :to="authed ? '/home/complaint?action=file' : '/file-complaint'" />
                         <q-btn rounded outline no-caps size="lg" color="white" class="lp-btn" :label="authed ? t('nav.myFeedback') : t('nav.signIn')" :to="authed ? '/home/complaint' : '/login'" />
                     </div>
                     <ul class="lp-trust">
@@ -180,6 +180,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import moment from 'moment';
 import { useAuthStore } from 'src/stores/auth-store';
+import { useFeaturesStore } from 'src/stores/features-store';
 import { useWeather } from 'src/composables/useWeather';
 
 const props = defineProps({ authed: { type: Boolean, default: false } });
@@ -187,6 +188,9 @@ const props = defineProps({ authed: { type: Boolean, default: false } });
 const router = useRouter();
 const { t, locale } = useI18n();
 const authStore = useAuthStore();
+const featuresStore = useFeaturesStore();
+// which switch each block of the landing page belongs to
+const SWITCH = { complaint: 'feedback', discussion: 'discussion', poll: 'survey' };
 const { geoStatus, geoError, weather, locationName, weatherInfo, loadWeather } = useWeather();
 // reading locale makes the screen redraw the time when the language is switched
 const ago = (time) => { void locale.value; return moment(time).fromNow(); };
@@ -200,7 +204,7 @@ const services = computed(() => [
     { key: 'complaint', title: t('nav.feedback'), icon: 'bi-file-earmark-text', cta: t('landing.ctaFile'), to: feedbackTo.value, tint: '#E8EFFB', ink: '#204888', text: t('landing.svcFeedbackText') },
     { key: 'discussion', title: t('nav.discussion'), icon: 'bi-people', cta: t('landing.ctaDiscussion'), to: `${base.value}/discussion`, tint: '#E8EFFB', ink: '#204888', text: t('landing.svcDiscussionText') },
     { key: 'poll', title: t('nav.survey'), icon: 'bi-ui-checks', cta: t('landing.ctaPoll'), to: `${base.value}/poll`, tint: '#E8EFFB', ink: '#204888', text: t('landing.svcPollText') },
-]);
+].filter(s => featuresStore.on(SWITCH[s.key])));
 
 const features = computed(() => [
     {
@@ -237,7 +241,7 @@ const features = computed(() => [
         ],
         cta: t('landing.ctaPoll'), to: `${base.value}/poll`,
     },
-]);
+].filter(f => featuresStore.on(SWITCH[f.key])));
 
 const steps = computed(() => [1, 2, 3, 4].map(n => ({ title: t(`landing.step${n}Title`), text: t(`landing.step${n}Text`) })));
 

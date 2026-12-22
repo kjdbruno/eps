@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../state/auth_controller.dart';
+import '../state/features_controller.dart';
 import '../ui/screens/account_forms_screen.dart';
 import '../ui/screens/announcements_screen.dart';
 import '../ui/screens/change_password_screen.dart';
@@ -21,8 +22,9 @@ import '../ui/shell/home_shell.dart';
 import 'transitions.dart';
 
 class AppRouter {
-  AppRouter(this._auth);
+  AppRouter(this._auth, this._features);
   final AuthController _auth;
+  final FeaturesController _features;
 
   static final _rootKey = GlobalKey<NavigatorState>();
   static final _shellKey = GlobalKey<NavigatorState>();
@@ -30,7 +32,8 @@ class AppRouter {
   late final GoRouter router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/splash',
-    refreshListenable: _auth,
+    // a feature switched off while its page is open sends the person home
+    refreshListenable: Listenable.merge([_auth, _features]),
     redirect: _redirect,
     routes: [
       GoRoute(path: '/splash', pageBuilder: (_, s) => splashPage(s)),
@@ -149,6 +152,27 @@ class AppRouter {
     ],
   );
 
+  /// Whether [loc] is a page of a part of the app that is switched off.
+  bool _off(String loc) {
+    bool under(String base) => loc == base || loc.startsWith('$base/');
+    if ((under('/file-complaint') || loc == '/home/file') &&
+        !_features.on('feedback')) {
+      return true;
+    }
+    if ((under('/discussions') || under('/home/discussions')) &&
+        !_features.on('discussion')) {
+      return true;
+    }
+    if ((under('/polls') || under('/home/polls')) && !_features.on('survey')) {
+      return true;
+    }
+    if (under('/home/announcements') && !_features.on('announcement')) {
+      return true;
+    }
+    if (under('/hotlines') && !_features.on('directory')) return true;
+    return false;
+  }
+
   String? _redirect(BuildContext context, GoRouterState state) {
     final loc = state.matchedLocation;
 
@@ -165,6 +189,9 @@ class AppRouter {
     if (mustChange)
       return loc == '/change-password' ? null : '/change-password';
     if (loc == '/change-password') return authed ? '/home' : '/';
+
+    // what the Superadmin switched off is not opened, by a tap, a push or a link
+    if (_off(loc)) return authed ? '/home' : '/';
 
     const authEntryPoints = {'/'};
 

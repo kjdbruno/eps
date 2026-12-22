@@ -9,9 +9,9 @@
             <!-- desktop / tablet nav -->
             <nav class="pt-nav gt-sm">
                 <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('home') }" :to="home">{{ $t('nav.home') }}</router-link>
-                <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('feedback') }" :to="complaintTo">{{ $t('nav.feedback') }}</router-link>
-                <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('discussion') }" :to="base + '/discussion'">{{ $t('nav.discussion') }}</router-link>
-                <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('poll') }" :to="base + '/poll'">{{ $t('nav.survey') }}</router-link>
+                <router-link v-if="features.on('feedback') || authStore.isAuthenticated" class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('feedback') }" :to="complaintTo">{{ $t('nav.feedback') }}</router-link>
+                <router-link v-if="features.on('discussion')" class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('discussion') }" :to="base + '/discussion'">{{ $t('nav.discussion') }}</router-link>
+                <router-link v-if="features.on('survey')" class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('poll') }" :to="base + '/poll'">{{ $t('nav.survey') }}</router-link>
 
                 <template v-if="!authStore.isAuthenticated">
                     <q-btn rounded outline no-caps no-wrap color="primary" :label="$t('nav.signIn')" to="/login" class="q-ml-md" />
@@ -36,7 +36,7 @@
                             <router-link v-close-popup class="pt-acct-item" to="/home/complaint">
                                 <q-icon name="bi-file-earmark-text" size="18px" /> {{ $t('nav.myFeedback') }}
                             </router-link>
-                            <router-link v-close-popup class="pt-acct-item" to="/home/complaint?action=file">
+                            <router-link v-if="features.on('feedback')" v-close-popup class="pt-acct-item" to="/home/complaint?action=file">
                                 <q-icon name="bi-plus-circle" size="18px" /> {{ $t('nav.fileFeedback') }}
                             </router-link>
                         </div>
@@ -62,15 +62,15 @@
                 <q-item-section avatar><q-icon name="bi-house" /></q-item-section>
                 <q-item-section>{{ $t('nav.home') }}</q-item-section>
             </q-item>
-            <q-item clickable v-ripple v-close-popup :to="complaintTo">
+            <q-item v-if="features.on('feedback') || authStore.isAuthenticated" clickable v-ripple v-close-popup :to="complaintTo">
                 <q-item-section avatar><q-icon name="bi-file-earmark-text" /></q-item-section>
                 <q-item-section>{{ $t('nav.feedback') }}</q-item-section>
             </q-item>
-            <q-item clickable v-ripple v-close-popup :to="base + '/discussion'">
+            <q-item v-if="features.on('discussion')" clickable v-ripple v-close-popup :to="base + '/discussion'">
                 <q-item-section avatar><q-icon name="bi-people" /></q-item-section>
                 <q-item-section>{{ $t('nav.discussion') }}</q-item-section>
             </q-item>
-            <q-item clickable v-ripple v-close-popup :to="base + '/poll'">
+            <q-item v-if="features.on('survey')" clickable v-ripple v-close-popup :to="base + '/poll'">
                 <q-item-section avatar><q-icon name="bi-bar-chart-line" /></q-item-section>
                 <q-item-section>{{ $t('nav.survey') }}</q-item-section>
             </q-item>
@@ -105,11 +105,13 @@
 import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from 'src/stores/auth-store';
+import { useFeaturesStore } from 'src/stores/features-store';
 import NotificationMenu from 'src/components/NotificationMenu.vue';
 import LanguageSwitch from 'src/components/LanguageSwitch.vue';
 
 const route = useRoute();
 const authStore = useAuthStore();
+const features = useFeaturesStore();
 const mobileMenu = ref(false);
 
 // Signed in, the same pages live under /home; a guest uses the open ones at the top level.

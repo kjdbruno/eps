@@ -3,6 +3,36 @@
 const { AppSetting } = require('../models');
 
 const FEATURES = {
+    feedback: {
+        label: 'Feedback',
+        description: 'Citizens send feedback and follow it: the new-feedback form, the replies to the offices, rating a response and the public feed.',
+        whenOff: 'The New feedback tab and form are hidden and new feedback, replies and ratings are refused. A citizen can still open and cancel the feedback they already sent. The staff desk keeps working.',
+    },
+    discussion: {
+        label: 'Discussion',
+        description: 'The discussions the city opens for residents to read and comment on.',
+        whenOff: 'Discussions are hidden in the apps and new comments are refused. Staff can still open, comment on and close them.',
+    },
+    survey: {
+        label: 'Survey',
+        description: 'The surveys residents answer in the apps.',
+        whenOff: 'Surveys are hidden in the apps and new answers are refused. Answers already given stay counted and staff can still manage the surveys and read the results.',
+    },
+    announcement: {
+        label: 'Announcement',
+        description: 'The announcements the city publishes, which citizens can read and like.',
+        whenOff: 'Announcements are hidden in the apps and new likes are refused. Staff can still write and manage them.',
+    },
+    directory: {
+        label: 'Directory',
+        description: 'The hotlines and offices directory citizens can call from the apps.',
+        whenOff: 'The directory (hotlines list) is hidden in the apps. Staff can still manage the entries.',
+    },
+    csm: {
+        label: 'CSM',
+        description: 'The satisfaction (CSM) rating the feedback kiosk collects from clients.',
+        whenOff: 'The kiosk stops taking new ratings and shows that it is not available. Ratings already collected and staff-keyed CSM reports stay, and the CSM Report page keeps working.',
+    },
     sos: {
         label: 'SOS',
         description: 'The SOS button of the mobile app: citizens send an emergency alert with their position to the dispatcher.',
@@ -10,6 +40,8 @@ const FEATURES = {
     },
 };
 
+// the order of the staff menu
+const ORDER = ['sos', 'csm', 'feedback', 'discussion', 'survey', 'announcement', 'directory'];
 const TTL_MS = 5000;
 let cache = null;
 let cachedAt = 0;
@@ -48,7 +80,7 @@ const setEnabled = async (key, enabled, userId) => {
 const details = async () => {
     cache = null;
     const rows = await load();
-    return Object.entries(FEATURES).map(([key, info]) => {
+    return ORDER.map((key) => [key, FEATURES[key]]).map(([key, info]) => {
         const row = rows.get(`feature.${key}`);
         return { key, ...info, enabled: row ? row.value !== 'off' : true, changedAt: row ? row.updatedAt : null, changedBy: row ? row.updatedBy : null };
     });

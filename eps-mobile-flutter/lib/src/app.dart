@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'router/app_router.dart';
 import 'state/auth_controller.dart';
+import 'state/features_controller.dart';
 import 'state/language_controller.dart';
 import 'theme/app_theme.dart';
 
@@ -19,7 +20,10 @@ class _EpsAppState extends State<EpsApp> {
   @override
   void initState() {
     super.initState();
-    _router = AppRouter(context.read<AuthController>());
+    _router = AppRouter(
+      context.read<AuthController>(),
+      context.read<FeaturesController>(),
+    );
     _language = context.read<LanguageController>()..addListener(_relabel);
   }
 

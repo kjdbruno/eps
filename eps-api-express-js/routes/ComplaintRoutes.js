@@ -14,7 +14,8 @@ const upload = multer({
     fileFilter: uploadFilter.picturesOnly
 });
 
-const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
+const { verifyToken, softAuth, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');
+const featureGate = require('../middlewares/featureGate');
 const { validateForm } = require('../middlewares/ComplaintValidator');
 const { otpLimiter, aiLimiter } = require('../middlewares/rateLimiter');
 const checkUploads = require('../middlewares/checkUploads');
@@ -37,8 +38,8 @@ router.post('/otp/send', validateApiKey, accountRequired);
     router.post('/otp/validate', validateApiKey, accountRequired);
     router.get('/track/:referenceNo', validateApiKey, otpLimiter, ComplaintController.trackComplaint);
 
-    router.post('/account', verifyToken, upload.array('files', 5), checkUploads(), ComplaintController.createAccountComplaint);
-    router.post('/claim', verifyToken, otpLimiter, ComplaintController.claimComplaint);
+    router.post('/account', verifyToken, featureGate('feedback'), upload.array('files', 5), checkUploads(), ComplaintController.createAccountComplaint);
+    router.post('/claim', verifyToken, featureGate('feedback'), otpLimiter, ComplaintController.claimComplaint);
     // Super/admin filing a complaint on a citizen's behalf (walk-in/phone) — distinct from
     // createComplaint below, which assigns offices to a complaint that already exists.
     router.post('/staff', verifyToken, requireRole('super', 'admin'), upload.array('files', 5), checkUploads(), ComplaintController.createStaffComplaint);
@@ -58,7 +59,7 @@ router.post('/otp/send', validateApiKey, accountRequired);
     // every staff role, scoped the same way getAnalytics is (own office only for workstation).
     router.get('/locations', verifyToken, dashboardCache, ComplaintController.getComplaintLocations);
     // The random current feedback shown to visitors who are not signed in (API key only). Before /:id.
-    router.get('/public/feed', validateApiKey, microCache(15), ComplaintController.publicFeed);
+    router.get('/public/feed', validateApiKey, softAuth, featureGate('feedback'), microCache(15), ComplaintController.publicFeed);
     router.get('/:id', verifyToken, ComplaintController.getComplaintDetail);
     // Assignment is a super/admin-only module.
     router.get('/:id/suggest-office', verifyToken, requireRole('super', 'admin'), aiLimiter, ComplaintController.suggestOffice);

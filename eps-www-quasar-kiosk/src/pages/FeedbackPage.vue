@@ -262,7 +262,12 @@ const loadOffices = async () => {
     }
 };
 
-onMounted(() => {
+onMounted(async () => {
+    // the CSM rating switched off (Preference > Features): back to the start page, which says so
+    try {
+        const { data } = await api.get('/features');
+        if (data?.data?.csm === false) return router.replace('/');
+    } catch (error) { /* no network: carry on */ }
     loadOffices();
 });
 
@@ -354,6 +359,8 @@ const submit = async () => {
         }, 1000);
     } catch (error) {
         console.error('Error submitting kiosk rating:', error);
+        // switched off while someone was filling it in
+        if (error.response?.data?.code === 'feature_disabled') router.replace('/');
     } finally {
         loading.value = false;
     }

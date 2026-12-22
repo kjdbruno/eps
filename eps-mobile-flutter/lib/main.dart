@@ -19,6 +19,7 @@ import 'src/services/poll_service.dart';
 import 'src/services/push_service.dart';
 import 'src/services/sos_service.dart';
 import 'src/state/auth_controller.dart';
+import 'src/state/features_controller.dart';
 import 'src/state/guest_identity.dart';
 import 'src/l10n/lang.dart';
 import 'src/state/language_controller.dart';
@@ -85,6 +86,12 @@ Future<void> main() async {
         Provider<SosService>(create: (_) => SosService(api)),
         ChangeNotifierProvider<AuthController>.value(value: auth),
         ChangeNotifierProvider<LanguageController>.value(value: language),
+        // not lazy: what the Superadmin switched off is known before the first page is drawn
+        ChangeNotifierProvider<FeaturesController>(
+          lazy: false,
+          create: (_) =>
+              FeaturesController(api: api, auth: auth, socket: socket),
+        ),
         // not lazy: an SOS still open from before the app was closed is picked up at once
         ChangeNotifierProvider<SosController>(
           lazy: false,
