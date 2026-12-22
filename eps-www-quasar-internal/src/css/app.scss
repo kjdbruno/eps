@@ -1319,11 +1319,19 @@ body {
 
 // ---- The year stepper and the Week / Month / Year switch ----
 [class*="-year-group"] { background: #FFFFFF !important; border: 1px solid #DCE4F0 !important; padding: 3px !important; gap: 4px !important; box-shadow: 0 2px 8px rgba(32, 72, 136, .08); }
-[class*="-year-group"] .q-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; background: #EEF3FB; color: var(--q-primary); }
+[class*="-year-group"], [class*="-period-group"] { height: 44px !important; box-sizing: border-box !important; align-items: center !important; }
+[class*="-year-group"] .q-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; background: #EEF3FB; color: var(--q-primary); }
 [class*="-year-group"] .q-btn.disabled { background: #F4F6FA; color: #B8C2D4; opacity: 1 !important; }
 [class*="-year-value"] { min-width: 64px !important; font-size: 15px !important; font-weight: 800 !important; letter-spacing: .02em; color: #16233A !important; }
-[class*="-period-group"] { background: #EEF3FB !important; border: 0 !important; padding: 3px !important; gap: 2px !important; }
-[class*="-period-btn"] { border-radius: 100px !important; padding: 0 16px !important; font-weight: 600; }
+[class*="-period-group"] { position: relative; background: #EEF3FB !important; border: 0 !important; padding: 3px !important; gap: 0 !important; }
+[class*="-period-btn"] { position: relative; z-index: 1; flex: none; width: 80px; min-width: 80px !important; height: 38px; min-height: 38px !important; border-radius: 100px !important; padding: 0 !important; font-weight: 600; transition: color .25s; }
+// the blue pill behind the chosen one slides across when another is picked (the three buttons are the same width, so it moves in whole steps)
+[class*="-period-group"]::before { content: ''; position: absolute; top: 3px; left: 3px; width: 80px; height: 38px; border-radius: 100px; background: linear-gradient(135deg, #2F62B5, #1C3F7C); box-shadow: 0 3px 8px rgba(32, 72, 136, .28); transform: translateX(0); transition: transform .38s cubic-bezier(.34, 1.3, .5, 1); }
+[class*="-period-group"]:has(> :nth-child(2):is([class*="-period-btn--active"], .rp-period-btn--on))::before { transform: translateX(80px); }
+[class*="-period-group"]:has(> :nth-child(3):is([class*="-period-btn--active"], .rp-period-btn--on))::before { transform: translateX(160px); }
+[class*="-period-group"] [class*="-period-btn"], [class*="-period-group"] [class*="-period-btn"]:hover { background: transparent !important; box-shadow: none !important; }
+[class*="-period-group"] :is([class*="-period-btn--active"], .rp-period-btn--on) { color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { [class*="-period-group"]::before, [class*="-period-btn"] { transition: none; } }
 
 // the main action
 .q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline) { background: linear-gradient(135deg, #2F62B5, #1C3F7C) !important; box-shadow: 0 6px 14px rgba(32, 72, 136, .26) !important; }
