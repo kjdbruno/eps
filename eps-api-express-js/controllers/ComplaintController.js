@@ -16,6 +16,7 @@ const anonymousAlias = require('../utils/anonymousAlias');
 let sentimentRun = { running: false };
 const { getCompletionSuggestion } = require('../utils/completionSuggestion');
 const { suggestReply } = require('../utils/replySuggestion');
+const { analyzeFeedback } = require('../utils/feedbackAnalysis');
 const { pushNotifications, broadcastComplaintsChanged: broadcastChanged } = require('../utils/notifySocket');
 const { notifyComplainant } = require('../utils/notifyComplainant');
 const { provisionCitizenAccount, sendStaffFiledEmail } = require('../utils/staffFiledAccount');
@@ -1007,6 +1008,21 @@ module.exports = (_io) => {
                 return res.status(200).json(out.result);
             } catch (error) {
                 console.error('Error computing reply suggestion:', error);
+                return res.status(500).json({ message: 'Server error.' });
+            }
+        },
+        // Staff (workstation, super, admin). "Analyze Data" on one feedback: what it is about, a diagnosis and what to do next (utils/feedbackAnalysis.js). Advice only: saves nothing.
+        getFeedbackAnalysis: async (req, res) => {
+            const id = Number(req.params.id);
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({ message: 'Invalid feedback id.' });
+            }
+            try {
+                const out = await analyzeFeedback({ complaintId: id, userId: req.userId, role: req.role });
+                if (!out.ok) return res.status(out.status).json({ message: out.message });
+                return res.status(200).json(out.result);
+            } catch (error) {
+                console.error('Error analyzing feedback:', error);
                 return res.status(500).json({ message: 'Server error.' });
             }
         },

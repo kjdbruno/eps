@@ -4,7 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const pug = require('pug');
 const { renderPdf } = require('../utils/pdfRenderer');
-const { ComplaintOffice, Office, Complaint, ComplaintDetail, Citizen, Staff, User, Response, ResponseRating, ComplaintHistory, KioskRating, ActivityLog, Discussion, DiscussionComment, Poll, PollVote } = require('../models');
+const { ComplaintOffice, Office, Complaint, ComplaintDetail, Citizen, Staff, User, Response, ResponseRating, ComplaintHistory, KioskRating, ActivityLog, Discussion, DiscussionComment, Poll, PollVote, SosAlert } = require('../models');
+const { summarise: summariseSos } = require('../utils/sosAnalytics');
+const { kindsByCode } = require('../utils/sosKinds');
 const { resolvePeriodRange } = require('../utils/periodRange');
 const { askLLM, hasLLM } = require('../utils/llm');
 
@@ -495,7 +497,34 @@ exports.getPrescriptions = async (req, res) => {
         };
 
         const client = await gatherClientData(since, until);
-        const dataSummary = { city: citySummary, client, offices: officeSummaries };
+
+        // --- SOS alerts raised in this window: how many, of what kind, how fast they were answered and how they ended ---
+        // (the same figures as the charts on the SOS page, cut down to what a person reading the scorecard needs)
+        const sosRows = await SosAlert.findAll({
+            where: { createdAt: inWindow },
+            attributes: ['status', 'category', 'latitude', 'createdAt', 'acknowledgedAt', 'closedAt', 'closeNote'],
+            raw: true,
+        });
+        const sosAll = summariseSos(sosRows, await kindsByCode(), range);
+        const peakOf = (list, names) => { const max = Math.max(...list); return max > 0 ? names(list.indexOf(max)) : null; };
+        const sos = {
+            alertsRaised: sosAll.totals.raised,
+            stillOpen: sosAll.totals.open,
+            beingAnswered: sosAll.totals.responding,
+            resolved: sosAll.totals.resolved,
+            cancelledByCitizen: sosAll.totals.cancelled,
+            neverAnswered: sosAll.totals.raised - sosAll.totals.answered - sosAll.totals.cancelled,
+            answeredWithin2Min: sosAll.totals.quick,
+            avgSecondsToAnswer: sosAll.answerSeconds,
+            avgSecondsToClose: sosAll.closeSeconds,
+            withLocation: sosAll.totals.located,
+            byKind: sosAll.byKind.slice(0, 8).map(k => ({ kind: k.label, alerts: k.count, avgSecondsToAnswer: k.answerSeconds })),
+            howTheyEnded: sosAll.outcomes,
+            busiestHour: peakOf(sosAll.byHour, h => `${String(h).padStart(2, '0')}:00`),
+            busiestWeekday: peakOf(sosAll.byWeekday, d => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d]),
+        };
+
+        const dataSummary = { city: citySummary, client, sos, offices: officeSummaries };
 
         const system =
             'You are a local-government performance analyst for a Philippine city. You are given a JSON ' +
@@ -504,7 +533,10 @@ exports.getPrescriptions = async (req, res) => {
             '"staff" = a walk-in filed by staff; and repeat-filer concentration), plus a per-office breakdown ' +
             'of complaint handling (assignment, acknowledgement time in hours, resolution time in hours, count ' +
             'of completions that missed their ARTA/EODB resolution deadline), citizen satisfaction (0-100% CSM ' +
-            'feedback and 1-5 star complaint ratings), and civic engagement. Produce concrete, prioritized, ' +
+            'feedback and 1-5 star complaint ratings), and civic engagement. The "sos" block is the emergency (SOS) alerts citizens ' +
+            'raised in the window: how many, of what kind, how fast staff answered (seconds), how many were never answered, how they ended, ' +
+            'and when they come in; judge the emergency response on it (answer speed matters most) and give it its own recommendation ' +
+            'with area "SOS response" when the numbers show something to act on. Produce concrete, prioritized, ' +
             'actionable recommendations for improving service AND for growing/verifying the citizen base where ' +
             'the client numbers point to a problem. Reply with ONLY a JSON object — no markdown ' +
             'fences, no prose outside it — in exactly this shape: {"city":{"headline":"<one-sentence overall ' +

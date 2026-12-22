@@ -21,8 +21,8 @@
                 <q-space />
                 <q-btn
                     v-if="result && !loading"
-                    outline no-caps size="sm" icon="bi-arrow-clockwise" label="re-run"
-                    class="q-mr-sm" @click="run"
+                    unelevated no-caps icon="bi-arrow-clockwise" label="Re-run"
+                    class="da-rerun q-mr-sm" @click="run"
                 />
                 <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
             </q-card-section>
@@ -32,7 +32,7 @@
                 <div v-if="loading" class="rc-block column items-center justify-center q-pa-xl text-grey">
                     <q-spinner-ios size="2.5em" color="primary" />
                     <div class="text-subtitle2 q-mt-md">Analyzing {{ periodLabel.toLowerCase() }} data for {{ year }}…</div>
-                    <div class="text-caption q-mt-xs">Reviewing feedback, CSM reports, and engagement across every office.</div>
+                    <div class="text-caption q-mt-xs">Reviewing feedback, SOS alerts, CSM reports, and engagement across every office.</div>
                 </div>
 
                 <!-- error -->

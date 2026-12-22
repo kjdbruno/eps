@@ -1300,6 +1300,13 @@ body {
 // a text area is never shorter than three lines
 .q-field--outlined.q-textarea textarea { min-height: 84px !important; }
 
+// ---- the Re-run button in the header of Analyze Data: a white pill on the blue header, its sign in a blue circle (the main buttons the other way round) ----
+.da-rerun.q-btn { background: #fff !important; color: #1C3F7C !important; min-height: 40px; padding: 0 18px 0 6px; font-weight: 700; box-shadow: 0 2px 8px rgba(8, 24, 60, .25); }
+.da-rerun.q-btn .q-btn__content { flex-wrap: nowrap; color: #1C3F7C !important; }
+.da-rerun.q-btn .q-btn__content .block { color: #1C3F7C !important; }
+.da-rerun.q-btn .q-btn__content > .q-icon.on-left { width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #2F62B5, #1C3F7C); color: #fff; font-size: 14px; }
+.da-rerun.q-btn:hover { background: #E5EEFC !important; }
+
 // ---- Cards: one round shape for all of them ----
 .ov-card, .rc-block, .rc-panel, .hp-mod, .hp-kpi, .hp-stat, .hp-panel, .cp-kpi, .rc-kpi, .pp-kpi, .dp-kpi, .rp-kpi,
 .cp-panel, .fp-panel, .pp-panel, .dp-panel, .fp-card,

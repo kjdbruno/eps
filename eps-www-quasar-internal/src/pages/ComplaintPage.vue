@@ -434,6 +434,48 @@
                             </div>
                         </div>
 
+                        <!-- AI: reads this one feedback, says what is going on and what to do next (advice only) -->
+                        <div v-if="canAnalyze" class="rc-block fa">
+                            <AiAssistCard
+                                v-if="!analysis" compact :loading="analysisLoading" :error="analysisError" title="Analyze Data with AI"
+                                sub="Diagnoses this feedback and says what to do" busy-title="Reading the feedback..." @click="analyze"
+                            />
+                            <template v-else>
+                                <div class="ai-top">
+                                    <q-icon name="bi-stars" size="16px" color="primary" />
+                                    <span class="ai-top-t">AI analysis</span>
+                                    <span v-if="analysis.topic" class="ai-top-s">&middot; {{ analysis.topic }}</span>
+                                    <q-space />
+                                    <q-btn flat dense round size="sm" icon="bi-arrow-clockwise" color="grey-7" :loading="analysisLoading" @click="analyze"><q-tooltip>Analyze again</q-tooltip></q-btn>
+                                    <q-btn flat dense round size="sm" icon="bi-x-lg" color="grey-7" @click="analysis = null"><q-tooltip>Close</q-tooltip></q-btn>
+                                </div>
+                                <div v-if="analysis.available === false" class="ai-note">{{ analysis.message }}</div>
+                                <template v-else>
+                                    <div v-if="analysis.summary" class="fa-sum">{{ analysis.summary }}</div>
+                                    <div class="fa-urg" :class="`fa-urg--${analysis.urgency}`">
+                                        <q-icon :name="analysis.urgency === 'high' ? 'bi-exclamation-octagon-fill' : (analysis.urgency === 'medium' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill')" size="20px" />
+                                        <div class="col" style="min-width: 0;">
+                                            <div class="ai-verdict-t">{{ analysis.urgency }} urgency</div>
+                                            <div v-if="analysis.urgencyReason" class="ai-verdict-d">{{ analysis.urgencyReason }}</div>
+                                        </div>
+                                    </div>
+                                    <div v-if="analysis.diagnosis?.length" class="ai-sec">
+                                        <div class="ai-sec-h">Diagnosis</div>
+                                        <div v-for="(d, i) in analysis.diagnosis" :key="'d' + i" class="ai-step"><span class="ai-step-n"><q-icon name="bi-search" size="11px" /></span><span>{{ d }}</span></div>
+                                    </div>
+                                    <div v-if="analysis.prescription?.length" class="ai-sec">
+                                        <div class="ai-sec-h">{{ ['completed', 'cancelled'].includes(analysis.status) ? 'Follow-up' : 'What to do' }}</div>
+                                        <div v-for="(s, i) in analysis.prescription" :key="'p' + i" class="ai-step">
+                                            <span class="ai-step-n">{{ i + 1 }}</span>
+                                            <span class="col">{{ s.action }}<span v-if="s.owner" class="fa-owner"> &middot; {{ s.owner }}</span></span>
+                                            <span class="fa-when" :class="{ 'fa-when--now': s.when === 'now' || s.when === 'today' }">{{ s.when }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="ai-warn">AI can be wrong. Read it as a starting point, not a decision.</div>
+                                </template>
+                            </template>
+                        </div>
+
                         <div class="dv-cols">
                             <!-- what was reported, by whom, and the photos that came with it -->
                             <div class="dv-col">
@@ -2957,6 +2999,31 @@ const askAi = async () => {
     }
 };
 
+/* -------------------- AI: analyze this one feedback (diagnosis and what to do next) -------------------- */
+// Advisory only. GET /complaint/:id/analysis returns { summary, topic, urgency, urgencyReason, diagnosis[], prescription[{ action, owner, when }] }.
+// It works for open and finished feedback alike (see utils/feedbackAnalysis.js in the API). Nothing is saved or sent.
+const analysis = ref(null);
+const analysisLoading = ref(false);
+const analysisError = ref('');
+const canAnalyze = computed(() => !!ComplaintStore.details?.id && (isSupervisor.value || !!myOfficeAssignment.value));
+const analyze = async () => {
+    const id = ComplaintStore.details?.id;
+    if (!id || analysisLoading.value) return;
+    analysisLoading.value = true;
+    analysisError.value = '';
+    try {
+        const { data } = await api.get(`/complaint/${id}/analysis`);
+        if (ComplaintStore.details?.id !== id) return;
+        analysis.value = data;
+    } catch (error) {
+        analysis.value = null;
+        analysisError.value = error.response?.data?.message || 'Unable to analyze this feedback right now.';
+    } finally {
+        analysisLoading.value = false;
+    }
+};
+watch(() => ComplaintStore.details?.id, () => { analysis.value = null; analysisError.value = ''; });
+
 const aiSending = ref(false);
 const aiFitIcon = computed(() => ({ within: 'bi-check-circle-fill', partly: 'bi-exclamation-circle-fill', outside: 'bi-x-circle-fill' }[aiAdvice.value?.fit] || 'bi-question-circle-fill'));
 // a [blank] the model left for a detail it was not given: such a draft must be filled in by a person, never sent as it is
@@ -3940,6 +4007,15 @@ const photoMore = computed(() => Math.max(0, photoUrls.value.length - 3));
 
 /* AI "suggest a solution" card in the conversation tab: a dashed card like the upload zone, which becomes the suggestion when pressed */
 .ai-wrap { margin-bottom: 14px; }
+.fa-sum { font-size: 13.5px; line-height: 1.55; color: #16233A; margin-bottom: 12px; }
+.fa-urg { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 14px; margin-bottom: 4px; }
+.fa-urg--low { background: #EDF8F1; color: #1E7A43; }
+.fa-urg--medium { background: #FFF6E5; color: #A86A00; }
+.fa-urg--high { background: #FDEEEE; color: #B23A3A; }
+.fa-urg .ai-verdict-t { text-transform: capitalize; }
+.fa-owner { color: #8493AC; font-weight: 600; }
+.fa-when { flex: none; align-self: flex-start; padding: 1px 9px; border-radius: 100px; background: #EEF3FB; color: #4C5C79; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.fa-when--now { background: #FDEEEE; color: #B23A3A; }
 .ai-card { border: 1px solid #D5DFEF; border-radius: 12px; background: #fff; padding: 14px 16px 16px; box-shadow: 0 1px 3px rgba(22, 35, 58, .05); }
 .ai-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ai-top-t { font-size: 13px; font-weight: 700; color: #16233A; }
