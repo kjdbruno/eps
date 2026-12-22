@@ -31,30 +31,58 @@ class _WeatherCardState extends State<WeatherCard> {
   Widget build(BuildContext context) {
     final c = context.watch<WeatherController>();
     final w = c.weather;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(26),
-          onTap: () => context.push('/weather'),
-          child: Ink(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // the heading, like the one over the announcements
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 12, 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('Weather'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.ink,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.push('/weather'),
+                child: Text(tr('Details')),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+          // the shadow belongs to the rounded shape outside, so it is rounded too
+          child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppTheme.line),
               boxShadow: [
                 BoxShadow(
                   color: AppTheme.deep.withValues(alpha: 0.08),
-                  blurRadius: 18,
+                  blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
               ],
             ),
-            child: w == null ? _empty(c) : _filled(w),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: Material(
+                color: Colors.white,
+                child: InkWell(
+                  onTap: () => context.push('/weather'),
+                  child: w == null ? _empty(c) : _filled(w),
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 

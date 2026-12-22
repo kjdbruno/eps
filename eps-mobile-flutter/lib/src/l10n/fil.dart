@@ -530,6 +530,7 @@ const filipino = <String, String>{
   'I agree': 'Sumasang-ayon ako',
   'I agree to the': 'Sumasang-ayon ako sa',
   // ---- Weather ----
+  'Details': 'Detalye',
   'Weather': 'Panahon',
   'Loading the weather...': 'Kinukuha ang lagay ng panahon...',
   'Weather is not available right now. Tap to try again.':
