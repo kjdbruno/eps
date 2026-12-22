@@ -1694,7 +1694,9 @@ body {
 // Toasts: the little messages at the bottom right. A white card with a round symbol on the left in the colour
 // of what happened, the heading and the message, a close button, and a thin bar that runs down the time left.
 // ---------------------------------------------------------------------------
-.swal2-container.swal2-bottom-end { padding: 0 22px 22px 0; gap: 10px; }
+// (SweetAlert2 cuts off whatever sticks out of its container: without overflow: visible the toast's shadow is sliced off in a
+// straight line at the container's left and bottom edge, which makes it look square.)
+.swal2-container.swal2-bottom-end { padding: 0 22px 22px 0; gap: 10px; overflow: visible !important; }
 .swal2-popup.swal2-toast {
     position: relative; box-sizing: border-box; width: 380px; max-width: calc(100vw - 32px); margin: 0;
     padding: 14px 14px 18px 14px; border-radius: 18px; background: #fff; overflow: hidden;
