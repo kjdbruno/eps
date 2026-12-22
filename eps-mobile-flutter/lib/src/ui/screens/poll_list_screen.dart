@@ -5,12 +5,11 @@ import '../../l10n/lang.dart';
 import '../../models/poll.dart';
 import '../../services/poll_service.dart';
 import '../../state/guest_identity.dart';
-import '../../theme/app_theme.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/feed_page.dart';
-import '../widgets/info_card.dart';
+import '../widgets/home_deck.dart';
+import '../widgets/home_deck_card.dart';
 import '../widgets/open_filter_sheet.dart';
-import '../widgets/status_badge.dart';
 import 'poll_vote_screen.dart';
 
 class PollListScreen extends StatefulWidget {
@@ -23,6 +22,15 @@ class PollListScreen extends StatefulWidget {
 class _PollListScreenState extends State<PollListScreen> {
   final _feed = GlobalKey<FeedPageState<Poll>>();
   OpenFilter _filter = const OpenFilter();
+
+  /// The cards swipe like the ones on the Home page.
+  final _pageCtrl = PageController(keepPage: false);
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   List<Poll> _apply(OpenFilter filter, List<Poll> all, String query) =>
       filter.apply(
@@ -64,23 +72,12 @@ class _PollListScreenState extends State<PollListScreen> {
       emptyIcon: Icons.bar_chart_outlined,
       emptyText: tr('No surveys yet'),
       loadingText: tr('Loading surveys...'),
-      cardBuilder: (context, p) => EpsInfoCard(
-        icon: Icons.bar_chart_rounded,
-        accent: p.isOpen ? AppTheme.surveyDeep : AppTheme.mute,
-        title: p.question,
-        caption: tr('Survey'),
-        badge:
-            p.hasVoted ? const SolidBadge('answered') : StatusBadge(p.status),
-        facts: [
-          (tr('Responses'), '${p.totalVotes}'),
-          (tr('Questions'), '${p.questions.length}'),
-          (tr('You'), p.hasVoted ? tr('Answered') : tr('Not yet')),
-        ],
-        footer: p.isOpen
-            ? (p.hasVoted ? tr('See how it is going') : tr('Tap to answer'))
-            : tr('Closed — see the results'),
-        onTap: () async {
-          await showPollSheet(context, p.id);
+      cardBuilder: (context, p) => const SizedBox.shrink(),
+      deckBuilder: (context, shown) => HomeDeck(
+        controller: _pageCtrl,
+        entries: [for (final p in shown) HomeDeckEntry(HomeCardData.poll(p))],
+        onOpen: (i) async {
+          await showPollSheet(context, shown[i].id);
           _feed.currentState?.reload();
         },
       ),

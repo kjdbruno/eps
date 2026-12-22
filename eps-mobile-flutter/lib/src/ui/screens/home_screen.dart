@@ -20,6 +20,7 @@ import 'complaint_detail_screen.dart';
 import 'discussion_thread_screen.dart';
 import 'poll_vote_screen.dart';
 import '../../realtime/live_refresh.dart';
+import '../widgets/home_deck.dart';
 import '../widgets/home_deck_card.dart';
 import '../widgets/sos_card.dart';
 import '../widgets/notification_bell.dart';
@@ -450,11 +451,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       );
                     }
-                    return _Deck(
+                    return HomeDeck(
                       controller: _pageCtrl,
-                      cards: cards,
+                      entries: [
+                        for (final c in cards)
+                          HomeDeckEntry(c.data, complaintId: c.complaintId),
+                      ],
                       photos: _photos,
-                      onOpen: _open,
+                      onOpen: (i) => _open(cards[i]),
                     );
                   },
                 ),
@@ -652,133 +656,6 @@ class _Chip extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 color: selected ? Colors.white : const Color(0xFF4C5C79),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The cards as a deck: the current one in front, the ones before and after it tucked behind, a
-/// little smaller and paler, so their edges show on both sides. Swiping shuffles them. An empty
-/// [PageView] on top does the swiping; the cards under it follow its position.
-class _Deck extends StatelessWidget {
-  const _Deck({
-    required this.controller,
-    required this.cards,
-    required this.photos,
-    required this.onOpen,
-  });
-
-  final PageController controller;
-  final List<_Card> cards;
-  final HomePhotos photos;
-  final ValueChanged<_Card> onOpen;
-
-  /// The space on each side of the front card, and how much of a card behind it shows there.
-  static const _side = 36.0;
-  static const _peek = 20.0;
-  static const _shrink = 0.14;
-
-  double get _page {
-    if (!controller.hasClients) return 0;
-    final position = controller.position;
-    if (!position.hasPixels || !position.hasViewportDimension) return 0;
-    return controller.page ?? 0;
-  }
-
-  void _go(int i) => controller.animateToPage(
-        i,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth - _side * 2;
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: controller,
-                builder: (context, _) {
-                  final page = _page;
-                  // the farthest first, so the nearest is painted on top
-                  final near = [
-                    for (var i = 0; i < cards.length; i++)
-                      if ((i - page).abs() < 2) i,
-                  ]..sort(
-                      (a, b) => (b - page).abs().compareTo((a - page).abs()),
-                    );
-                  return Stack(
-                    children: [
-                      for (final i in near) _place(i, i - page, width),
-                    ],
-                  );
-                },
-              ),
-            ),
-            Positioned.fill(
-              child: PageView.builder(
-                controller: controller,
-                itemCount: cards.length,
-                itemBuilder: (context, i) => Semantics(
-                  button: true,
-                  label: '${cards[i].data.kind}: ${cards[i].data.title}',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (tap) {
-                      // the edges are the cards behind: tapping one brings it to the front
-                      final x = tap.localPosition.dx;
-                      if (x < _side && i > 0) {
-                        _go(i - 1);
-                      } else if (x > box.maxWidth - _side &&
-                          i < cards.length - 1) {
-                        _go(i + 1);
-                      } else {
-                        onOpen(cards[i]);
-                      }
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// The card [i], [d] pages away from the front one (negative: before it).
-  Widget _place(int i, double d, double width) {
-    final away = d.abs().clamp(0.0, 1.0);
-    // half way through a swipe the two cards swing apart, so they can pass each other
-    final swing = math.sin(away * math.pi) * width * 0.3;
-    final dx = d.sign * (away * (width * _shrink / 2 + _peek) + swing);
-    return Positioned(
-      key: ValueKey(i),
-      left: _side,
-      right: _side,
-      top: 0,
-      bottom: 16,
-      child: Opacity(
-        opacity: (2 - d.abs()).clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(dx, 0),
-          child: Transform.scale(
-            scale: 1 - _shrink * away,
-            child: HomeDeckCard(
-              data: cards[i].data,
-              veil: away * 0.4,
-              photo: cards[i].complaintId == null
-                  ? null
-                  : photos.of(cards[i].complaintId!),
-              photoNow: cards[i].complaintId == null
-                  ? null
-                  : photos.now(cards[i].complaintId!),
             ),
           ),
         ),

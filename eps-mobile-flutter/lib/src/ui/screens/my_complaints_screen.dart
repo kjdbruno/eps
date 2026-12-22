@@ -7,7 +7,8 @@ import '../../services/complaint_service.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/feed_page.dart';
-import '../widgets/feedback_feed_card.dart';
+import '../widgets/home_deck.dart';
+import '../widgets/home_deck_card.dart';
 import '../widgets/feedback_filter_sheet.dart';
 import 'complaint_detail_screen.dart';
 import 'file_complaint_screen.dart';
@@ -29,6 +30,10 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
   /// into view, and the answer is kept until the list is loaded again.
   final _details = <int, Future<Complaint>>{};
 
+  /// The cards swipe like the ones on the Home page.
+  final _pageCtrl = PageController(keepPage: false);
+  late final HomePhotos _photos;
+
   Future<Complaint> _detail(int id) => _details.putIfAbsent(
         id,
         () => context.read<ComplaintService>().detail(id),
@@ -37,12 +42,15 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
   @override
   void initState() {
     super.initState();
+    _photos = HomePhotos(_detail);
     feedbackFiled.addListener(_filed);
   }
 
   @override
   void dispose() {
     feedbackFiled.removeListener(_filed);
+    _pageCtrl.dispose();
+    _photos.clear();
     super.dispose();
   }
 
@@ -69,7 +77,10 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
       colors: DetailColors.feedback,
       live: const ['complaint'],
       loader: () => context.read<ComplaintService>().myComplaints(),
-      onReload: _details.clear,
+      onReload: () {
+        _details.clear();
+        _photos.clear();
+      },
       apply: (all, query) => _filter.apply(all, query),
       chips: [
         for (final (label, without) in _filter.chips())
@@ -80,10 +91,15 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
       emptyIcon: Icons.description_outlined,
       emptyText: tr('Nothing filed yet'),
       loadingText: tr('Loading feedback...'),
-      cardBuilder: (context, c) => FeedbackFeedCard(
-        complaint: c,
-        detail: _detail(c.id),
-        onTap: () => _open(c),
+      cardBuilder: (context, c) => const SizedBox.shrink(),
+      deckBuilder: (context, shown) => HomeDeck(
+        controller: _pageCtrl,
+        entries: [
+          for (final c in shown)
+            HomeDeckEntry(HomeCardData.feedback(c), complaintId: c.id),
+        ],
+        photos: _photos,
+        onOpen: (i) => _open(shown[i]),
       ),
     );
   }

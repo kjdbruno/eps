@@ -38,6 +38,7 @@ class FeedPage<T> extends StatefulWidget {
     this.action,
     this.onReload,
     this.live = const [],
+    this.deckBuilder,
   });
 
   final String title;
@@ -77,6 +78,10 @@ class FeedPage<T> extends StatefulWidget {
 
   /// The modules whose changes reload this list by themselves.
   final List<String> live;
+
+  /// Shows the items as a swipe deck (like the Home page) instead of a list: given the items shown now,
+  /// it returns the deck, which is given the room under the header.
+  final Widget Function(BuildContext context, List<T> shown)? deckBuilder;
 
   @override
   State<FeedPage<T>> createState() => FeedPageState<T>();
@@ -401,6 +406,33 @@ class FeedPageState<T> extends State<FeedPage<T>> {
     if (all.isEmpty) return message(widget.emptyIcon, widget.emptyText);
     if (shown.isEmpty) {
       return message(Icons.filter_alt_outlined, tr('Nothing in this view'));
+    }
+
+    final deck = widget.deckBuilder;
+    if (deck != null) {
+      return LayoutBuilder(
+        builder: (context, box) => ListView(
+          // a list with one page in it, so that pulling down still reloads
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 8),
+          children: [
+            if (filtering)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(_side, 14, _side, 0),
+                child: _activeFilters(),
+              ),
+            SizedBox(
+              height: (box.maxHeight - (filtering ? 70 : 0) - 24)
+                  .clamp(380.0, 520.0),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: deck(context, shown),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     final head = filtering ? 1 : 0;

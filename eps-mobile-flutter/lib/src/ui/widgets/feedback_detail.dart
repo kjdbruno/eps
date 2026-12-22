@@ -84,7 +84,7 @@ class _FeedbackHeroState extends State<FeedbackHero> {
               itemCount: _photos.length,
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (context, i) => GestureDetector(
-                onTap: () => openPhoto(context, _photos[i]),
+                onTap: () => openPhotos(context, _photos, i),
                 child: Image(
                   image: _photos[i],
                   fit: BoxFit.cover,
