@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../api/api_exception.dart';
 import '../../services/complaint_service.dart';
 import '../../state/auth_controller.dart';
+import '../../state/features_controller.dart';
 import '../widgets/app_snack.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/eps_ui.dart';
@@ -296,61 +297,72 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     return widget.scrollController == null ? _page() : _sheet();
   }
 
+  /// Feedback is switched off (Preference > Features): the form stays, with every field and button disabled.
+  bool get _locked => !context.watch<FeaturesController>().on('feedback');
+
+  Widget _lock(Widget child) => _locked
+      ? IgnorePointer(child: Opacity(opacity: 0.55, child: child))
+      : child;
+
   Widget _form() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _anonymousTile(),
-          const SizedBox(height: 18),
-          // ---- what happened ----
-          _Section(
-            key: _what,
-            glyph: DuoGlyph.write,
-            title: tr('What happened'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _content,
-                  validator: _req,
-                  minLines: 5,
-                  maxLines: 9,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: tr('Summary of your feedback'),
-                    hintText:
-                        tr('Tell us what is wrong, where, and since when...'),
-                    alignLabelWithHint: true,
+    return _lock(
+      Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _anonymousTile(),
+            const SizedBox(height: 18),
+            // ---- what happened ----
+            _Section(
+              key: _what,
+              glyph: DuoGlyph.write,
+              title: tr('What happened'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _content,
+                    enabled: !_locked,
+                    validator: _req,
+                    minLines: 5,
+                    maxLines: 9,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: tr('Summary of your feedback'),
+                      hintText:
+                          tr('Tell us what is wrong, where, and since when...'),
+                      alignLabelWithHint: true,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SoftNote(
-                  tr('No category to pick — we read what you write and send it to the right department automatically.'),
-                  leading: const DuoIcon(DuoGlyph.info, size: 20, filled: true),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  SoftNote(
+                    tr('No category to pick — we read what you write and send it to the right department automatically.'),
+                    leading:
+                        const DuoIcon(DuoGlyph.info, size: 20, filled: true),
+                  ),
+                ],
+              ),
             ),
-          ),
 
-          // ---- evidence ----
-          _Section(
-            glyph: DuoGlyph.camera,
-            title: tr('Evidence'),
-            hint: 'optional',
-            child: PhotoPicker(
-              key: ValueKey(_round),
-              onChanged: (p) => _photos = p,
-              addIcon: const DuoIcon(DuoGlyph.camera, size: 30, filled: true),
+            // ---- evidence ----
+            _Section(
+              glyph: DuoGlyph.camera,
+              title: tr('Evidence'),
+              hint: 'optional',
+              child: PhotoPicker(
+                key: ValueKey(_round),
+                onChanged: (p) => _photos = p,
+                addIcon: const DuoIcon(DuoGlyph.camera, size: 30, filled: true),
+              ),
             ),
-          ),
 
-          if (widget.scrollController == null) ...[
-            const SizedBox(height: 6),
-            ..._send(),
+            if (widget.scrollController == null) ...[
+              const SizedBox(height: 6),
+              ..._send(),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -440,7 +452,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: loading ? null : _captureLocation,
+              onTap: loading || _locked ? null : _captureLocation,
               child: const SizedBox(
                 width: 52,
                 height: 52,
@@ -462,7 +474,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
           const SizedBox(height: 10),
         ],
         FilledButton(
-          onPressed: _loading ? null : _submit,
+          onPressed: _loading || _locked ? null : _submit,
           child: _loading
               ? const DotsSpinner(color: Colors.white)
               : Text(tr('Submit feedback')),
