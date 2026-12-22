@@ -18,12 +18,14 @@ import 'src/services/notification_service.dart';
 import 'src/services/poll_service.dart';
 import 'src/services/push_service.dart';
 import 'src/services/sos_service.dart';
+import 'src/services/weather_service.dart';
 import 'src/state/auth_controller.dart';
 import 'src/state/features_controller.dart';
 import 'src/state/guest_identity.dart';
 import 'src/l10n/lang.dart';
 import 'src/state/language_controller.dart';
 import 'src/state/sos_controller.dart';
+import 'src/state/weather_controller.dart';
 import 'src/app.dart';
 
 Future<void> main() async {
@@ -84,6 +86,11 @@ Future<void> main() async {
         ),
         Provider<DirectoryService>(create: (_) => DirectoryService(api)),
         Provider<SosService>(create: (_) => SosService(api)),
+        Provider<WeatherService>(create: (_) => WeatherService(api)),
+        ChangeNotifierProvider<WeatherController>(
+          create: (context) =>
+              WeatherController(context.read<WeatherService>()),
+        ),
         ChangeNotifierProvider<AuthController>.value(value: auth),
         ChangeNotifierProvider<LanguageController>.value(value: language),
         // not lazy: what the Superadmin switched off is known before the first page is drawn

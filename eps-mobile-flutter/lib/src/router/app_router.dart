@@ -11,6 +11,7 @@ import '../ui/screens/discussion_thread_screen.dart';
 import '../ui/screens/file_complaint_screen.dart';
 import '../ui/screens/home_screen.dart';
 import '../ui/screens/hotlines_screen.dart';
+import '../ui/screens/weather_screen.dart';
 import '../ui/screens/my_complaints_screen.dart';
 import '../ui/screens/onboarding_screen.dart';
 import '../ui/screens/poll_list_screen.dart';
@@ -83,6 +84,9 @@ class AppRouter {
 
       // The numbers to call: for everyone, signed in or not.
       GoRoute(path: '/hotlines', builder: (_, __) => const HotlinesScreen()),
+
+      // The weather in full, with the typhoon and wind signal: for everyone, signed in or not.
+      GoRoute(path: '/weather', builder: (_, __) => const WeatherScreen()),
 
       // The profile, over the shell; its path keeps it behind the sign-in like the tabs.
       GoRoute(path: '/home/profile', builder: (_, __) => const ProfileScreen()),

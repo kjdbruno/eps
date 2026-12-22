@@ -26,6 +26,7 @@ import '../widgets/sos_card.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/announcement_card.dart';
+import '../widgets/weather_card.dart';
 import '../../l10n/lang.dart';
 import 'file_complaint_screen.dart';
 
@@ -364,6 +365,9 @@ class _HomeScreenState extends State<HomeScreen> {
               // ---- announcements (out of the way while searching the cards) ----
               if (_news.isNotEmpty && _query.trim().isEmpty)
                 ..._newsRow(context),
+
+              // ---- the weather, and a typhoon or wind signal when there is one ----
+              if (_query.trim().isEmpty) const WeatherCard(),
 
               // ---- chips ----
               Padding(
