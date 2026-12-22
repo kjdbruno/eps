@@ -1,7 +1,7 @@
 <template>
     <AuthShell>
-        <FeatureOff v-if="!features.on('feedback')" :name="t('nav.feedback')" />
-        <div v-else class="tone-feedback">
+        <div class="tone-feedback">
+            <FeatureBanner feature="feedback" :name="t('nav.feedback')" />
             <SectionHero
                 icon="bi-chat-quote" :eyebrow="t('guestFeedback.eyebrow')" :title="t('nav.feedback')"
                 :subtitle="t('guestFeedback.subtitle')"
@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import FeatureOff from 'src/components/FeatureOff.vue';
+import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';

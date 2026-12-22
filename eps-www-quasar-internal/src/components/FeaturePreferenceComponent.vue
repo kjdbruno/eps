@@ -5,13 +5,13 @@
             <div class="ov-kpi-grid ft-kpis q-mb-lg">
                 <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-toggles" size="16px" /> features</div><div class="ov-kpi-value">{{ rows.length }}</div><div class="ov-kpi-sub">can be switched</div></div>
                 <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-check-circle" size="16px" /> on</div><div class="ov-kpi-value">{{ onCount }}</div><div class="ov-kpi-sub">citizens can use them</div></div>
-                <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-slash-circle" size="16px" /> off</div><div class="ov-kpi-value">{{ rows.length - onCount }}</div><div class="ov-kpi-sub">shows disabled</div></div>
+                <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-slash-circle" size="16px" /> off</div><div class="ov-kpi-value">{{ rows.length - onCount }}</div><div class="ov-kpi-sub">read-only</div></div>
                 <div class="ov-kpi"><div class="ov-kpi-head"><q-icon name="bi-clock-history" size="16px" /> last change</div><div class="ov-kpi-value ft-kpi-date">{{ lastChange ? moment(lastChange).format('MMM DD') : 'none' }}</div><div class="ov-kpi-sub">{{ lastChange ? moment(lastChange).format('YYYY · hh:mm A') : 'never switched' }}</div></div>
             </div>
 
             <div v-if="current" class="ov-duo q-mb-lg">
                 <div class="ov-card ft-main">
-                    <div class="ov-card-head"><div class="ov-card-title">{{ current.label }} in the apps</div><div class="ov-card-note">{{ current.enabled ? 'citizens can use it' : 'shows currently disabled' }}</div></div>
+                    <div class="ov-card-head"><div class="ov-card-title">{{ current.label }} in the apps</div><div class="ov-card-note">{{ current.enabled ? 'everybody can use it' : (current.key === 'sos' ? 'shows currently disabled' : 'read-only for everybody but you') }}</div></div>
                     <div class="ft-row">
                         <div class="ft-ic" :class="{ 'ft-ic--off': !current.enabled }"><q-icon :name="ICONS[current.key] || 'bi-toggles'" size="26px" /></div>
                         <div class="ft-state">
@@ -81,44 +81,41 @@ const ICONS = {
 // what turning a feature off does, line by line; `stays` = still works
 const EFFECTS = {
     csm: [
-        { text: 'The kiosk says rating is currently disabled and takes no new ratings', stays: false },
-        { text: 'Ratings already collected stay on file', stays: true },
-        { text: 'Staff can still key in a CSM report', stays: true },
-        { text: 'The CSM Report page keeps working', stays: true },
+        { text: 'The kiosk shows a read-only banner and takes no new ratings', stays: false },
+        { text: 'No CSM report can be keyed in by staff other than you', stays: false },
+        { text: 'Ratings already collected and the CSM Report can still be read', stays: true },
     ],
     feedback: [
-        { text: 'The New feedback page says Feedback is currently disabled (nothing is hidden)', stays: false },
-        { text: 'New feedback, replies and ratings from citizens are refused', stays: false },
-        { text: 'The Feedback tab stays: a citizen can still open the feedback they already sent and cancel it', stays: true },
-        { text: 'The staff desk keeps working: receive, respond, close', stays: true },
+        { text: 'The apps show a read-only banner on Feedback', stays: false },
+        { text: 'Nobody files feedback, replies, rates or cancels, and the staff desk cannot receive, respond, assign or close (staff other than you)', stays: false },
+        { text: 'All feedback, replies and the public feed can still be read', stays: true },
     ],
     discussion: [
-        { text: 'The Discussion pages say it is currently disabled (nothing is hidden)', stays: false },
-        { text: 'New comments from citizens are refused', stays: false },
-        { text: 'Staff can still open, comment on and close discussions', stays: true },
+        { text: 'The apps show a read-only banner on Discussion', stays: false },
+        { text: 'Nobody comments, opens, closes or changes a discussion (staff other than you)', stays: false },
+        { text: 'Discussions and their comments can still be read', stays: true },
     ],
     survey: [
-        { text: 'The Survey pages say it is currently disabled (nothing is hidden)', stays: false },
-        { text: 'New answers are refused', stays: false },
-        { text: 'Answers already given stay counted', stays: true },
-        { text: 'Staff can still manage surveys and read the results', stays: true },
+        { text: 'The apps show a read-only banner on Survey', stays: false },
+        { text: 'Nobody answers, opens, closes or changes a survey (staff other than you)', stays: false },
+        { text: 'Surveys and their results can still be read', stays: true },
     ],
     announcement: [
-        { text: 'The Announcement pages say it is currently disabled (nothing is hidden)', stays: false },
-        { text: 'New likes are refused', stays: false },
-        { text: 'Staff can still write, hide and manage announcements', stays: true },
+        { text: 'The apps show a read-only banner on Announcement', stays: false },
+        { text: 'Nobody likes, writes or changes an announcement (staff other than you)', stays: false },
+        { text: 'Announcements can still be read', stays: true },
     ],
     directory: [
-        { text: 'The Directory page says it is currently disabled (nothing is hidden)', stays: false },
-        { text: 'The SOS button stays (it has its own switch)', stays: true },
-        { text: 'Staff can still manage the entries', stays: true },
+        { text: 'The apps show a read-only banner on Directory', stays: false },
+        { text: 'Entries cannot be added or changed (staff other than you)', stays: false },
+        { text: 'The hotlines can still be read and called', stays: true },
     ],
     sos: [
         { text: 'The SOS button stays but says SOS is currently disabled, with a Call 911 button', stays: false },
         { text: 'A new SOS is refused, even from an older app', stays: false },
         { text: 'An alert that is already open can still be followed and cancelled', stays: true },
         { text: 'The dispatcher can still answer it', stays: true },
-        { text: 'Past alerts and "My SOS" history stay on file', stays: true },
+        { text: 'Past alerts and My SOS history stay on file', stays: true },
     ],
 };
 

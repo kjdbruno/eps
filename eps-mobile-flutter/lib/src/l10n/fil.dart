@@ -3,9 +3,9 @@
 // Where the citizen web portal already says the same thing, its wording is reused (eps-www-quasar-external/src/i18n/fil.js).
 // A label missing here stays in English.
 const filipino = <String, String>{
-  '{name} is currently disabled': 'Ang {name} ay kasalukuyang hindi magagamit',
-  'This part of the system is switched off for now. Please check back later.':
-      'Pansamantalang nakapatay ang bahaging ito ng sistema. Pakibalikan na lang mamaya.',
+  '{name} is read-only right now': 'Ang {name} ay read-only muna',
+  'You can still read everything, but nothing new can be added until it is switched on again.':
+      'Mababasa pa rin ang lahat, pero wala munang maidaragdag hangga\'t hindi ito muling binubuksan.',
   'This part of the system is switched off for now. In an emergency call 911.':
       'Pansamantalang nakapatay ang bahaging ito ng sistema. Sa oras ng emergency, tumawag sa 911.',
   'SOS is currently disabled': 'Ang SOS ay kasalukuyang hindi magagamit',

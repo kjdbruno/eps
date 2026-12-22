@@ -1,6 +1,6 @@
 <template>
-    <FeatureOff v-if="!features.on('survey')" :name="t('nav.survey')" />
-    <div v-else class="pv tone-survey">
+    <div class="pv tone-survey">
+        <FeatureBanner feature="survey" :name="t('nav.survey')" />
         <q-btn rounded
             v-if="!hideBack" flat dense no-caps size="sm" color="primary" icon="bi-arrow-left" :label="t('pollVote.allSurveys')"
             :to="`${basePath}/poll`" class="q-mb-md"
@@ -76,7 +76,7 @@
                 </div>
 
                 <div class="text-negative text-caption q-mb-sm" v-if="error">{{ error }}</div>
-                <q-btn unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" :label="t('pollVote.submit')" class="full-width pv-submit" :loading="voting" @click="submit" />
+                <q-btn unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" :label="t('pollVote.submit')" class="full-width pv-submit" :loading="voting" :disable="!features.on('survey')" @click="submit" />
                 <div class="pv-note"><q-icon name="bi-info-circle" size="14px" /> {{ t('pollVote.note') }}</div>
             </template>
 
@@ -117,7 +117,7 @@
 </template>
 
 <script setup>
-import FeatureOff from 'src/components/FeatureOff.vue';
+import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, reactive, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';

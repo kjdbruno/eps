@@ -365,10 +365,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
 
               // ---- announcements (out of the way while searching the cards) ----
-              if (!features.on('announcement') && _query.trim().isEmpty)
-                _offNote(tr('Announcements'))
-              else if (_news.isNotEmpty && _query.trim().isEmpty)
-                ..._newsRow(context),
+              if (_query.trim().isEmpty) ...[
+                if (!features.on('announcement'))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: FeatureBanner(name: tr('Announcements')),
+                  ),
+                if (_news.isNotEmpty) ..._newsRow(context),
+              ],
 
               // ---- chips ----
               Padding(
@@ -410,6 +414,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
               // ---- the big cards ----
               const SizedBox(height: 14),
+              // a category the Superadmin switched off can still be read, and says so
+              if (switch (_kind) {
+                _Kind.discussion when !features.on('discussion') => tr(
+                    'Discussions',
+                  ),
+                _Kind.poll when !features.on('survey') => tr('Surveys'),
+                _ => null,
+              }
+                  case final offName?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: FeatureBanner(name: offName),
+                ),
               SizedBox(
                 height: 380,
                 child: FutureBuilder<List<_Card>>(
@@ -421,14 +438,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         snap.data == null) {
                       return const EpsLoader();
                     }
-                    // a category the Superadmin switched off says so instead of showing an empty deck
-                    final offName = switch (_kind) {
-                      _Kind.discussion when !features.on('discussion') =>
-                        tr('Discussions'),
-                      _Kind.poll when !features.on('survey') => tr('Surveys'),
-                      _ => null,
-                    };
-                    if (offName != null) return FeatureOff(name: offName);
                     final cards = _visible(snap.data ?? const []);
                     if (cards.isEmpty) {
                       return Center(
@@ -478,36 +487,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  /// A small card in place of a row whose part of the app is switched off.
-  Widget _offNote(String name) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppTheme.line),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.pause_circle_outline_rounded,
-              color: AppTheme.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                tr('{name} is currently disabled', {'name': name}),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
         ),
       ),
     );

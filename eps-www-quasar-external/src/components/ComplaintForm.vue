@@ -58,7 +58,7 @@
         <!-- Modal contexts (ComplaintPage.vue's "file feedback" dialog) hide this and put their own
              submit button in the pinned footer instead, calling submit() via a template ref — see
              hideSubmit. a page that is not a modal keeps this in-flow button. -->
-        <q-btn v-if="!hideSubmit" class="full-width q-mt-lg" unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" :label="t('form.submit')" @click="submit" />
+        <q-btn v-if="!hideSubmit" class="full-width q-mt-lg" unelevated rounded no-caps color="primary" size="lg" icon-right="bi-send" :label="t('form.submit')" :disable="!features.on('feedback')" @click="submit" />
 
         <q-inner-loading :showing="loading">
             <q-spinner-ios color="primary" size="md"/>
@@ -72,6 +72,7 @@ import FileDrop from 'src/components/FileDrop.vue';
 import { ref, reactive, onMounted } from 'vue';
 import { api } from 'src/boot/axios';
 import { useI18n } from 'vue-i18n';
+import { useFeaturesStore } from 'src/stores/features-store';
 
 defineProps({
     hideSubmit: { type: Boolean, default: false },
@@ -79,6 +80,7 @@ defineProps({
 
 const emit = defineEmits(['submitted']);
 const { t } = useI18n();
+const features = useFeaturesStore();
 
 const isAnonymously = ref(false);
 const complaint = ref('');

@@ -5,15 +5,16 @@ const featureGate = require('../middlewares/featureGate');
 
 module.exports = (DiscussionController) => {
     const router = express.Router();
+    router.use(featureGate.readOnly('discussion'));
 
     // Public (citizen/guest) reads stay open via the API key — softAuth additionally decodes a
     // Bearer token when one is present (the internal staff app always sends both), so a logged-in
     // workstation viewer gets office-scoped results while everyone else still sees everything.
-    router.get('/', validateApiKey, softAuth, featureGate('discussion'), DiscussionController.getAllDiscussions);
-    router.get('/:id', validateApiKey, softAuth, featureGate('discussion'), DiscussionController.getDiscussion);
+    router.get('/', validateApiKey, softAuth, DiscussionController.getAllDiscussions);
+    router.get('/:id', validateApiKey, softAuth, DiscussionController.getDiscussion);
     // Joining a discussion needs an account: guests can read a thread but not post (citizens, and
     // staff via the internal app, all send a Bearer token).
-    router.post('/:id/comment', validateApiKey, verifyToken, featureGate('discussion'), DiscussionController.addComment);
+    router.post('/:id/comment', validateApiKey, verifyToken, DiscussionController.addComment);
 
     // Creating, closing, and reopening a discussion is a super/admin-only action. A workstation
     // user is limited to viewing and commenting on whatever's assigned to their own office (see

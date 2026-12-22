@@ -68,8 +68,8 @@
                 </q-card-section>
                 <q-card-section class="col scroll bg-accent">
                     <div class="rc-block">
-                        <FeatureOff v-if="!features.on('feedback')" :name="t('nav.feedback')" />
-                        <ComplaintForm v-else ref="fileFormRef" hide-submit @submitted="onFileSubmitted" />
+                        <FeatureBanner feature="feedback" :name="t('nav.feedback')" />
+                        <ComplaintForm ref="fileFormRef" hide-submit @submitted="onFileSubmitted" />
                     </div>
                 </q-card-section>
                 <q-card-actions>
@@ -355,7 +355,7 @@ import { useI18n } from 'vue-i18n';
 import { serverMessage } from 'src/i18n';
 import moment from 'moment';
 import ComplaintForm from 'src/components/ComplaintForm.vue';
-import FeatureOff from 'src/components/FeatureOff.vue';
+import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
 import SectionHero from 'src/components/SectionHero.vue';
 import { useAuthStore } from 'src/stores/auth-store';

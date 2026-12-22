@@ -8,7 +8,9 @@ module.exports = (KioskRatingController) => {
 
     const router = express.Router();
 
-    router.post('/kiosk', validateApiKey, featureGate('csm'), kioskLimiter, KioskRatingController.createKioskRating);
+    router.use(featureGate.readOnly('csm'));
+
+    router.post('/kiosk', validateApiKey, kioskLimiter, KioskRatingController.createKioskRating);
 
     return router;
 

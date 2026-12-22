@@ -4,7 +4,7 @@ import { useFeaturesStore } from 'src/stores/features-store';
 
 // Keeps what the Superadmin switched off (Preference > Features in the staff app) up to date: read when the portal opens, when
 // the server says a feature changed, when the connection comes back, when the tab returns to the front and every minute. The
-// pages themselves show "currently disabled" (components/FeatureOff.vue) while their part is off; nothing is hidden.
+// pages show a read-only banner (components/FeatureBanner.vue) while their part is off: everything can be read, nothing new added.
 export default boot(({ store }) => {
   const features = useFeaturesStore(store);
 

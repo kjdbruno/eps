@@ -6,32 +6,32 @@ const FEATURES = {
     feedback: {
         label: 'Feedback',
         description: 'Citizens send feedback and follow it: the new-feedback form, the replies to the offices, rating a response and the public feed.',
-        whenOff: 'The New feedback page says Feedback is currently disabled and new feedback, replies and ratings are refused. A citizen can still open and cancel the feedback they already sent. The staff desk keeps working.',
+        whenOff: 'Feedback becomes read-only: the feedback already sent, its replies and the public feed can still be read, but nobody can file feedback, reply, rate or cancel, and the staff desk cannot receive, respond, assign or close either (Superadmin is not held back). The apps show a read-only banner.',
     },
     discussion: {
         label: 'Discussion',
         description: 'The discussions the city opens for residents to read and comment on.',
-        whenOff: 'The Discussion pages say it is currently disabled and new comments are refused. Staff can still open, comment on and close them.',
+        whenOff: 'Discussions become read-only: they and their comments can still be read, but nobody can comment, open, close or change one (Superadmin is not held back). The apps show a read-only banner.',
     },
     survey: {
         label: 'Survey',
         description: 'The surveys residents answer in the apps.',
-        whenOff: 'The Survey pages say it is currently disabled and new answers are refused. Answers already given stay counted and staff can still manage the surveys and read the results.',
+        whenOff: 'Surveys become read-only: they and their results can still be read, but nobody can answer, open, close or change one (Superadmin is not held back). The apps show a read-only banner.',
     },
     announcement: {
         label: 'Announcement',
         description: 'The announcements the city publishes, which citizens can read and like.',
-        whenOff: 'The Announcement pages say it is currently disabled and new likes are refused. Staff can still write and manage them.',
+        whenOff: 'Announcements become read-only: they can still be read, but nobody can like, write or change one (Superadmin is not held back). The apps show a read-only banner.',
     },
     directory: {
         label: 'Directory',
         description: 'The hotlines and offices directory citizens can call from the apps.',
-        whenOff: 'The Directory (hotlines) page says it is currently disabled. Staff can still manage the entries.',
+        whenOff: 'The Directory becomes read-only: the hotlines can still be read and called, but the entries cannot be added or changed (Superadmin is not held back). The apps show a read-only banner.',
     },
     csm: {
         label: 'CSM',
         description: 'The satisfaction (CSM) rating the feedback kiosk collects from clients.',
-        whenOff: 'The kiosk stops taking new ratings and says rating is currently disabled. Ratings already collected and staff-keyed CSM reports stay, and the CSM Report page keeps working.',
+        whenOff: 'CSM becomes read-only: the ratings collected and the CSM Report can still be read, but the kiosk takes no new rating and no CSM report can be keyed in (Superadmin is not held back). The kiosk and the staff app show a read-only banner.',
     },
     sos: {
         label: 'SOS',

@@ -1,6 +1,6 @@
 <template>
-    <FeatureOff v-if="!features.on('discussion')" :name="t('nav.discussion')" />
-    <div v-else class="tone-discussion">
+    <div class="tone-discussion">
+        <FeatureBanner feature="discussion" :name="t('nav.discussion')" />
         <SectionHero
             icon="bi-people" :eyebrow="authed ? t('discussions.eyebrow') : t('list.openEyebrowGuest')" :title="t('discussions.title')"
             :subtitle="authed ? t('discussions.subtitle') : t('discussions.subtitleGuest')"
@@ -98,7 +98,7 @@
 </template>
 
 <script setup>
-import FeatureOff from 'src/components/FeatureOff.vue';
+import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, onMounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';

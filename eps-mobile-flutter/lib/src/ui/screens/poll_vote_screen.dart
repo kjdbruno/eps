@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../state/features_controller.dart';
 
 import '../../api/api_exception.dart';
 import '../../models/poll.dart';
@@ -423,7 +424,9 @@ class _PollVoteScreenState extends State<PollVoteScreen> {
         const SizedBox(height: 12),
       ],
       FilledButton(
-        onPressed: _sending ? null : () => _submit(poll),
+        onPressed: _sending || !context.watch<FeaturesController>().on('survey')
+            ? null
+            : () => _submit(poll),
         child: _sending
             ? const DotsSpinner(color: Colors.white)
             : Text(tr('Submit my answers')),

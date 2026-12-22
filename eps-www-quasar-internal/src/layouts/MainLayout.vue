@@ -117,6 +117,7 @@
         <q-page-container>
             <!-- the sign-in page fills the whole window by itself, so it gets no padding around it -->
             <q-page :class="route.name === 'login' ? 'q-pa-none' : 'q-pa-lg'">
+                <FeatureBar v-if="route.name !== 'login'" />
                 <router-view />
             </q-page>
         </q-page-container>
@@ -149,6 +150,7 @@ import MessageMenu from 'src/components/MessageMenu.vue';
 import SidebarFooter from 'src/components/SidebarFooter.vue';
 import ForcePasswordDialog from 'src/components/ForcePasswordDialog.vue';
 import SosAlarmBar from 'src/components/SosAlarmBar.vue';
+import FeatureBar from 'src/components/FeatureBar.vue';
 import { useSosStore } from 'src/stores/sos-store';
 import { desktopPermission, desktopMuted, setDesktopMuted, askDesktopPermission, showDesktopNotification } from 'src/utils/desktopNotify';
 import { useMessageStore } from 'src/stores/message-store';

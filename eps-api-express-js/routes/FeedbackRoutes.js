@@ -1,5 +1,7 @@
 const express = require('express');
+const featureGate = require('../middlewares/featureGate');
 const router = express.Router();
+router.use(featureGate.readOnly('csm'));
 
 const { getAllFeedbacks, getFeedbackAnalytics, createFeedbackKiosk, getAllRatings, generatePDFRating } = require('../controllers/FeedbackController');
 const { verifyToken, validateApiKey, requireRole } = require('../middlewares/AuthMiddleware');

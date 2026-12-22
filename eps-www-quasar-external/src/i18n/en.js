@@ -21,9 +21,8 @@ export default {
         errorTryAgain: 'Something went wrong. Please try again.',
     },
     featureOff: {
-        title: '{name} is currently disabled',
-        text: 'This part of the system is switched off for now. Please check back later.',
-        back: 'Back to home',
+        title: '{name} is read-only right now',
+        text: 'You can still read everything, but nothing new can be added until it is switched on again.',
     },
     nav: {
         home: 'Home',

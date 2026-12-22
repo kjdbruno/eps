@@ -1,6 +1,6 @@
 <template>
-    <FeatureOff v-if="!features.on('survey')" :name="t('nav.survey')" />
-    <div v-else class="tone-survey">
+    <div class="tone-survey">
+        <FeatureBanner feature="survey" :name="t('nav.survey')" />
         <SectionHero
             icon="bi-ui-checks" :eyebrow="authed ? t('polls.eyebrow') : t('list.openEyebrowGuest')" :title="t('polls.title')"
             :subtitle="authed ? t('polls.subtitle') : t('polls.subtitleGuest')"
@@ -101,7 +101,7 @@
 </template>
 
 <script setup>
-import FeatureOff from 'src/components/FeatureOff.vue';
+import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, onMounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';

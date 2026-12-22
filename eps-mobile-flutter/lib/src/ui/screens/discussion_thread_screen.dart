@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../state/features_controller.dart';
 
 import '../../api/api_exception.dart';
 import '../../models/discussion.dart';
@@ -186,7 +187,12 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                               ),
                               const SizedBox(width: 8),
                               IconButton.filled(
-                                onPressed: _posting ? null : _post,
+                                onPressed: _posting ||
+                                        !context
+                                            .watch<FeaturesController>()
+                                            .on('discussion')
+                                    ? null
+                                    : _post,
                                 icon: _posting
                                     ? const DotsSpinner(color: Colors.white)
                                     : const Icon(Icons.send_rounded, size: 20),

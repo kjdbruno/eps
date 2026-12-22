@@ -1,6 +1,6 @@
 <template>
-    <FeatureOff v-if="!features.on('discussion')" :name="t('nav.discussion')" />
-    <div v-else class="dt tone-discussion">
+    <div class="dt tone-discussion">
+        <FeatureBanner feature="discussion" :name="t('nav.discussion')" />
         <div v-if="discussion">
             <!-- the topic: what it is, who opened it, how lively it is -->
             <div class="dt-hero">
@@ -65,7 +65,7 @@
                             :placeholder="t('thread.placeholder')" class="col" :error="!!error" no-error-icon
                             @keydown.ctrl.enter="submitComment" @keydown.meta.enter="submitComment"
                         />
-                        <q-btn round unelevated color="primary" icon="bi-send-fill" size="md" :loading="posting" :disable="!content.trim()" @click="submitComment">
+                        <q-btn round unelevated color="primary" icon="bi-send-fill" size="md" :loading="posting" :disable="!content.trim() || !features.on('discussion')" @click="submitComment">
                             <q-tooltip>{{ t('thread.postTip') }}</q-tooltip>
                         </q-btn>
                     </div>
@@ -81,7 +81,7 @@
 </template>
 
 <script setup>
-import FeatureOff from 'src/components/FeatureOff.vue';
+import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, watch, nextTick } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';

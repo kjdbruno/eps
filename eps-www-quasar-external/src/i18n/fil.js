@@ -20,9 +20,8 @@ export default {
         errorTryAgain: 'May nangyaring mali. Pakisubukang muli.',
     },
     featureOff: {
-        title: 'Ang {name} ay kasalukuyang hindi magagamit',
-        text: 'Pansamantalang nakapatay ang bahaging ito ng sistema. Pakibalikan na lang mamaya.',
-        back: 'Bumalik sa home',
+        title: 'Ang {name} ay read-only muna',
+        text: 'Mababasa pa rin ang lahat, pero wala munang maidaragdag hangga\'t hindi ito muling binubuksan.',
     },
     nav: {
         home: 'Home',
