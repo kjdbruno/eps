@@ -3,6 +3,13 @@
 // Where the citizen web portal already says the same thing, its wording is reused (eps-www-quasar-external/src/i18n/fil.js).
 // A label missing here stays in English.
 const filipino = <String, String>{
+  '{name} is currently disabled': 'Ang {name} ay kasalukuyang hindi magagamit',
+  'This part of the system is switched off for now. Please check back later.':
+      'Pansamantalang nakapatay ang bahaging ito ng sistema. Pakibalikan na lang mamaya.',
+  'This part of the system is switched off for now. In an emergency call 911.':
+      'Pansamantalang nakapatay ang bahaging ito ng sistema. Sa oras ng emergency, tumawag sa 911.',
+  'SOS is currently disabled': 'Ang SOS ay kasalukuyang hindi magagamit',
+  'Call 911': 'Tumawag sa 911',
   'You signed up with Google, so you will confirm with the same Google account.':
       'Nag-sign up ka gamit ang Google, kaya kukumpirmahin mo ito gamit ang parehong Google account.',
   'Could not sign in with Google. Please try again.':
@@ -377,15 +384,20 @@ const filipino = <String, String>{
   'Overview': 'Buod',
   'Updates': 'Mga update',
   'History': 'Kasaysayan',
-  'This feedback has been acted on and closed.': 'Naaksyunan at isinara na ang feedback na ito.',
-  'This feedback was cancelled and closed.': 'Kinansela at isinara ang feedback na ito.',
+  'This feedback has been acted on and closed.':
+      'Naaksyunan at isinara na ang feedback na ito.',
+  'This feedback was cancelled and closed.':
+      'Kinansela at isinara ang feedback na ito.',
   '{office} is working on it': 'Inaaksyunan ng {office}',
-  'Replies from the office show under Updates.': 'Makikita sa Mga update ang sagot ng opisina.',
+  'Replies from the office show under Updates.':
+      'Makikita sa Mga update ang sagot ng opisina.',
   '{office} received it': 'Natanggap ng {office}',
   'The office will act on it next.': 'Aaksyunan ito ng opisina.',
   'Sent to {office}': 'Ipinasa sa {office}',
-  'Waiting for the office to receive it.': 'Hinihintay na tanggapin ng opisina.',
-  'City Hall will pass it to the right office.': 'Ipapasa ito ng City Hall sa tamang opisina.',
+  'Waiting for the office to receive it.':
+      'Hinihintay na tanggapin ng opisina.',
+  'City Hall will pass it to the right office.':
+      'Ipapasa ito ng City Hall sa tamang opisina.',
   'City Hall': 'City Hall',
   'Handled by': 'Inaasikaso ng',
   'Photo {n}': 'Larawan {n}',
@@ -395,8 +407,10 @@ const filipino = <String, String>{
   'Latest update': 'Pinakahuling update',
   'See all': 'Tingnan lahat',
   'No updates yet': 'Wala pang update',
-  'Replies from City Hall will show here.': 'Dito lalabas ang sagot ng City Hall.',
-  'What happens to this feedback will be listed here.': 'Ililista rito ang mangyayari sa feedback na ito.',
+  'Replies from City Hall will show here.':
+      'Dito lalabas ang sagot ng City Hall.',
+  'What happens to this feedback will be listed here.':
+      'Ililista rito ang mangyayari sa feedback na ito.',
   'Add a follow-up': 'Magdagdag ng follow-up',
   'Latest feedback': 'Pinakahuling feedback',
   'Settings': 'Mga setting',
@@ -433,13 +447,15 @@ const filipino = <String, String>{
   'Your details were saved.': 'Na-save ang iyong detalye.',
   'This is required.': 'Kailangan ito.',
   'Enter 10 to 15 digits.': 'Maglagay ng 10 hanggang 15 numero.',
-  'You sign in with {email}. It cannot be changed here.': 'Nagsa-sign in ka gamit ang {email}. Hindi ito mapapalitan dito.',
+  'You sign in with {email}. It cannot be changed here.':
+      'Nagsa-sign in ka gamit ang {email}. Hindi ito mapapalitan dito.',
   'Choose one that only you know.': 'Pumili ng ikaw lang ang nakakaalam.',
   'Your password was changed.': 'Napalitan ang iyong password.',
   'Current password': 'Kasalukuyang password',
   'Show password': 'Ipakita ang password',
   "You're all caught up": 'Nabasa mo na lahat',
-  'News and updates on your feedback show up here.': 'Dito lalabas ang balita at update sa iyong feedback.',
+  'News and updates on your feedback show up here.':
+      'Dito lalabas ang balita at update sa iyong feedback.',
   'What do you think?': 'Ano sa tingin mo?',
   '+{n} more': '+{n} pa',
   'Police, fire, medical and rescue': 'Pulis, bumbero, medikal at pagsagip',
@@ -448,38 +464,54 @@ const filipino = <String, String>{
   'Your SOS is open': 'Bukas ang iyong SOS',
   'Send an SOS': 'Magpadala ng SOS',
   'Cancel your SOS?': 'Kanselahin ang iyong SOS?',
-  'The dispatcher is told you cancelled it, and your location stops being sent.': 'Sasabihan ang dispatcher na kinansela mo ito, at titigil ang pagpapadala ng iyong lokasyon.',
+  'The dispatcher is told you cancelled it, and your location stops being sent.':
+      'Sasabihan ang dispatcher na kinansela mo ito, at titigil ang pagpapadala ng iyong lokasyon.',
   'Keep it open': 'Panatilihing bukas',
   'Cancel SOS': 'Kanselahin ang SOS',
   'I am safe — cancel SOS': 'Ligtas na ako — kanselahin ang SOS',
   'You cancelled your last SOS.': 'Kinansela mo ang iyong huling SOS.',
-  'The dispatcher closed your last SOS.': 'Isinara ng dispatcher ang iyong huling SOS.',
-  'The City’s emergency dispatcher gets your name, number and live location.': 'Matatanggap ng emergency dispatcher ng Lungsod ang iyong pangalan, numero at kasalukuyang lokasyon.',
+  'The dispatcher closed your last SOS.':
+      'Isinara ng dispatcher ang iyong huling SOS.',
+  'The City’s emergency dispatcher gets your name, number and live location.':
+      'Matatanggap ng emergency dispatcher ng Lungsod ang iyong pangalan, numero at kasalukuyang lokasyon.',
   'Slide to send SOS': 'I-slide para magpadala ng SOS',
   'Use it only in a real emergency.': 'Gamitin lamang sa totoong emerhensya.',
   'A dispatcher is responding': 'Tumutugon na ang dispatcher',
   'SOS sent': 'Naipadala ang SOS',
-  'Keep your phone near you. They may call.': 'Ilapit sa iyo ang iyong telepono. Maaari silang tumawag.',
-  'Waiting for a dispatcher to answer. If you can, call 911 too.': 'Naghihintay ng sagot ng dispatcher. Kung kaya mo, tumawag din sa 911.',
-  'No connection. Your location is not getting through.': 'Walang koneksyon. Hindi nakakarating ang iyong lokasyon.',
-  'Location sent at {time}. Keep the app open so it stays current.': 'Naipadala ang lokasyon nang {time}. Panatilihing bukas ang app para manatili itong bago.',
+  'Keep your phone near you. They may call.':
+      'Ilapit sa iyo ang iyong telepono. Maaari silang tumawag.',
+  'Waiting for a dispatcher to answer. If you can, call 911 too.':
+      'Naghihintay ng sagot ng dispatcher. Kung kaya mo, tumawag din sa 911.',
+  'No connection. Your location is not getting through.':
+      'Walang koneksyon. Hindi nakakarating ang iyong lokasyon.',
+  'Location sent at {time}. Keep the app open so it stays current.':
+      'Naipadala ang lokasyon nang {time}. Panatilihing bukas ang app para manatili itong bago.',
   'Finding your location…': 'Hinahanap ang iyong lokasyon…',
   'Your location is ready.': 'Handa na ang iyong lokasyon.',
-  'Your location is ready, within about {m} m.': 'Handa na ang iyong lokasyon, sa loob ng mga {m} m.',
-  'Location is off. Turn it on, or tell the dispatcher where you are when they call.': 'Nakapatay ang lokasyon. Buksan ito, o sabihin sa dispatcher kung nasaan ka pag tumawag sila.',
-  'Location is not allowed. You can still send, then tell the dispatcher where you are.': 'Hindi pinayagan ang lokasyon. Maaari ka pa ring magpadala, saka sabihin sa dispatcher kung nasaan ka.',
-  'Your location is not found yet. You can still send.': 'Hindi pa nakikita ang iyong lokasyon. Maaari ka pa ring magpadala.',
-  'Too many tries. Call 911 now.': 'Masyadong maraming pagsubok. Tumawag na sa 911.',
-  'Your SOS was not sent. Call 911 now.': 'Hindi naipadala ang iyong SOS. Tumawag na sa 911.',
-  'That did not reach the server. Try again.': 'Hindi nakarating sa server. Subukang muli.',
+  'Your location is ready, within about {m} m.':
+      'Handa na ang iyong lokasyon, sa loob ng mga {m} m.',
+  'Location is off. Turn it on, or tell the dispatcher where you are when they call.':
+      'Nakapatay ang lokasyon. Buksan ito, o sabihin sa dispatcher kung nasaan ka pag tumawag sila.',
+  'Location is not allowed. You can still send, then tell the dispatcher where you are.':
+      'Hindi pinayagan ang lokasyon. Maaari ka pa ring magpadala, saka sabihin sa dispatcher kung nasaan ka.',
+  'Your location is not found yet. You can still send.':
+      'Hindi pa nakikita ang iyong lokasyon. Maaari ka pa ring magpadala.',
+  'Too many tries. Call 911 now.':
+      'Masyadong maraming pagsubok. Tumawag na sa 911.',
+  'Your SOS was not sent. Call 911 now.':
+      'Hindi naipadala ang iyong SOS. Tumawag na sa 911.',
+  'That did not reach the server. Try again.':
+      'Hindi nakarating sa server. Subukang muli.',
   'What kind of help do you need?': 'Anong uri ng tulong ang kailangan mo?',
   'Rescue': 'Pagsagip',
   'Other': 'Iba pa',
-  'The dispatcher gets your live location.': 'Matatanggap ng dispatcher ang iyong kasalukuyang lokasyon.',
+  'The dispatcher gets your live location.':
+      'Matatanggap ng dispatcher ang iyong kasalukuyang lokasyon.',
   'Directory': 'Direktoryo',
   'My SOS': 'Aking SOS',
   'Alerts you sent': 'Mga SOS na ipinadala mo',
-  'What you sent and how it ended.': 'Ang ipinadala mo at kung paano ito natapos.',
+  'What you sent and how it ended.':
+      'Ang ipinadala mo at kung paano ito natapos.',
   'You have not sent an SOS.': 'Wala ka pang naipadalang SOS.',
   'Waiting': 'Naghihintay',
   'Responding': 'Tumutugon',

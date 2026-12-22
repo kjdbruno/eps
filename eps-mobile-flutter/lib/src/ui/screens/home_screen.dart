@@ -11,7 +11,6 @@ import '../../models/poll.dart';
 import '../../services/announcement_service.dart';
 import '../../services/complaint_service.dart';
 import '../../state/features_controller.dart';
-import '../../state/sos_controller.dart';
 import '../../services/discussion_service.dart';
 import '../../services/poll_service.dart';
 import '../../state/auth_controller.dart';
@@ -22,10 +21,10 @@ import 'complaint_detail_screen.dart';
 import 'discussion_thread_screen.dart';
 import 'poll_vote_screen.dart';
 import '../../realtime/live_refresh.dart';
+import '../widgets/feature_off.dart';
 import '../widgets/home_deck.dart';
 import '../widgets/home_deck_card.dart';
 import '../widgets/sos_card.dart';
-import '../widgets/sos_sheet.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/eps_loader.dart';
 import '../widgets/announcement_card.dart';
@@ -226,21 +225,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Whether the cards of [k] are shown: discussions and surveys the Superadmin switched off are not. Feedback stays: it is the
-  /// citizen's own, and what they sent remains theirs to read.
-  bool _kindOn(_Kind k, FeaturesController f) => switch (k) {
-        _Kind.discussion => f.on('discussion'),
-        _Kind.poll => f.on('survey'),
-        _ => true,
-      };
-
   List<_Card> _visible(List<_Card> all) {
     final q = _query.trim().toLowerCase();
-    final features = context.read<FeaturesController>();
-    final kind = _kindOn(_kind, features) ? _kind : _Kind.all;
     return all.where((c) {
-      if (!_kindOn(c.kind, features)) return false;
-      if (kind != _Kind.all && c.kind != kind) return false;
+      if (_kind != _Kind.all && c.kind != _kind) return false;
       return q.isEmpty || c.words.contains(q);
     }).toList();
   }
@@ -249,7 +237,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
     final features = context.watch<FeaturesController>();
-    final sosOn = context.select<SosController, bool>((s) => s.visible);
     final name = auth.user?.firstname ?? 'there';
 
     return Scaffold(
@@ -369,22 +356,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-              // ---- the numbers to call (with the SOS button on it) ----
-              if (features.on('directory') || sosOn)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: _HotlinesStrip(
-                    // the directory switched off: the card still opens the SOS
-                    onTap: () => features.on('directory')
-                        ? context.push('/hotlines')
-                        : showSosSheet(context),
-                  ),
+              // ---- the numbers to call ----
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: _HotlinesStrip(
+                  onTap: () => context.push('/hotlines'),
                 ),
+              ),
 
               // ---- announcements (out of the way while searching the cards) ----
-              if (features.on('announcement') &&
-                  _news.isNotEmpty &&
-                  _query.trim().isEmpty)
+              if (!features.on('announcement') && _query.trim().isEmpty)
+                _offNote(tr('Announcements'))
+              else if (_news.isNotEmpty && _query.trim().isEmpty)
                 ..._newsRow(context),
 
               // ---- chips ----
@@ -405,23 +388,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
-                    for (final k in _Kind.values)
-                      if (_kindOn(k, features)) ...[
-                        _Chip(
-                          label: switch (k) {
-                            _Kind.all => tr('All'),
-                            _Kind.feedback => tr('Feedback'),
-                            _Kind.discussion => tr('Discussions'),
-                            _Kind.poll => tr('Surveys'),
-                          },
-                          selected: _kind == k,
-                          onTap: () => setState(() {
-                            _kind = k;
-                            if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
-                          }),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
+                    for (final k in _Kind.values) ...[
+                      _Chip(
+                        label: switch (k) {
+                          _Kind.all => tr('All'),
+                          _Kind.feedback => tr('Feedback'),
+                          _Kind.discussion => tr('Discussions'),
+                          _Kind.poll => tr('Surveys'),
+                        },
+                        selected: _kind == k,
+                        onTap: () => setState(() {
+                          _kind = k;
+                          if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
+                        }),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                   ],
                 ),
               ),
@@ -439,6 +421,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         snap.data == null) {
                       return const EpsLoader();
                     }
+                    // a category the Superadmin switched off says so instead of showing an empty deck
+                    final offName = switch (_kind) {
+                      _Kind.discussion when !features.on('discussion') =>
+                        tr('Discussions'),
+                      _Kind.poll when !features.on('survey') => tr('Surveys'),
+                      _ => null,
+                    };
+                    if (offName != null) return FeatureOff(name: offName);
                     final cards = _visible(snap.data ?? const []);
                     if (cards.isEmpty) {
                       return Center(
@@ -488,6 +478,36 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// A small card in place of a row whose part of the app is switched off.
+  Widget _offNote(String name) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.line),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.pause_circle_outline_rounded,
+              color: AppTheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                tr('{name} is currently disabled', {'name': name}),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
       ),
     );

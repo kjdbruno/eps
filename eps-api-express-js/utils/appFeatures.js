@@ -6,37 +6,37 @@ const FEATURES = {
     feedback: {
         label: 'Feedback',
         description: 'Citizens send feedback and follow it: the new-feedback form, the replies to the offices, rating a response and the public feed.',
-        whenOff: 'The New feedback tab and form are hidden and new feedback, replies and ratings are refused. A citizen can still open and cancel the feedback they already sent. The staff desk keeps working.',
+        whenOff: 'The New feedback page says Feedback is currently disabled and new feedback, replies and ratings are refused. A citizen can still open and cancel the feedback they already sent. The staff desk keeps working.',
     },
     discussion: {
         label: 'Discussion',
         description: 'The discussions the city opens for residents to read and comment on.',
-        whenOff: 'Discussions are hidden in the apps and new comments are refused. Staff can still open, comment on and close them.',
+        whenOff: 'The Discussion pages say it is currently disabled and new comments are refused. Staff can still open, comment on and close them.',
     },
     survey: {
         label: 'Survey',
         description: 'The surveys residents answer in the apps.',
-        whenOff: 'Surveys are hidden in the apps and new answers are refused. Answers already given stay counted and staff can still manage the surveys and read the results.',
+        whenOff: 'The Survey pages say it is currently disabled and new answers are refused. Answers already given stay counted and staff can still manage the surveys and read the results.',
     },
     announcement: {
         label: 'Announcement',
         description: 'The announcements the city publishes, which citizens can read and like.',
-        whenOff: 'Announcements are hidden in the apps and new likes are refused. Staff can still write and manage them.',
+        whenOff: 'The Announcement pages say it is currently disabled and new likes are refused. Staff can still write and manage them.',
     },
     directory: {
         label: 'Directory',
         description: 'The hotlines and offices directory citizens can call from the apps.',
-        whenOff: 'The directory (hotlines list) is hidden in the apps. Staff can still manage the entries.',
+        whenOff: 'The Directory (hotlines) page says it is currently disabled. Staff can still manage the entries.',
     },
     csm: {
         label: 'CSM',
         description: 'The satisfaction (CSM) rating the feedback kiosk collects from clients.',
-        whenOff: 'The kiosk stops taking new ratings and shows that it is not available. Ratings already collected and staff-keyed CSM reports stay, and the CSM Report page keeps working.',
+        whenOff: 'The kiosk stops taking new ratings and says rating is currently disabled. Ratings already collected and staff-keyed CSM reports stay, and the CSM Report page keeps working.',
     },
     sos: {
         label: 'SOS',
         description: 'The SOS button of the mobile app: citizens send an emergency alert with their position to the dispatcher.',
-        whenOff: 'The SOS button is hidden in the app and a new SOS is refused. An alert that is already open can still be answered by the dispatcher and cancelled by the citizen. Past alerts stay on file.',
+        whenOff: 'The SOS button stays but says SOS is currently disabled (with a Call 911 button) and a new SOS is refused. An alert that is already open can still be answered by the dispatcher and cancelled by the citizen. Past alerts stay on file.',
     },
 };
 

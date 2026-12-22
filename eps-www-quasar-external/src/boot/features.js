@@ -1,33 +1,14 @@
 import { boot } from 'quasar/wrappers';
-import { watch } from 'vue';
 import { socket } from 'src/boot/socket';
 import { useFeaturesStore } from 'src/stores/features-store';
-import { useAuthStore } from 'src/stores/auth-store';
 
-// Which page belongs to which switch (see the store). A page of a part that is switched off is not opened: the person is sent
-// to the front page.
-const OFF_PAGES = [
-  { feature: 'feedback', match: (p) => p.startsWith('/file-complaint') || p.startsWith('/home/complaint') },
-  { feature: 'discussion', match: (p) => p.includes('/discussion') },
-  { feature: 'survey', match: (p) => p.includes('/poll') },
-];
-
-export const pageIsOff = (path, features) => OFF_PAGES.some(p => p.match(path) && !features.on(p.feature));
-
-export default boot(({ router, store }) => {
+// Keeps what the Superadmin switched off (Preference > Features in the staff app) up to date: read when the portal opens, when
+// the server says a feature changed, when the connection comes back, when the tab returns to the front and every minute. The
+// pages themselves show "currently disabled" (components/FeatureOff.vue) while their part is off; nothing is hidden.
+export default boot(({ store }) => {
   const features = useFeaturesStore(store);
-  const auth = useAuthStore(store);
 
-  const leaveIfOff = () => {
-    const path = router.currentRoute.value.path;
-    // what was sent stays readable: a signed-in citizen keeps their own feedback list
-    if (path.startsWith('/home/complaint') && auth.isAuthenticated) return;
-    if (pageIsOff(path, features)) router.replace(auth.isAuthenticated ? '/home' : '/');
-  };
-
-  features.load().then(leaveIfOff);
-  watch(() => features.flags, leaveIfOff, { deep: true });
-
+  features.load();
   socket.on('data:changed', (event) => {
     if (event?.module === 'feature') features.load();
   });

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/lang.dart';
 import '../state/auth_controller.dart';
-import '../state/features_controller.dart';
+import '../ui/widgets/feature_off.dart';
 import '../ui/screens/account_forms_screen.dart';
 import '../ui/screens/announcements_screen.dart';
 import '../ui/screens/change_password_screen.dart';
@@ -22,9 +23,8 @@ import '../ui/shell/home_shell.dart';
 import 'transitions.dart';
 
 class AppRouter {
-  AppRouter(this._auth, this._features);
+  AppRouter(this._auth);
   final AuthController _auth;
-  final FeaturesController _features;
 
   static final _rootKey = GlobalKey<NavigatorState>();
   static final _shellKey = GlobalKey<NavigatorState>();
@@ -32,8 +32,7 @@ class AppRouter {
   late final GoRouter router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/splash',
-    // a feature switched off while its page is open sends the person home
-    refreshListenable: Listenable.merge([_auth, _features]),
+    refreshListenable: _auth,
     redirect: _redirect,
     routes: [
       GoRoute(path: '/splash', pageBuilder: (_, s) => splashPage(s)),
@@ -57,19 +56,29 @@ class AppRouter {
       // and the verification codes are slide-up sheets over it (see ui/widgets/auth_sheet.dart).
       GoRoute(
         path: '/file-complaint',
-        builder: (_, __) => const FileComplaintScreen(),
+        builder: (_, __) => FeatureGate(
+          feature: 'feedback',
+          name: tr('Feedback'),
+          child: const FileComplaintScreen(),
+        ),
       ),
 
       // Detail screens — top-level, so they cover the shell when pushed.
       GoRoute(
         path: '/discussions/:id',
-        builder: (_, s) =>
-            DiscussionThreadScreen(id: int.parse(s.pathParameters['id']!)),
+        builder: (_, s) => FeatureGate(
+          feature: 'discussion',
+          name: tr('Discussions'),
+          child: DiscussionThreadScreen(id: int.parse(s.pathParameters['id']!)),
+        ),
       ),
       GoRoute(
         path: '/polls/:id',
-        builder: (_, s) =>
-            PollVoteScreen(id: int.parse(s.pathParameters['id']!)),
+        builder: (_, s) => FeatureGate(
+          feature: 'survey',
+          name: tr('Surveys'),
+          child: PollVoteScreen(id: int.parse(s.pathParameters['id']!)),
+        ),
       ),
       GoRoute(
         path: '/my-complaints/:id',
@@ -80,12 +89,30 @@ class AppRouter {
       // Guest-accessible list screens (also reachable, unshelled, when logged out)
       GoRoute(
         path: '/discussions',
-        builder: (_, __) => const DiscussionListScreen(),
+        builder: (_, __) => FeatureGate(
+          feature: 'discussion',
+          name: tr('Discussions'),
+          child: const DiscussionListScreen(),
+        ),
       ),
-      GoRoute(path: '/polls', builder: (_, __) => const PollListScreen()),
+      GoRoute(
+        path: '/polls',
+        builder: (_, __) => FeatureGate(
+          feature: 'survey',
+          name: tr('Surveys'),
+          child: const PollListScreen(),
+        ),
+      ),
 
       // The numbers to call: for everyone, signed in or not.
-      GoRoute(path: '/hotlines', builder: (_, __) => const HotlinesScreen()),
+      GoRoute(
+        path: '/hotlines',
+        builder: (_, __) => FeatureGate(
+          feature: 'directory',
+          name: tr('Directory'),
+          child: const HotlinesScreen(),
+        ),
+      ),
 
       // The profile, over the shell; its path keeps it behind the sign-in like the tabs.
       GoRoute(path: '/home/profile', builder: (_, __) => const ProfileScreen()),
@@ -100,7 +127,11 @@ class AppRouter {
       ),
       GoRoute(
         path: '/home/announcements',
-        builder: (_, __) => const AnnouncementsScreen(),
+        builder: (_, __) => FeatureGate(
+          feature: 'announcement',
+          name: tr('Announcements'),
+          child: const AnnouncementsScreen(),
+        ),
       ),
 
       // Authenticated area — bottom-nav shell.
@@ -127,7 +158,11 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: '/home/file',
-                builder: (_, __) => const FileComplaintScreen(page: true),
+                builder: (_, __) => FeatureGate(
+                  feature: 'feedback',
+                  name: tr('Feedback'),
+                  child: const FileComplaintScreen(page: true),
+                ),
               ),
             ],
           ),
@@ -135,7 +170,11 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: '/home/discussions',
-                builder: (_, __) => const DiscussionListScreen(),
+                builder: (_, __) => FeatureGate(
+                  feature: 'discussion',
+                  name: tr('Discussions'),
+                  child: const DiscussionListScreen(),
+                ),
               ),
             ],
           ),
@@ -143,7 +182,11 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: '/home/polls',
-                builder: (_, __) => const PollListScreen(),
+                builder: (_, __) => FeatureGate(
+                  feature: 'survey',
+                  name: tr('Surveys'),
+                  child: const PollListScreen(),
+                ),
               ),
             ],
           ),
@@ -151,27 +194,6 @@ class AppRouter {
       ),
     ],
   );
-
-  /// Whether [loc] is a page of a part of the app that is switched off.
-  bool _off(String loc) {
-    bool under(String base) => loc == base || loc.startsWith('$base/');
-    if ((under('/file-complaint') || loc == '/home/file') &&
-        !_features.on('feedback')) {
-      return true;
-    }
-    if ((under('/discussions') || under('/home/discussions')) &&
-        !_features.on('discussion')) {
-      return true;
-    }
-    if ((under('/polls') || under('/home/polls')) && !_features.on('survey')) {
-      return true;
-    }
-    if (under('/home/announcements') && !_features.on('announcement')) {
-      return true;
-    }
-    if (under('/hotlines') && !_features.on('directory')) return true;
-    return false;
-  }
 
   String? _redirect(BuildContext context, GoRouterState state) {
     final loc = state.matchedLocation;
@@ -189,9 +211,6 @@ class AppRouter {
     if (mustChange)
       return loc == '/change-password' ? null : '/change-password';
     if (loc == '/change-password') return authed ? '/home' : '/';
-
-    // what the Superadmin switched off is not opened, by a tap, a push or a link
-    if (_off(loc)) return authed ? '/home' : '/';
 
     const authEntryPoints = {'/'};
 

@@ -9,8 +9,8 @@
         <!-- the Superadmin switched the CSM rating off (Preference > Features in the staff app) -->
         <div v-if="!csmOn" class="kx-off">
             <span class="kx-tile-ico"><q-icon name="bi-pause-circle" /></span>
-            <div class="kx-tile-title">Rating is not available right now</div>
-            <div class="kx-tile-sub">Please try again later. Thank you for your patience.</div>
+            <div class="kx-tile-title">Rating is currently disabled</div>
+            <div class="kx-tile-sub">This part of the system is switched off for now. Please check back later.</div>
         </div>
 
         <div v-else class="kx-tiles">

@@ -1,5 +1,6 @@
 <template>
-    <div class="pv tone-survey">
+    <FeatureOff v-if="!features.on('survey')" :name="t('nav.survey')" />
+    <div v-else class="pv tone-survey">
         <q-btn rounded
             v-if="!hideBack" flat dense no-caps size="sm" color="primary" icon="bi-arrow-left" :label="t('pollVote.allSurveys')"
             :to="`${basePath}/poll`" class="q-mb-md"
@@ -116,6 +117,8 @@
 </template>
 
 <script setup>
+import FeatureOff from 'src/components/FeatureOff.vue';
+import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, reactive, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -136,6 +139,7 @@ const props = defineProps({
 
 const route = useRoute();
 const { t, locale } = useI18n();
+const features = useFeaturesStore();
 const authStore = useAuthStore();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 const pollId = computed(() => props.id ?? route.params.id);

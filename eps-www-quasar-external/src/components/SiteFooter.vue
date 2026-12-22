@@ -7,9 +7,9 @@
             </div>
             <div>
                 <div class="pt-footer-h">{{ $t('footer.quickLinks') }}</div>
-                <router-link v-if="features.on('feedback')" to="/file-complaint">{{ $t('nav.fileFeedback') }}</router-link>
-                <router-link v-if="features.on('discussion')" to="/discussion">{{ $t('nav.discussion') }}</router-link>
-                <router-link v-if="features.on('survey')" to="/poll">{{ $t('nav.survey') }}</router-link>
+                <router-link to="/file-complaint">{{ $t('nav.fileFeedback') }}</router-link>
+                <router-link to="/discussion">{{ $t('nav.discussion') }}</router-link>
+                <router-link to="/poll">{{ $t('nav.survey') }}</router-link>
                 <!-- a plain page in public/, so it opens straight from a link (the App Store listing points here) -->
                 <a href="/privacy.html">{{ $t('footer.privacy') }}</a>
             </div>
@@ -24,8 +24,5 @@
 </template>
 
 <script setup>
-import { useFeaturesStore } from 'src/stores/features-store';
-
-const features = useFeaturesStore();
 const year = new Date().getFullYear();
 </script>

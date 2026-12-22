@@ -1,5 +1,6 @@
 <template>
-    <div class="tone-survey">
+    <FeatureOff v-if="!features.on('survey')" :name="t('nav.survey')" />
+    <div v-else class="tone-survey">
         <SectionHero
             icon="bi-ui-checks" :eyebrow="authed ? t('polls.eyebrow') : t('list.openEyebrowGuest')" :title="t('polls.title')"
             :subtitle="authed ? t('polls.subtitle') : t('polls.subtitleGuest')"
@@ -100,6 +101,8 @@
 </template>
 
 <script setup>
+import FeatureOff from 'src/components/FeatureOff.vue';
+import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, onMounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute } from 'vue-router';
@@ -114,6 +117,7 @@ import { useAuthStore } from 'src/stores/auth-store';
 
 const route = useRoute();
 const { t } = useI18n();
+const features = useFeaturesStore();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 // outside the signed-in layout, the list sits beside a short "how it works"
 const isPublic = computed(() => basePath.value !== '/home');

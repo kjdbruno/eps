@@ -1,5 +1,6 @@
 <template>
-    <div class="dt tone-discussion">
+    <FeatureOff v-if="!features.on('discussion')" :name="t('nav.discussion')" />
+    <div v-else class="dt tone-discussion">
         <div v-if="discussion">
             <!-- the topic: what it is, who opened it, how lively it is -->
             <div class="dt-hero">
@@ -80,6 +81,8 @@
 </template>
 
 <script setup>
+import FeatureOff from 'src/components/FeatureOff.vue';
+import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, watch, nextTick } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute } from 'vue-router';
@@ -100,6 +103,7 @@ const props = defineProps({
 
 const route = useRoute();
 const { t, locale } = useI18n();
+const features = useFeaturesStore();
 const authStore = useAuthStore();
 const basePath = computed(() => (route.path.startsWith('/home') ? '/home' : ''));
 const discussionId = computed(() => props.id ?? route.params.id);

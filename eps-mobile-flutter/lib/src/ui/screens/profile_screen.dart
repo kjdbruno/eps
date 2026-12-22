@@ -10,7 +10,6 @@ import '../../models/user.dart';
 import '../../services/complaint_service.dart';
 import '../../services/google_identity.dart';
 import '../../state/auth_controller.dart';
-import '../../state/features_controller.dart';
 import '../../state/language_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
@@ -118,20 +117,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (context
-                              .watch<FeaturesController>()
-                              .on('directory')) ...[
-                            Expanded(
-                              child: _NavTile(
-                                icon: Icons.call_rounded,
-                                color: AppTheme.primary,
-                                title: tr('Directory'),
-                                words: tr('Emergency hotlines'),
-                                onTap: () => context.push('/hotlines'),
-                              ),
+                          Expanded(
+                            child: _NavTile(
+                              icon: Icons.call_rounded,
+                              color: AppTheme.primary,
+                              title: tr('Directory'),
+                              words: tr('Emergency hotlines'),
+                              onTap: () => context.push('/hotlines'),
                             ),
-                            const SizedBox(width: 12),
-                          ],
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: _NavTile(
                               icon: Icons.sensors_rounded,

@@ -1,6 +1,7 @@
 <template>
     <AuthShell>
-        <div class="tone-feedback">
+        <FeatureOff v-if="!features.on('feedback')" :name="t('nav.feedback')" />
+        <div v-else class="tone-feedback">
             <SectionHero
                 icon="bi-chat-quote" :eyebrow="t('guestFeedback.eyebrow')" :title="t('nav.feedback')"
                 :subtitle="t('guestFeedback.subtitle')"
@@ -51,6 +52,8 @@
 </template>
 
 <script setup>
+import FeatureOff from 'src/components/FeatureOff.vue';
+import { useFeaturesStore } from 'src/stores/features-store';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -62,6 +65,7 @@ import SectionHero from 'src/components/SectionHero.vue';
 import SideInfo from 'src/components/SideInfo.vue';
 
 const { t, locale } = useI18n();
+const features = useFeaturesStore();
 const SIDE_STEPS = computed(() => [1, 2, 3].map(n => ({ title: t(`guestFeedback.step${n}Title`), text: t(`guestFeedback.step${n}Text`) })));
 
 const router = useRouter();

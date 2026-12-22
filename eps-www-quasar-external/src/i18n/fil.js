@@ -19,6 +19,11 @@ export default {
         brandSub: 'portal ng mamamayan',
         errorTryAgain: 'May nangyaring mali. Pakisubukang muli.',
     },
+    featureOff: {
+        title: 'Ang {name} ay kasalukuyang hindi magagamit',
+        text: 'Pansamantalang nakapatay ang bahaging ito ng sistema. Pakibalikan na lang mamaya.',
+        back: 'Bumalik sa home',
+    },
     nav: {
         home: 'Home',
         feedback: 'Feedback',

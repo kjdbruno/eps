@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/duo_icon.dart';
 
@@ -16,31 +14,21 @@ class HomeShell extends StatelessWidget {
 
   // In the order of the router's branches. Profile is not a tab: it is a page opened from the
   // avatar on Home.
-  // `feature` is the Superadmin's switch that hides the tab ('feedback' hides only New: what was sent stays readable)
-  static const _all = [
-    (glyph: DuoGlyph.home, label: 'Home', feature: null),
-    (glyph: DuoGlyph.feedback, label: 'Feedback', feature: null),
-    (glyph: DuoGlyph.newFeedback, label: 'New', feature: 'feedback'),
-    (glyph: DuoGlyph.discussions, label: 'Discussions', feature: 'discussion'),
-    (glyph: DuoGlyph.surveys, label: 'Surveys', feature: 'survey'),
+  static const _tabs = [
+    (glyph: DuoGlyph.home, label: 'Home'),
+    (glyph: DuoGlyph.feedback, label: 'Feedback'),
+    (glyph: DuoGlyph.newFeedback, label: 'New'),
+    (glyph: DuoGlyph.discussions, label: 'Discussions'),
+    (glyph: DuoGlyph.surveys, label: 'Surveys'),
   ];
 
-  /// The branches that have a tab now, as numbers of [_all] (and of the router's branches).
-  static List<int> _shown(FeaturesController features) => [
-        for (var i = 0; i < _all.length; i++)
-          if (_all[i].feature == null || features.on(_all[i].feature!)) i,
-      ];
-
-  void _open(int branch) {
+  void _open(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
-    shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
   }
 
   @override
   Widget build(BuildContext context) {
-    final shown = _shown(context.watch<FeaturesController>());
-    // a tab that was switched off while it was open: the page itself is sent home by the router
-    final place = shown.indexOf(shell.currentIndex);
     return Scaffold(
       extendBody: true,
       body: shell,
@@ -49,10 +37,10 @@ class HomeShell extends StatelessWidget {
         height: _radius + _barHeight + MediaQuery.viewPaddingOf(context).bottom,
         child: LayoutBuilder(
           builder: (context, box) => TweenAnimationBuilder<double>(
-            tween: Tween(end: (place < 0 ? 0 : place).toDouble()),
+            tween: Tween(end: shell.currentIndex.toDouble()),
             duration: _slide,
             curve: Curves.easeInOutCubic,
-            builder: (context, at, _) => _bar(box.maxWidth, at, shown),
+            builder: (context, at, _) => _bar(box.maxWidth, at),
           ),
         ),
       ),
@@ -60,10 +48,10 @@ class HomeShell extends StatelessWidget {
   }
 
   /// The bar with its notch at [at], a tab's number or a place between two.
-  Widget _bar(double width, double at, List<int> shown) {
-    final slot = (width - _side * 2) / shown.length;
+  Widget _bar(double width, double at) {
+    final slot = (width - _side * 2) / _tabs.length;
     final centre = _side + slot * (at + 0.5);
-    final nearest = at.round().clamp(0, shown.length - 1);
+    final nearest = at.round().clamp(0, _tabs.length - 1);
     return Stack(
       children: [
         Positioned.fill(child: CustomPaint(painter: _BarPainter(centre))),
@@ -74,15 +62,15 @@ class HomeShell extends StatelessWidget {
           height: _barHeight - _padY * 2,
           child: Row(
             children: [
-              for (var i = 0; i < shown.length; i++)
+              for (var i = 0; i < _tabs.length; i++)
                 Expanded(
                   child: _Tab(
-                    glyph: _all[shown[i]].glyph,
-                    label: _all[shown[i]].label,
-                    selected: shown[i] == shell.currentIndex,
+                    glyph: _tabs[i].glyph,
+                    label: _tabs[i].label,
+                    selected: i == shell.currentIndex,
                     // the icon gives way as the round button comes over it
                     shown: (at - i).abs().clamp(0.0, 1.0),
-                    onTap: () => _open(shown[i]),
+                    onTap: () => _open(i),
                   ),
                 ),
             ],
@@ -110,11 +98,7 @@ class HomeShell extends StatelessWidget {
                   ],
                 ),
                 child: Center(
-                  child: DuoIcon(
-                    _all[shown[nearest]].glyph,
-                    size: 30,
-                    filled: true,
-                  ),
+                  child: DuoIcon(_tabs[nearest].glyph, size: 30, filled: true),
                 ),
               ),
             ),

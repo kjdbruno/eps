@@ -11,13 +11,40 @@ import 'sos_kinds.dart';
 const _red = Color(0xFFC41E3A);
 
 /// The SOS sheet that slides up over the home page.
-Future<void> showSosSheet(BuildContext context) {
+Future<void> showSosSheet(BuildContext context) async {
   final sos = context.read<SosController>();
+  // the Superadmin switched SOS off: the button stays, and says so (an SOS already open can still be followed)
+  if (!sos.enabled && !sos.active) {
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(tr('SOS is currently disabled')),
+        content: Text(
+          tr('This part of the system is switched off for now. In an emergency call 911.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(tr('OK')),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialog);
+              dialNumber(context, '911');
+            },
+            child: Text(tr('Call 911')),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
   sos.clearChoice();
   sos.prepare(); // the position is looked for while they reach for the slider
   sos.refresh();
   sos.loadKinds();
-  return showModalBottomSheet<void>(
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,

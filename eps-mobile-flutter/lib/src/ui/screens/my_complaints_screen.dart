@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../l10n/lang.dart';
 import '../../models/complaint.dart';
 import '../../services/complaint_service.dart';
-import '../../state/features_controller.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/feed_page.dart';
@@ -88,10 +87,7 @@ class _MyComplaintsScreenState extends State<MyComplaintsScreen> {
           (label, () => setState(() => _filter = without)),
       ],
       onFilter: _openFilter,
-      // the Superadmin switched Feedback off: what was sent can be read, but nothing new is filed
-      action: context.watch<FeaturesController>().on('feedback')
-          ? _fileButton()
-          : null,
+      action: _fileButton(),
       emptyIcon: Icons.description_outlined,
       emptyText: tr('Nothing filed yet'),
       loadingText: tr('Loading feedback...'),

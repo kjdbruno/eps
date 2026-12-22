@@ -68,12 +68,13 @@
                 </q-card-section>
                 <q-card-section class="col scroll bg-accent">
                     <div class="rc-block">
-                        <ComplaintForm ref="fileFormRef" hide-submit @submitted="onFileSubmitted" />
+                        <FeatureOff v-if="!features.on('feedback')" :name="t('nav.feedback')" />
+                        <ComplaintForm v-else ref="fileFormRef" hide-submit @submitted="onFileSubmitted" />
                     </div>
                 </q-card-section>
                 <q-card-actions>
                     <q-btn flat rounded no-caps :label="t('common.cancel')" class="btn" v-close-popup />
-                    <q-btn unelevated rounded no-caps color="primary" :label="t('form.submit')" class="btn-2" :loading="fileFormRef?.loading" @click="fileFormRef?.submit()" />
+                    <q-btn unelevated rounded no-caps color="primary" :label="t('form.submit')" class="btn-2" :disable="!features.on('feedback')" :loading="fileFormRef?.loading" @click="fileFormRef?.submit()" />
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -354,11 +355,14 @@ import { useI18n } from 'vue-i18n';
 import { serverMessage } from 'src/i18n';
 import moment from 'moment';
 import ComplaintForm from 'src/components/ComplaintForm.vue';
+import FeatureOff from 'src/components/FeatureOff.vue';
+import { useFeaturesStore } from 'src/stores/features-store';
 import SectionHero from 'src/components/SectionHero.vue';
 import { useAuthStore } from 'src/stores/auth-store';
 
 const $q = useQuasar();
 const { t, te, locale } = useI18n();
+const features = useFeaturesStore();
 // a status in the chosen language (a status this app does not know is shown as it is)
 const st = (status) => (status && te(`status.${status}`) ? t(`status.${status}`) : (status || ''));
 const route = useRoute();
