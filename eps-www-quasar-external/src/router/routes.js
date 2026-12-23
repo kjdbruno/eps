@@ -33,6 +33,7 @@ const routes = [
     },
     children: [
       { path: '', component: () => import('src/pages/HomePage.vue'), name: 'home' },
+      { path: 'account', component: () => import('src/pages/AccountPage.vue'), name: 'account' },
       { path: 'complaint', component: () => import('src/pages/ComplaintPage.vue'), name: 'complaint' },
       { path: 'discussion', component: () => import('src/components/DiscussionList.vue'), name: 'home-discussion' },
       { path: 'discussion/:id', component: () => import('src/components/DiscussionThread.vue'), name: 'home-discussion-thread' },

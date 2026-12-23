@@ -7,7 +7,6 @@
             :stats="stats"
         >
             <button type="button" class="sh-act sh-act--main" @click="FileDialog = true"><q-icon name="bi-plus-lg" />{{ t('myFeedback.fileBtn') }}</button>
-            <button type="button" class="sh-act" @click="ClaimDialog = true"><q-icon name="bi-link-45deg" />{{ t('myFeedback.claimBtn') }}</button>
         </SectionHero>
 
         <div v-if="complaints.length" class="q-mt-md q-mb-md">
@@ -28,7 +27,7 @@
             <div class="pt-empty-ico"><q-icon name="bi-file-earmark-text" /></div>
             <div class="pt-empty-t">{{ t('myFeedback.emptyTitle') }}</div>
             <div>{{ t('myFeedback.emptyText') }}</div>
-            <q-btn unelevated rounded no-caps color="primary" :label="t('myFeedback.fileBtn')" class="q-mt-md" @click="FileDialog = true" />
+            <q-btn unelevated rounded no-caps color="primary" icon="bi-plus-lg" :label="t('myFeedback.fileBtn')" class="q-mt-md" @click="FileDialog = true" />
         </div>
 
         <div v-else-if="!filteredComplaints.length" class="pt-card pt-empty">
@@ -72,45 +71,9 @@
                         <ComplaintForm ref="fileFormRef" hide-submit @submitted="onFileSubmitted" />
                     </div>
                 </q-card-section>
-                <q-card-actions>
-                    <q-btn flat rounded no-caps :label="t('common.cancel')" class="btn" v-close-popup />
-                    <q-btn unelevated rounded no-caps color="primary" :label="t('form.submit')" class="btn-2" :disable="!features.on('feedback')" :loading="fileFormRef?.loading" @click="fileFormRef?.submit()" />
-                </q-card-actions>
-            </q-card>
-        </q-dialog>
-
-        <!-- ================= CLAIM FEEDBACK ================= -->
-        <q-dialog v-model="ClaimDialog" persistent class="dialog">
-            <q-card>
-                <q-card-section class="row items-center no-wrap">
-                    <div>
-                        <div class="text-caption">{{ t('myFeedback.claimCaption') }}</div>
-                        <div class="text-h5 text-uppercase">{{ t('myFeedback.claimTitle') }}</div>
-                    </div>
-                    <q-space />
-                    <q-btn unelevated round flat icon="bi-x-circle" v-close-popup />
-                </q-card-section>
-                <q-card-section class="col scroll bg-accent">
-                    <div class="rc-block">
-                        <div class="rc-block-title">{{ t('myFeedback.beforeStart') }}</div>
-                        <div class="text-body2 text-grey-8">{{ t('myFeedback.claimIntro') }}</div>
-                    </div>
-                    <div class="rc-block">
-                        <div class="rc-block-title">{{ t('myFeedback.itsDetails') }}</div>
-                        <div class="q-mb-md">
-                            <div class="text-caption text-uppercase q-mb-xs text-grey">{{ t('myFeedback.refNo') }}</div>
-                            <q-input rounded dense outlined v-model="claimReferenceNo" :placeholder="t('myFeedback.refPlaceholder')" />
-                        </div>
-                        <div>
-                            <div class="text-caption text-uppercase q-mb-xs text-grey">{{ t('myFeedback.accessCode') }}</div>
-                            <q-input rounded dense outlined v-model="claimOtp" :placeholder="t('myFeedback.otpPlaceholder')" />
-                        </div>
-                        <div class="text-negative text-caption q-mt-sm" v-if="claimError">{{ claimError }}</div>
-                    </div>
-                </q-card-section>
-                <q-card-actions>
-                    <q-btn flat rounded no-caps :label="t('common.cancel')" class="btn" v-close-popup />
-                    <q-btn unelevated rounded no-caps color="primary" :label="t('myFeedback.claimBtn')" class="btn-2" :loading="claiming" @click="claimComplaint()" />
+                <q-card-actions class="pt-foot">
+                    <q-btn flat rounded no-caps color="grey-8" icon="bi-x-lg" :label="t('common.cancel')" v-close-popup />
+                    <q-btn unelevated rounded no-caps color="primary" icon="bi-send" :label="t('common.submit')" :disable="!features.on('feedback')" :loading="fileFormRef?.loading" @click="fileFormRef?.submit()" />
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -300,17 +263,17 @@
                     </template>
                 </q-card-section>
 
-                <q-card-actions v-if="!isTerminal">
-                    <q-btn flat rounded no-caps color="negative" icon="bi-x-circle" :label="t('myFeedback.cancelFeedback')" class="btn" @click="CancelDialog = true" />
+                <q-card-actions v-if="!isTerminal" class="pt-foot">
+                    <q-btn flat rounded no-caps color="negative" icon="bi-x-circle" :label="t('myFeedback.cancelFeedback')" @click="CancelDialog = true" />
                     <q-space />
                     <template v-if="activeTab === 'followup'">
-                        <q-btn flat rounded no-caps :label="t('myFeedback.close')" class="btn" v-close-popup />
+                        <q-btn flat rounded no-caps class="gt-xs" color="grey-8" icon="bi-x-lg" :label="t('myFeedback.close')" v-close-popup />
                         <q-btn
-                            unelevated rounded no-caps color="primary" :label="t('myFeedback.sendFollowup')" class="btn-2"
+                            unelevated rounded no-caps color="primary" icon="bi-send" :label="t('myFeedback.sendFollowup')"
                             :disable="!followUpContent" :loading="followUpLoading" @click="submitFollowUp"
                         />
                     </template>
-                    <q-btn v-else flat rounded no-caps :label="t('myFeedback.close')" class="btn" v-close-popup />
+                    <q-btn v-else flat rounded no-caps color="grey-8" icon="bi-x-lg" :label="t('myFeedback.close')" v-close-popup />
                 </q-card-actions>
                 <q-inner-loading :showing="detailLoading">
                     <q-spinner-ios color="primary" size="md"/>
@@ -331,9 +294,9 @@
                     <q-input v-model="cancelReason" type="textarea" autogrow outlined rounded dense maxlength="500" counter :placeholder="t('myFeedback.reasonPlaceholder')" />
                     <div class="text-negative text-caption q-mt-xs" v-if="cancelError">{{ cancelError }}</div>
                 </q-card-section>
-                <q-card-actions align="right" class="q-pa-md">
-                    <q-btn flat rounded no-caps :label="t('myFeedback.keepIt')" v-close-popup :disable="cancelLoading" />
-                    <q-btn unelevated rounded no-caps color="negative" :label="t('myFeedback.yesCancel')" :loading="cancelLoading" @click="submitCancel" />
+                <q-card-actions align="right" class="q-pa-md pt-foot">
+                    <q-btn flat rounded no-caps color="grey-8" icon="bi-arrow-left" :label="t('myFeedback.keepIt')" v-close-popup :disable="cancelLoading" />
+                    <q-btn unelevated rounded no-caps color="negative" icon="bi-check2" :label="t('myFeedback.yesCancel')" :loading="cancelLoading" @click="submitCancel" />
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -398,7 +361,6 @@ const filteredComplaints = computed(() => {
 
 const FileDialog = ref(false);
 const fileFormRef = ref(null); // drives ComplaintForm's submit()/loading from this dialog's own footer button
-const ClaimDialog = ref(false);
 const DetailDialog = ref(false);
 const CancelDialog = ref(false);
 const cancelReason = ref('');
@@ -412,10 +374,6 @@ const showPreview = computed({
     set: (v) => { if (!v) preview.value = ''; }
 });
 
-const claimReferenceNo = ref('');
-const claimOtp = ref('');
-const claiming = ref(false);
-const claimError = ref('');
 
 const isTerminal = computed(() => ['completed', 'cancelled'].includes(selected.value?.status));
 
@@ -688,30 +646,6 @@ const onFileSubmitted = ({ data, error }) => {
     loadComplaints();
 };
 
-const claimComplaint = async () => {
-    claimError.value = '';
-    if (!claimReferenceNo.value || !claimOtp.value) {
-        claimError.value = t('myFeedback.claimRequired');
-        return;
-    }
-    claiming.value = true;
-    try {
-        const response = await api.post('/complaint/claim', {
-            referenceNo: claimReferenceNo.value,
-            otp: claimOtp.value
-        });
-        $q.notify({ type: 'positive', message: serverMessage(response.data.message, 'myFeedback.claimLinked') });
-        claimReferenceNo.value = '';
-        claimOtp.value = '';
-        ClaimDialog.value = false;
-        loadComplaints();
-    } catch (e) {
-        claimError.value = serverMessage(e.response?.data?.message, 'myFeedback.claimFail');
-    } finally {
-        claiming.value = false;
-    }
-};
-
 // an office receiving, answering or finishing your feedback shows here at once, in the list and in the open detail
 useLiveRefresh(['complaint'], async () => {
     await loadComplaints({ quiet: true });
@@ -721,7 +655,6 @@ useLiveRefresh(['complaint'], async () => {
 onMounted(() => {
     loadComplaints();
     if (route.query.action === 'file') FileDialog.value = true;
-    if (route.query.action === 'claim') ClaimDialog.value = true;
     if (route.query.action) router.replace({ path: route.path });
 });
 </script>

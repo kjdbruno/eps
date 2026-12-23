@@ -166,7 +166,7 @@
                     <p class="lp-band-s">{{ authed ? t('landing.readyTextAuthed') : t('landing.readyText') }}</p>
                 </div>
                 <div class="lp-band-btns">
-                    <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" :label="authed ? t('landing.claim') : t('landing.ctaFile')" :to="authed ? '/home/complaint?action=claim' : '/file-complaint'" />
+                    <q-btn rounded unelevated no-caps size="lg" color="secondary" text-color="dark" :label="t('landing.ctaFile')" :to="authed ? '/home/complaint?action=file' : '/file-complaint'" />
                     <q-btn rounded outline no-caps size="lg" color="white" :label="authed ? t('landing.viewMine') : t('nav.signIn')" :to="authed ? '/home/complaint' : '/login'" />
                 </div>
             </div>

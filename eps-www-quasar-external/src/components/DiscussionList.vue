@@ -8,7 +8,6 @@
         >
             <template v-if="authed">
                 <button type="button" class="sh-act sh-act--main" @click="showOpen"><q-icon name="bi-chat-dots" />{{ t('discussions.joinOpen') }}</button>
-                <router-link class="sh-act" to="/home/complaint?action=file"><q-icon name="bi-plus-lg" />{{ t('nav.fileFeedback') }}</router-link>
             </template>
             <template v-else>
                 <router-link class="sh-act sh-act--main" to="/login"><q-icon name="bi-box-arrow-in-right" />{{ t('discussions.signInJoin') }}</router-link>

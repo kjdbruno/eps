@@ -422,3 +422,56 @@ a.sh-act { text-decoration: none; }
 // (the code, a list, a translation). Only the first letter changes; the rest stays as written.
 .q-btn .q-btn__content .block::first-letter { text-transform: uppercase; }
 .q-btn:not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round) { box-shadow: none; }
+
+// ===== Buttons, as in the staff app: keep in step with eps-www-quasar-internal/src/css/app.scss =====
+// the main action
+.q-btn.bg-primary:not(.q-btn--flat):not(.q-btn--outline) { background: linear-gradient(135deg, #2F62B5, #1C3F7C) !important; box-shadow: 0 6px 14px rgba(32, 72, 136, .26) !important; }
+.q-btn.bg-primary.disabled { box-shadow: none !important; }
+// a filled button's sign sits in a white circle
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--round):not(.q-btn--flat):not(.q-btn--outline) .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 22px; height: 22px; font-size: 12px; border-radius: 50%; background: #fff; }
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--round) .q-btn__content > .q-icon.on-left { margin-left: -8px; }
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--round) .q-btn__content > .q-icon.on-right { margin-right: -8px; }
+.q-btn.bg-primary .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #204888; }
+.q-btn.bg-negative .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #C10015; }
+.q-btn.bg-positive .q-btn__content > .q-icon:is(.on-left, .on-right) { color: #17823B; }
+// a filled button with no sign of its own gets the tick
+.q-btn:is(.bg-primary, .bg-negative, .bg-positive):not(.q-btn--flat):not(.q-btn--outline):not(.q-btn--round):not(:has(.q-icon)) .q-btn__content::before { content: '\f633'; font-family: bootstrap-icons; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 8px 0 -8px; border-radius: 50%; background: #fff; color: #204888; font-size: 12px; }
+
+// a window's footer (q-card-actions class="pt-foot"): matching pills, one word, each with its sign in a white circle
+.q-card__actions.pt-foot { gap: 8px; }
+.q-card__actions.pt-foot .q-btn.q-btn--rectangle { min-width: 132px; min-height: 44px; margin: 0; padding: 0 6px; text-transform: capitalize; white-space: nowrap; font-weight: 700; }
+.q-card__actions.pt-foot .q-btn .q-btn__content { flex-wrap: nowrap; }
+.pt-foot .q-btn .block { flex: 1 1 auto; padding: 0 10px; }
+.pt-foot .q-btn.q-btn--flat { background: #F1F5FB; }
+.pt-foot .q-btn .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 32px !important; height: 32px !important; margin: 0 !important; font-size: 16px !important; border-radius: 50%; background: #fff; }
+// three of them still have to fit across a small phone
+@media (max-width: 599px) {
+    .dialog .q-dialog__inner > .q-card > .q-card__actions.pt-foot { padding: 12px; }
+    .q-card__actions.pt-foot .q-btn.q-btn--rectangle { min-width: 104px; }
+    .pt-foot .q-btn .block { padding: 0 6px; }
+}
+
+// the buttons in a page's heading band carry their sign the same way
+.sh-act { min-height: 44px; padding: 0 20px 0 6px; }
+.sh-act .q-icon { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: var(--q-primary); font-size: 16px; }
+.sh-act--main .q-icon { background: linear-gradient(135deg, #2F62B5, #1C3F7C); color: #fff; }
+
+// ---------- header: the brand, the pages in the middle, the person's own things on the right ----------
+.pt-bar .pt-nav { margin: 0 auto; }
+.pt-tools { display: flex; align-items: center; gap: 2px; }
+.pt-tools > .q-btn.q-ml-md { margin-left: 0; }
+
+// ---------- My Account ----------
+.acct-grid { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 860px) { .acct-grid { grid-template-columns: 1fr 1fr; } }
+.acct-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8493AC; margin: 0 0 6px; }
+.acct-field { margin-bottom: 14px; }
+.acct-card .q-card__actions { justify-content: flex-end; padding: 4px 0 0; }
+// the header is tight with the Filipino labels: its two buttons carry no sign, and nothing in the bar wraps
+.pt-tools .q-btn.bg-primary .q-btn__content::before { display: none !important; }
+.pt-brand { white-space: nowrap; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .pt-bar { gap: 8px; }
+    .pt-brand { gap: 6px; font-size: 12px; small { letter-spacing: .06em; } }
+    .pt-bar .pt-nav-link { padding: 9px 8px; }
+}

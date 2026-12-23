@@ -12,9 +12,11 @@
                 <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('feedback') }" :to="complaintTo">{{ $t('nav.feedback') }}</router-link>
                 <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('discussion') }" :to="base + '/discussion'">{{ $t('nav.discussion') }}</router-link>
                 <router-link class="pt-nav-link" :class="{ 'pt-nav-link--on': isOn('poll') }" :to="base + '/poll'">{{ $t('nav.survey') }}</router-link>
+            </nav>
 
+            <div class="pt-tools gt-sm">
                 <template v-if="!authStore.isAuthenticated">
-                    <q-btn rounded outline no-caps no-wrap color="primary" :label="$t('nav.signIn')" to="/login" class="q-ml-md" />
+                    <q-btn rounded outline no-caps no-wrap color="primary" :label="$t('nav.signIn')" to="/login" />
                     <q-btn rounded unelevated no-caps no-wrap color="primary" :label="$t('nav.signUp')" to="/register" class="q-ml-xs" />
                 </template>
                 <LanguageSwitch class="q-ml-md" />
@@ -33,11 +35,8 @@
                             </div>
                         </div>
                         <div class="pt-acct-list">
-                            <router-link v-close-popup class="pt-acct-item" to="/home/complaint">
-                                <q-icon name="bi-file-earmark-text" size="18px" /> {{ $t('nav.myFeedback') }}
-                            </router-link>
-                            <router-link v-close-popup class="pt-acct-item" to="/home/complaint?action=file">
-                                <q-icon name="bi-plus-circle" size="18px" /> {{ $t('nav.fileFeedback') }}
+                            <router-link v-close-popup class="pt-acct-item" to="/home/account">
+                                <q-icon name="bi-person" size="18px" /> {{ $t('nav.myAccount') }}
                             </router-link>
                         </div>
                         <div class="pt-acct-list pt-acct-list--end">
@@ -47,7 +46,7 @@
                         </div>
                     </q-menu>
                 </button>
-            </nav>
+            </div>
 
             <!-- mobile burger -->
             <NotificationMenu v-if="authStore.isAuthenticated" class="lt-md q-ml-auto" />
@@ -89,6 +88,10 @@
             </template>
             <template v-else>
                 <q-item-label header class="text-uppercase">{{ fullName }}</q-item-label>
+                <q-item clickable v-ripple v-close-popup to="/home/account">
+                    <q-item-section avatar><q-icon name="bi-person" /></q-item-section>
+                    <q-item-section>{{ $t('nav.myAccount') }}</q-item-section>
+                </q-item>
                 <q-item clickable v-ripple v-close-popup @click="authStore.logout()">
                     <q-item-section avatar><q-icon name="bi-box-arrow-right" /></q-item-section>
                     <q-item-section>{{ $t('nav.signOut') }}</q-item-section>
