@@ -63,7 +63,7 @@
             </q-card-section>
 
             <q-card-actions align="between" class="fp-foot">
-                <q-btn flat no-caps color="grey-8" icon="bi-box-arrow-left" label="Log out" @click="authStore.logout()" />
+                <q-btn flat no-caps color="grey-8" icon="bi-box-arrow-left" label="Logout" @click="authStore.logout()" />
                 <q-btn unelevated no-caps color="primary" icon="bi-check2" label="Save" :loading="loading" :disable="!ready" @click="save">
                     <q-tooltip v-if="!ready">Fill in the three boxes and meet the rules above</q-tooltip>
                 </q-btn>
