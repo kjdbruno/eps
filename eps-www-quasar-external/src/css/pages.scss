@@ -25,7 +25,9 @@ $blue: #204888;
 .pb .pb-in .pb-art { flex: none; width: 250px; height: 188px; }
 @media (max-width: 799px) { .pb { padding: 28px 0; } .pb .pb-in .pb-art { display: none; } }
 
-.lp-body { padding-top: 24px; padding-bottom: 56px; }
+// two classes, so the page width rule further down (.hm-wrap) does not take the spacing away
+.hm-wrap.lp-body { padding-top: 32px; padding-bottom: 56px; }
+@media (max-width: 599px) { .hm-wrap.lp-body { padding-top: 20px; padding-bottom: 40px; } }
 .lp-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 1000px) { .lp-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
 .lp-main { min-width: 0; }
