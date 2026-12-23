@@ -1,5 +1,5 @@
 <template>
-    <AuthShell>
+    <AuthShell bare>
         <PollList />
     </AuthShell>
 </template>

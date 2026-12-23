@@ -34,6 +34,11 @@
                 </div>
             </q-page>
 
+            <!-- a list page brings its own full-width banner -->
+            <q-page v-else-if="bare">
+                <slot />
+            </q-page>
+
             <!-- a page: its heading, then the form and a short "how it works" side by side -->
             <q-page v-else class="pt-page">
                 <router-link v-if="route.path !== '/'" to="/" class="pt-back"><q-icon name="bi-arrow-left" size="12px" /> {{ $t('common.backToHome') }}</router-link>
@@ -62,6 +67,8 @@ defineProps({
     title: { type: String, default: '' },
     subtitle: { type: String, default: '' },
     icon: { type: String, default: 'bi-person-circle' },
+    // the page lays itself out, edge to edge
+    bare: { type: Boolean, default: false },
     // the sign-in layout: the left panel's words, and which of its steps this page is
     auth: { type: Boolean, default: false },
     headline: { type: String, default: '' },

@@ -44,7 +44,7 @@
         </div>
             <div class="lgn-alert lgn-alert--bad" v-if="CodeError"><q-icon name="bi-exclamation-circle" size="18px" /><div>{{ CodeError }}</div></div>
             <q-btn unelevated rounded no-caps color="primary" :label="t('forgot.verifyCode')" class="lgn-btn full-width" :loading="CodeLoading" @click="SubmitCode()" />
-            <q-btn flat rounded no-caps color="primary" :label="t('forgot.sendAnother')" class="full-width" @click="SubmitRequest(true)" />
+            <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" :label="t('forgot.sendAnother')" class="pt-act full-width" @click="SubmitRequest(true)" />
         </div>
 
         <!-- Step 3: the code is already confirmed valid — just the new password now. -->

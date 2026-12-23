@@ -16,8 +16,8 @@
 
             <div class="pt-tools gt-sm">
                 <template v-if="!authStore.isAuthenticated">
-                    <q-btn rounded outline no-caps no-wrap color="primary" :label="$t('nav.signIn')" to="/login" />
-                    <q-btn rounded unelevated no-caps no-wrap color="primary" :label="$t('nav.signUp')" to="/register" class="q-ml-xs" />
+                    <q-btn rounded flat no-caps no-wrap color="primary" class="pt-act pt-act--top" icon="bi-box-arrow-in-right" :label="$t('nav.signIn')" to="/login" />
+                    <q-btn rounded unelevated no-caps no-wrap color="primary" icon="bi-person-plus" :label="$t('nav.signUp')" to="/register" class="q-ml-xs pt-act pt-act--top" />
                 </template>
                 <LanguageSwitch class="q-ml-md" />
                 <NotificationMenu v-if="authStore.isAuthenticated" />

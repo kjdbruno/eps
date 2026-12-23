@@ -1,7 +1,7 @@
 <template>
-    <MemberHome />
+    <PortalLanding member />
 </template>
 
 <script setup>
-import MemberHome from 'src/components/MemberHome.vue';
+import PortalLanding from 'src/components/PortalLanding.vue';
 </script>

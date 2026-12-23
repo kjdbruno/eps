@@ -1,38 +1,47 @@
 <template>
-    <div class="tone-feedback">
-        <PageHead
-            icon="bi-chat-quote" :eyebrow="firstName ? t('myFeedback.hello', { name: firstName }) : t('myFeedback.myAccount')" :title="t('myFeedback.title')"
+    <div class="lp tone-feedback">
+        <PageBanner
+            :art="ComplaintIllustration" :eyebrow="firstName ? t('myFeedback.hello', { name: firstName }) : t('myFeedback.myAccount')" :title="t('myFeedback.title')"
             :subtitle="t('myFeedback.subtitle')"
         >
-            <q-btn unelevated rounded no-caps color="primary" icon="bi-plus-lg" :label="t('myFeedback.fileBtn')" @click="FileDialog = true" />
-        </PageHead>
+            <q-btn unelevated rounded no-caps color="primary" class="pt-act" icon="bi-plus-lg" :label="t('myFeedback.fileBtn')" @click="FileDialog = true" />
+        </PageBanner>
 
-        <StatTabs v-model="filter" :tabs="tabs" />
+        <div class="hm-wrap lp-body">
+            <FeatureBanner feature="feedback" :name="t('nav.feedback')" />
+            <div class="lp-grid">
+                <div class="lp-main">
+                    <ListToolbar
+                        v-model:filter="filter" v-model:search="search" v-model:sort="sort" :tabs="tabs" :sorts="sorts"
+                        :placeholder="t('myFeedback.searchPlaceholder')" :shown="filteredComplaints.length" :total="complaints.length"
+                    />
 
-        <div v-if="complaints.length" class="tb">
-            <q-input outlined dense rounded v-model="search" :placeholder="t('myFeedback.searchPlaceholder')" class="pt-search">
-                <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
-            </q-input>
-        </div>
+                    <ListSkeleton v-if="loading && !complaints.length" />
 
-        <!-- ===== the list ===== -->
-        <div v-if="loading && !complaints.length" class="row justify-center q-py-xl"><q-spinner-oval size="lg" color="primary" /></div>
+                    <div v-else-if="!complaints.length" class="pt-card pt-empty">
+                        <div class="pt-empty-ico"><q-icon name="bi-file-earmark-text" /></div>
+                        <div class="pt-empty-t">{{ t('myFeedback.emptyTitle') }}</div>
+                        <div>{{ t('myFeedback.emptyText') }}</div>
+                        <q-btn unelevated rounded no-caps color="primary" icon="bi-plus-lg" :label="t('myFeedback.fileBtn')" class="pt-act q-mt-md" @click="FileDialog = true" />
+                    </div>
 
-        <div v-else-if="!complaints.length" class="pt-card pt-empty q-mt-md">
-            <div class="pt-empty-ico"><q-icon name="bi-file-earmark-text" /></div>
-            <div class="pt-empty-t">{{ t('myFeedback.emptyTitle') }}</div>
-            <div>{{ t('myFeedback.emptyText') }}</div>
-            <q-btn unelevated rounded no-caps color="primary" icon="bi-plus-lg" :label="t('myFeedback.fileBtn')" class="q-mt-md" @click="FileDialog = true" />
-        </div>
+                    <div v-else-if="!filteredComplaints.length" class="pt-card pt-empty">
+                        <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
+                        <div class="pt-empty-t">{{ t('myFeedback.noMatchTitle') }}</div>
+                        <div>{{ t('myFeedback.noMatchText') }}</div>
+                        <q-btn flat rounded no-caps color="primary" class="pt-act q-mt-md" icon="bi-x-lg" :label="t('list.clear')" @click="filter = ''; search = ''" />
+                    </div>
 
-        <div v-else-if="!filteredComplaints.length" class="pt-card pt-empty">
-            <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
-            <div class="pt-empty-t">{{ t('myFeedback.noMatchTitle') }}</div>
-            <div>{{ t('myFeedback.noMatchText') }}</div>
-        </div>
+                    <div v-else class="bc-grid bc-grid--one">
+                        <FeedbackRow v-for="c in filteredComplaints" :key="c.id" :item="c" @open="openDetail(c)" />
+                    </div>
+                </div>
 
-        <div v-else class="bc-grid bc-grid--one">
-            <FeedbackRow v-for="c in filteredComplaints" :key="c.id" :item="c" @open="openDetail(c)" />
+                <aside class="lp-aside">
+                    <SideInfo :title="t('landing.howTitle')" :steps="SIDE_STEPS" icon="bi-incognito">{{ t('guestFeedback.sideNote') }}</SideInfo>
+                    <HelpCard />
+                </aside>
+            </div>
         </div>
 
         <!-- ================= FILE FEEDBACK ================= -->
@@ -301,9 +310,13 @@ import moment from 'moment';
 import ComplaintForm from 'src/components/ComplaintForm.vue';
 import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
-import PageHead from 'src/components/PageHead.vue';
-import StatTabs from 'src/components/StatTabs.vue';
+import PageBanner from 'src/components/PageBanner.vue';
+import ListToolbar from 'src/components/ListToolbar.vue';
+import ListSkeleton from 'src/components/ListSkeleton.vue';
+import HelpCard from 'src/components/HelpCard.vue';
+import ComplaintIllustration from 'src/components/illustrations/ComplaintIllustration.vue';
 import FeedbackRow from 'src/components/FeedbackRow.vue';
+import SideInfo from 'src/components/SideInfo.vue';
 import { feedbackSteps } from 'src/utils/feedbackProgress';
 import { useAuthStore } from 'src/stores/auth-store';
 
@@ -326,16 +339,31 @@ const IN_PROGRESS = ['pending', 'unassigned', 'received', 'ongoing'];
 const filter = ref('');
 const inGroup = (c, value) => !value || (value === 'progress' ? IN_PROGRESS.includes(c.status) : c.status === value);
 const countOf = (value) => complaints.value.filter(c => inGroup(c, value)).length;
-// the counts at the top, which are also the filters
+// the filters, each with how many it holds
 const tabs = computed(() => [
-    { value: '', label: t('myFeedback.fAll'), icon: 'bi-collection', count: countOf('') },
-    { value: 'progress', label: t('myFeedback.fProgress'), icon: 'bi-hourglass-split', count: countOf('progress') },
-    { value: 'completed', label: t('myFeedback.fCompleted'), icon: 'bi-check2-circle', count: countOf('completed') },
-    { value: 'cancelled', label: t('myFeedback.fCancelled'), icon: 'bi-x-circle', count: countOf('cancelled') },
+    { value: '', label: t('myFeedback.fAll'), count: countOf('') },
+    { value: 'progress', label: t('myFeedback.fProgress'), count: countOf('progress') },
+    { value: 'completed', label: t('myFeedback.fCompleted'), count: countOf('completed') },
+    { value: 'cancelled', label: t('myFeedback.fCancelled'), count: countOf('cancelled') },
 ]);
+const sort = ref('latest');
+const sorts = computed(() => [
+    { value: 'latest', label: t('list.sortLatest') },
+    { value: 'oldest', label: t('list.sortOldest') },
+    { value: 'due', label: t('list.sortDue') },
+]);
+const time = (value, none) => (value ? new Date(value).getTime() : none);
+// due soonest first: what is still being worked on, by its deadline
+const dueRank = (c) => (IN_PROGRESS.includes(c.status) ? time(c.resolutionDeadline, Number.MAX_SAFE_INTEGER) : Infinity);
+const sorted = (list) => [...list].sort((a, b) => {
+    if (sort.value === 'due' && dueRank(a) !== dueRank(b)) return dueRank(a) > dueRank(b) ? 1 : -1;
+    const newestFirst = time(b.createdAt, 0) - time(a.createdAt, 0);
+    return sort.value === 'oldest' ? -newestFirst : newestFirst;
+});
+const SIDE_STEPS = computed(() => [2, 3, 4].map(n => ({ title: t(`landing.step${n}Title`), text: t(`landing.step${n}Text`) })));
 const filteredComplaints = computed(() => {
     const term = search.value.trim().toLowerCase();
-    return complaints.value.filter(c => inGroup(c, filter.value) && (!term || (c.referenceNo || '').toLowerCase().includes(term)));
+    return sorted(complaints.value.filter(c => inGroup(c, filter.value) && (!term || `${c.referenceNo || ''} ${c.content || ''}`.toLowerCase().includes(term))));
 });
 
 const FileDialog = ref(false);

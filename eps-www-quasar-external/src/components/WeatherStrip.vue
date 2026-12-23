@@ -1,24 +1,21 @@
 <template>
-    <div class="hm-weather">
+    <div class="hm-wx">
         <template v-if="geoStatus === 'loading'">
-            <q-spinner-ios size="1.6em" color="white" />
+            <q-spinner-ios size="1.4em" color="white" />
             <small>{{ t('landing.gettingLocation') }}</small>
         </template>
         <template v-else-if="geoStatus === 'ready' && weather">
             <q-icon :name="weatherInfo.icon" />
+            <b>{{ Math.round(weather.temperature) }}&deg;C</b>
             <div>
-                <b>{{ Math.round(weather.temperature) }}&deg;C</b>
-                <small class="text-uppercase">{{ weatherInfo.label }}</small>
-            </div>
-            <div class="hm-weather-where">
-                <div><q-icon name="bi-geo-alt-fill" /> {{ locationName || t('landing.yourLocation') }}</div>
-                <div>{{ t('landing.windLine', { speed: Math.round(weather.windspeed), ago: ago(weather.time) }) }}</div>
+                <span>{{ weatherInfo.label }} · {{ locationName || t('landing.yourLocation') }}</span>
+                <small>{{ t('landing.windLine', { speed: Math.round(weather.windspeed), ago: ago(weather.time) }) }}</small>
             </div>
         </template>
         <template v-else>
             <q-icon name="bi-geo-alt" />
-            <small class="col">{{ geoError || t('landing.enableLocation') }}</small>
-            <q-btn rounded flat dense no-caps color="secondary" :label="t('landing.tryAgain')" @click="loadWeather" />
+            <small>{{ geoError || t('landing.enableLocation') }}</small>
+            <q-btn flat rounded no-caps class="pt-more" icon-right="bi-arrow-clockwise" color="primary" :label="t('landing.tryAgain')" @click="loadWeather" />
         </template>
     </div>
 </template>

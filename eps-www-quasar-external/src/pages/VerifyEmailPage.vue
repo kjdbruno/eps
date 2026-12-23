@@ -27,8 +27,8 @@
             <div class="lgn-alert lgn-alert--bad" v-if="VerifyEmailError"><q-icon name="bi-exclamation-circle" size="18px" /><div>{{ VerifyEmailError }}</div></div>
 
             <q-btn unelevated rounded no-caps color="primary" :label="t('verifyEmail.verify')" class="lgn-btn full-width" :loading="VerifyEmailLoading" @click="SubmitVerifyEmail()" />
-            <q-btn flat rounded no-caps color="primary" :label="t('verifyEmail.resend')" class="full-width" @click="ResendVerification()" />
-            <q-btn v-if="channel !== 'email'" flat rounded no-caps color="primary" :label="t('verifyEmail.byEmail')" class="full-width" @click="ResendVerification('email')" />
+            <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" :label="t('verifyEmail.resend')" class="pt-act full-width" @click="ResendVerification()" />
+            <q-btn v-if="channel !== 'email'" flat rounded no-caps color="primary" icon="bi-envelope" :label="t('verifyEmail.byEmail')" class="pt-act full-width" @click="ResendVerification('email')" />
         </div>
 
         <div class="lgn-note">

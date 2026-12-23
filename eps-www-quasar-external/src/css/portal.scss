@@ -417,4 +417,21 @@ body { background: #F6F9FC; }
 }
 
 // the quieter of the two buttons in a page header
-.q-btn.ph-quiet { background: #F1F5FB; }
+
+// ---------- the staff app's buttons on the pages themselves ----------
+// a main action: a pill with its sign in a white circle; flat ones are the quiet grey pill
+.q-btn.pt-act:not(.q-btn--round) { min-width: 132px; min-height: 44px; padding: 0 6px; font-weight: 700; }
+.q-btn.pt-act .q-btn__content, .q-btn.pt-go .q-btn__content, .q-btn.pt-more .q-btn__content { flex-wrap: nowrap; white-space: nowrap; }
+.q-btn.pt-act .q-btn__content .block { flex: 1 1 auto; padding: 0 12px; }
+.q-btn.pt-act .q-btn__content > .q-icon:is(.on-left, .on-right) { width: 32px !important; height: 32px !important; margin: 0 !important; font-size: 16px !important; border-radius: 50%; background: #fff; }
+.q-btn.pt-act.q-btn--flat { background: #F1F5FB; }
+// the smaller ones: a card's action, and "See all"
+.q-btn.pt-go, .q-btn.pt-more { min-height: 36px; padding: 0 14px 0 16px; font-size: 13px; font-weight: 700; }
+.q-btn.pt-more { background: #F1F5FB; }
+.q-btn.pt-more .q-btn__content > .q-icon.on-right { width: 22px; height: 22px; margin: 0 -8px 0 8px; font-size: 12px; border-radius: 50%; background: #fff; }
+// the header has less room: the signs show only on a wide screen
+.pt-tools .q-btn.pt-act--top { min-width: 0; min-height: 40px; }
+@media (max-width: 1279px) {
+    .pt-tools .q-btn.pt-act--top .q-btn__content > .q-icon { display: none; }
+    .pt-tools .q-btn.pt-act--top { padding: 0 4px; }
+}

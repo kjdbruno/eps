@@ -8,8 +8,8 @@
                     <div class="pt-empty-t">{{ $t('notFound.title') }}</div>
                     <div>{{ $t('notFound.text') }}</div>
                     <div class="row justify-center q-gutter-sm q-mt-lg">
-                        <q-btn unelevated rounded no-caps color="primary" icon="bi-house" :label="$t('notFound.goHome')" to="/" />
-                        <q-btn outline rounded no-caps color="primary" icon="bi-file-earmark-text" :label="$t('notFound.fileFeedback')" to="/file-complaint" />
+                        <q-btn unelevated rounded no-caps color="primary" class="pt-act" icon="bi-house" :label="$t('notFound.goHome')" to="/" />
+                        <q-btn flat rounded no-caps color="primary" class="pt-act" icon="bi-file-earmark-text" :label="$t('notFound.fileFeedback')" to="/file-complaint" />
                     </div>
                 </div>
             </q-page>

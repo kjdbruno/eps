@@ -52,8 +52,8 @@
                 <div class="pt-gate-t">{{ t('thread.gateTitle') }}</div>
                 <div class="pt-gate-s">{{ t('thread.gateText') }}</div>
                 <div class="row justify-center q-gutter-sm q-mt-sm">
-                    <q-btn unelevated rounded no-caps color="primary" :label="t('nav.signIn')" to="/login" />
-                    <q-btn outline rounded no-caps color="primary" :label="t('list.createAccount')" to="/register" />
+                    <q-btn unelevated rounded no-caps color="primary" class="pt-act" icon="bi-box-arrow-in-right" :label="t('nav.signIn')" to="/login" />
+                    <q-btn flat rounded no-caps color="primary" class="pt-act" icon="bi-person-plus" :label="t('list.createAccount')" to="/register" />
                 </div>
             </div>
                 </template>
