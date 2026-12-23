@@ -336,64 +336,9 @@ body { background: #F6F9FC; }
     --tone-on: #FFFFFF; --tone-eyebrow: rgba(255, 255, 255, .8); --tone-bar: #204888;
 }
 
-// the band at the top of the page
-.sh {
-    position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr; gap: 20px;
-    padding: 24px 22px; margin-bottom: 20px; border-radius: 26px; color: var(--tone-on);
-    background: linear-gradient(135deg, var(--tone) 0%, var(--tone-2) 100%);
-    box-shadow: 0 18px 38px -20px rgba(20, 40, 90, .5);
-    &::before, &::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; background: rgba(255, 255, 255, .13); }
-    &::before { width: 280px; height: 280px; right: -80px; top: -120px; }
-    &::after { width: 190px; height: 190px; left: -60px; bottom: -120px; background: rgba(255, 255, 255, .09); }
-    > * { position: relative; z-index: 1; }
-}
-@media (min-width: 800px) { .sh { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 30px 36px; } }
-.sh-top { display: flex; align-items: center; gap: 16px; }
-.sh-ico { flex: none; width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255, 255, 255, .22); }
-.sh-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--tone-eyebrow); }
-.sh-title { margin: 2px 0 0; font-size: 30px; font-weight: 800; line-height: 1.1; }
-.sh-sub { margin: 12px 0 0; max-width: 540px; font-size: 14px; line-height: 1.55; opacity: .92; }
-// a card that is only shown, not opened (the public "happening now" feed)
-.sc--static { cursor: default; &:hover { transform: none; border-color: #E6ECF5; box-shadow: none; } }
-.sc-desc--more { -webkit-line-clamp: 4; font-size: 13.5px; color: #3A4A68; }
-a.sh-act { text-decoration: none; }
-
-// the buttons in the band (they sit under the title and the numbers)
-.sh-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
-.sh-act { display: inline-flex; align-items: center; gap: 10px; padding: 11px 20px 11px 14px; border: 0; border-radius: 99px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; background: rgba(255, 255, 255, .22); color: var(--tone-on); transition: transform .15s, background .15s; }
-.sh-act:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .32); }
-.sh-act .q-icon { font-size: 18px; }
-.sh-act--main { background: #fff; color: var(--q-primary); }
-.sh-act--main:hover { background: #E8EFFB; }
-.sh-stats { display: grid; grid-template-columns: repeat(3, minmax(84px, 1fr)); gap: 10px; }
-.sh-stat { padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .2); text-align: center; }
-.sh-stat b { display: block; font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.sh-stat small { display: block; margin-top: 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-
 // the filter chips take the section's colour
 :is(.tone-feedback, .tone-discussion, .tone-survey) .pt-chip--on { background: var(--tone); border-color: var(--tone); color: var(--tone-on); }
 :is(.tone-feedback, .tone-discussion, .tone-survey) .pt-search .q-field--focused .q-field__control:after { border-color: var(--tone-2); }
-
-// one card of the board
-.sc {
-    position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 20px 18px 16px;
-    background: #fff; border: 1px solid #E6ECF5; border-radius: 20px; cursor: pointer;
-    transition: transform .18s, border-color .18s, box-shadow .18s;
-    &::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--tone), var(--tone-2)); }
-    &:hover { transform: translateY(-3px); border-color: var(--tone-2); box-shadow: 0 18px 32px -20px rgba(20, 40, 90, .45); }
-}
-.sc--closed::before { background: #D3DAE6; }
-.sc--closed .sc-ico { background: #F1F2F5; color: #8493AC; }
-.sc-top { display: flex; align-items: flex-start; gap: 12px; }
-.sc-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--tone-soft); color: var(--tone-ink); }
-.sc-main { flex: 1; min-width: 0; }
-.sc-type { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--tone-ink); }
-.sc-title { margin-top: 2px; font-size: 15.5px; font-weight: 800; line-height: 1.3; color: #1E2A44; }
-.sc-desc { font-size: 13px; line-height: 1.5; color: #6B7A99; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px dashed #E1E8F3; }
-.sc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.sc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; background: var(--tone-soft); color: var(--tone-ink); font-size: 12px; font-weight: 700; }
-.sc-go { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 800; color: var(--tone-ink); }
 
 // the side note takes the section's colour too
 :is(.tone-feedback, .tone-discussion, .tone-survey) .pt-side-title { color: var(--tone-ink); }
@@ -451,11 +396,6 @@ a.sh-act { text-decoration: none; }
     .pt-foot .q-btn .block { padding: 0 6px; }
 }
 
-// the buttons in a page's heading band carry their sign the same way
-.sh-act { min-height: 44px; padding: 0 20px 0 6px; }
-.sh-act .q-icon { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: var(--q-primary); font-size: 16px; }
-.sh-act--main .q-icon { background: linear-gradient(135deg, #2F62B5, #1C3F7C); color: #fff; }
-
 // ---------- header: the brand, the pages in the middle, the person's own things on the right ----------
 .pt-bar .pt-nav { margin: 0 auto; }
 .pt-tools { display: flex; align-items: center; gap: 2px; }
@@ -469,9 +409,12 @@ a.sh-act { text-decoration: none; }
 .acct-card .q-card__actions { justify-content: flex-end; padding: 4px 0 0; }
 // the header is tight with the Filipino labels: its two buttons carry no sign, and nothing in the bar wraps
 .pt-tools .q-btn.bg-primary .q-btn__content::before { display: none !important; }
-.pt-brand { white-space: nowrap; }
+@media (min-width: 1024px) { .pt-brand { white-space: nowrap; } }
 @media (min-width: 1024px) and (max-width: 1279px) {
     .pt-bar { gap: 8px; }
     .pt-brand { gap: 6px; font-size: 12px; small { letter-spacing: .06em; } }
     .pt-bar .pt-nav-link { padding: 9px 8px; }
 }
+
+// the quieter of the two buttons in a page header
+.q-btn.ph-quiet { background: #F1F5FB; }

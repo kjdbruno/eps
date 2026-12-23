@@ -1,78 +1,53 @@
 <template>
     <div class="tone-discussion">
         <FeatureBanner feature="discussion" :name="t('nav.discussion')" />
-        <SectionHero
+        <PageHead
             icon="bi-people" :eyebrow="authed ? t('discussions.eyebrow') : t('list.openEyebrowGuest')" :title="t('discussions.title')"
             :subtitle="authed ? t('discussions.subtitle') : t('discussions.subtitleGuest')"
-            :stats="authed ? stats : []"
         >
-            <template v-if="authed">
-                <button type="button" class="sh-act sh-act--main" @click="showOpen"><q-icon name="bi-chat-dots" />{{ t('discussions.joinOpen') }}</button>
+            <template v-if="!authed">
+                <q-btn unelevated rounded no-caps color="primary" icon="bi-box-arrow-in-right" :label="t('discussions.signInJoin')" to="/login" />
+                <q-btn flat rounded no-caps color="primary" class="ph-quiet" icon="bi-person-plus" :label="t('list.createAccount')" to="/register" />
             </template>
-            <template v-else>
-                <router-link class="sh-act sh-act--main" to="/login"><q-icon name="bi-box-arrow-in-right" />{{ t('discussions.signInJoin') }}</router-link>
-                <router-link class="sh-act" to="/register"><q-icon name="bi-person-plus" />{{ t('list.createAccount') }}</router-link>
-            </template>
-        </SectionHero>
+        </PageHead>
+
+        <StatTabs v-model="filter" :tabs="tabs" />
 
         <!-- signed out: the list with the short "how it works" beside it, the same as the Feedback page -->
         <div :class="{ 'pt-split': isPublic }">
-        <div>
-            <div class="row items-center no-wrap q-mb-md">
-                <div class="col">
-                    <div class="pt-title" style="font-size: 20px;">{{ t('discussions.openTitle') }}</div>
-                    <div class="pt-sub">{{ t('discussions.openSub') }}</div>
+            <div>
+                <div class="tb">
+                    <q-input outlined dense rounded v-model="search" :placeholder="t('discussions.searchPlaceholder')" class="pt-search">
+                        <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
+                    </q-input>
+                    <q-btn flat round color="primary" icon="bi-arrow-clockwise" :aria-label="t('list.refresh')" :loading="loading" @click="loadDiscussions">
+                        <q-tooltip>{{ t('list.refresh') }}</q-tooltip>
+                    </q-btn>
                 </div>
-                <q-btn flat rounded no-caps color="primary" icon="bi-arrow-clockwise" :label="t('list.refresh')" :loading="loading" @click="loadDiscussions" />
-            </div>
 
-        <q-input ref="searchBox" outlined dense rounded v-model="search" :placeholder="t('discussions.searchPlaceholder')" class="pt-search q-mb-sm">
-            <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
-        </q-input>
-        <div class="pt-chips q-mb-md">
-            <button v-for="f in FILTERS" :key="f.value" type="button" class="pt-chip" :class="{ 'pt-chip--on': filter === f.value }" @click="filter = f.value">
-                {{ f.label }} &middot; {{ countOf(f.value) }}
-            </button>
-        </div>
+                <div v-if="loading && !discussions.length" class="row justify-center q-py-xl"><q-spinner-oval size="lg" color="primary" /></div>
 
-        <div v-if="loading && !discussions.length" class="row justify-center q-py-xl"><q-spinner-oval size="lg" color="primary" /></div>
-
-        <div v-else-if="!discussions.length" class="pt-card pt-empty">
-            <div class="pt-empty-ico"><q-icon name="bi-chat-left-text" /></div>
-            <div class="pt-empty-t">{{ t('discussions.emptyTitle') }}</div>
-            <div>{{ t('discussions.emptyText') }}</div>
-        </div>
-
-        <div v-else-if="!filteredDiscussions.length" class="pt-card pt-empty">
-            <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
-            <div class="pt-empty-t">{{ t('list.noMatchTitle') }}</div>
-            <div>{{ t('discussions.noMatchText') }}</div>
-        </div>
-
-        <div v-else class="pt-rows">
-            <div v-for="d in filteredDiscussions" :key="d.id" class="sc" :class="{ 'sc--closed': state(d) !== 'open' }" @click="openDetail(d.id)">
-                <div class="sc-top">
-                    <span class="sc-ico"><q-icon name="bi-people" /></span>
-                    <div class="sc-main">
-                        <div class="sc-type">{{ t('discussions.type') }}</div>
-                        <div class="sc-title">{{ d.title }}</div>
-                    </div>
-                    <span class="pt-pill" :class="`pt-st-${state(d)}`">{{ statusLabel(state(d)) }}</span>
+                <div v-else-if="!discussions.length" class="pt-card pt-empty">
+                    <div class="pt-empty-ico"><q-icon name="bi-chat-left-text" /></div>
+                    <div class="pt-empty-t">{{ t('discussions.emptyTitle') }}</div>
+                    <div>{{ t('discussions.emptyText') }}</div>
                 </div>
-                <div class="sc-desc" v-if="d.description">{{ d.description }}</div>
-                <div class="sc-foot">
-                    <span class="sc-chip"><q-icon name="bi-chat-left-text" size="13px" />{{ t('discussions.comments', { n: d.commentCount || 0 }, d.commentCount || 0) }}</span>
-                    <span class="sc-go">{{ state(d) === 'open' ? t('discussions.joinIn') : t('discussions.read') }} <q-icon name="bi-arrow-right" /></span>
+
+                <div v-else-if="!filteredDiscussions.length" class="pt-card pt-empty">
+                    <div class="pt-empty-ico"><q-icon name="bi-funnel" /></div>
+                    <div class="pt-empty-t">{{ t('list.noMatchTitle') }}</div>
+                    <div>{{ t('discussions.noMatchText') }}</div>
+                </div>
+
+                <div v-else class="bc-grid" :class="{ 'bc-grid--one': isPublic }">
+                    <DiscussionCard v-for="d in filteredDiscussions" :key="d.id" :item="d" @open="openDetail(d.id)" />
                 </div>
             </div>
-        </div>
-
-        </div>
-        <SideInfo v-if="isPublic" :title="t('discussions.why')" :steps="SIDE_STEPS" icon="bi-file-earmark-text">
-            <i18n-t keypath="discussions.sideNote" tag="span">
-                <template #link><router-link :to="isPublic ? '/file-complaint' : '/home/complaint?action=file'" class="text-primary">{{ t('nav.fileFeedback') }}</router-link></template>
-            </i18n-t>
-        </SideInfo>
+            <SideInfo v-if="isPublic" :title="t('discussions.why')" :steps="SIDE_STEPS" icon="bi-file-earmark-text">
+                <i18n-t keypath="discussions.sideNote" tag="span">
+                    <template #link><router-link to="/file-complaint" class="text-primary">{{ t('nav.fileFeedback') }}</router-link></template>
+                </i18n-t>
+            </SideInfo>
         </div>
 
         <!-- Detail — a modal (not a page navigation). Refreshing the list on close (@hide) matters
@@ -103,10 +78,12 @@ import { ref, computed, onMounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { statusLabel } from 'src/i18n';
+import { stateOf as state } from 'src/composables/useBoard';
 import { api } from 'src/boot/axios';
 import DiscussionThread from 'src/components/DiscussionThread.vue';
-import SectionHero from 'src/components/SectionHero.vue';
+import PageHead from 'src/components/PageHead.vue';
+import StatTabs from 'src/components/StatTabs.vue';
+import DiscussionCard from 'src/components/DiscussionCard.vue';
 import SideInfo from 'src/components/SideInfo.vue';
 import { useAuthStore } from 'src/stores/auth-store';
 
@@ -129,30 +106,16 @@ const loading = ref(false);
 const discussions = ref([]);
 
 const search = ref('');
-const FILTERS = computed(() => [
-    { label: t('list.fAll'), value: '' },
-    { label: t('list.fOpen'), value: 'open' },
-    { label: t('list.fClosed'), value: 'closed' },
-]);
 const filter = ref('');
 
 const AuthStore = useAuthStore();
 const authed = computed(() => AuthStore.isAuthenticated);
-const searchBox = ref(null);
-// "Join an open discussion": show only the open ones and bring the list into view
-const showOpen = () => {
-    filter.value = 'open';
-    searchBox.value?.$el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-};
-// the numbers in the band
-const stats = computed(() => [
-    { value: discussions.value.length, label: t('discussions.statTopics') },
-    { value: discussions.value.filter(d => state(d) === 'open').length, label: t('discussions.statOpen') },
-    { value: discussions.value.reduce((n, d) => n + (d.commentCount || 0), 0), label: t('discussions.statComments') },
+// the counts at the top, which are also the filters
+const tabs = computed(() => [
+    { value: '', label: t('list.fAll'), icon: 'bi-collection', count: countOf('') },
+    { value: 'open', label: t('list.fOpen'), icon: 'bi-unlock', count: countOf('open') },
+    { value: 'closed', label: t('list.fClosed'), icon: 'bi-lock', count: countOf('closed') },
 ]);
-// "open" on the server but past its end date is expired: it is shown as such everywhere, and counts
-// as closed (it takes no comments), the same as in its own window
-const state = (d) => (d.status === 'open' && d.isExpired ? 'expired' : d.status);
 const inGroup = (d, value) => !value || (value === 'open' ? state(d) === 'open' : state(d) !== 'open');
 const countOf = (value) => discussions.value.filter(d => inGroup(d, value)).length;
 const filteredDiscussions = computed(() => {

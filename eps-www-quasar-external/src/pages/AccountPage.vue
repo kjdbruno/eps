@@ -1,8 +1,8 @@
 <template>
     <div class="tone-feedback">
-        <SectionHero icon="bi-person" :eyebrow="t('account.eyebrow')" :title="t('account.title')" :subtitle="t('account.subtitle')" />
+        <PageHead icon="bi-person" :eyebrow="t('account.eyebrow')" :title="t('account.title')" :subtitle="t('account.subtitle')" />
 
-        <div class="acct-grid q-mt-md">
+        <div class="acct-grid">
             <!-- name and contact number; the email is what they sign in with -->
             <form class="pt-card pt-pad acct-card" @submit.prevent="saveDetails">
                 <div class="pt-h">{{ t('account.details') }}</div>
@@ -60,7 +60,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { api } from 'src/boot/axios';
 import { useAuthStore } from 'src/stores/auth-store';
-import SectionHero from 'src/components/SectionHero.vue';
+import PageHead from 'src/components/PageHead.vue';
 
 const { t } = useI18n();
 const $q = useQuasar();

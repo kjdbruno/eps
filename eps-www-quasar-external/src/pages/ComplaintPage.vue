@@ -1,23 +1,18 @@
 <template>
     <div class="tone-feedback">
-        <!-- ===== heading: who this is, the numbers, and the two things you can do ===== -->
-        <SectionHero
+        <PageHead
             icon="bi-chat-quote" :eyebrow="firstName ? t('myFeedback.hello', { name: firstName }) : t('myFeedback.myAccount')" :title="t('myFeedback.title')"
             :subtitle="t('myFeedback.subtitle')"
-            :stats="stats"
         >
-            <button type="button" class="sh-act sh-act--main" @click="FileDialog = true"><q-icon name="bi-plus-lg" />{{ t('myFeedback.fileBtn') }}</button>
-        </SectionHero>
+            <q-btn unelevated rounded no-caps color="primary" icon="bi-plus-lg" :label="t('myFeedback.fileBtn')" @click="FileDialog = true" />
+        </PageHead>
 
-        <div v-if="complaints.length" class="q-mt-md q-mb-md">
-            <q-input outlined dense rounded v-model="search" :placeholder="t('myFeedback.searchPlaceholder')" class="pt-search q-mb-sm">
+        <StatTabs v-model="filter" :tabs="tabs" />
+
+        <div v-if="complaints.length" class="tb">
+            <q-input outlined dense rounded v-model="search" :placeholder="t('myFeedback.searchPlaceholder')" class="pt-search">
                 <template v-slot:prepend><q-icon name="bi-search" size="xs" /></template>
             </q-input>
-            <div class="pt-chips">
-                <button v-for="f in FILTERS" :key="f.value" type="button" class="pt-chip" :class="{ 'pt-chip--on': filter === f.value }" @click="filter = f.value">
-                    {{ f.label }}<template v-if="f.value"> &middot; {{ countOf(f.value) }}</template>
-                </button>
-            </div>
         </div>
 
         <!-- ===== the list ===== -->
@@ -36,22 +31,8 @@
             <div>{{ t('myFeedback.noMatchText') }}</div>
         </div>
 
-        <div v-else class="pt-rows">
-            <div v-for="c in filteredComplaints" :key="c.id" class="sc" :class="{ 'sc--closed': c.status === 'cancelled' }" @click="openDetail(c)">
-                <div class="sc-top">
-                    <span class="sc-ico"><q-icon name="bi-chat-quote" /></span>
-                    <div class="sc-main">
-                        <div class="sc-type">{{ t('myFeedback.type') }}</div>
-                        <div class="sc-title text-uppercase">{{ c.referenceNo }}</div>
-                    </div>
-                    <span class="pt-pill" :class="`pt-st-${c.status}`">{{ st(c.status) }}</span>
-                </div>
-                <div class="sc-desc" v-if="c.content">{{ c.content }}</div>
-                <div class="sc-foot">
-                    <span class="sc-chip"><q-icon name="bi-clock" size="13px" />{{ t('myFeedback.filedOn', { date: formatDate(c.createdAt) }) }}</span>
-                    <span class="sc-go">{{ t('myFeedback.open') }} <q-icon name="bi-arrow-right" /></span>
-                </div>
-            </div>
+        <div v-else class="bc-grid bc-grid--one">
+            <FeedbackRow v-for="c in filteredComplaints" :key="c.id" :item="c" @open="openDetail(c)" />
         </div>
 
         <!-- ================= FILE FEEDBACK ================= -->
@@ -320,7 +301,10 @@ import moment from 'moment';
 import ComplaintForm from 'src/components/ComplaintForm.vue';
 import FeatureBanner from 'src/components/FeatureBanner.vue';
 import { useFeaturesStore } from 'src/stores/features-store';
-import SectionHero from 'src/components/SectionHero.vue';
+import PageHead from 'src/components/PageHead.vue';
+import StatTabs from 'src/components/StatTabs.vue';
+import FeedbackRow from 'src/components/FeedbackRow.vue';
+import { feedbackSteps } from 'src/utils/feedbackProgress';
 import { useAuthStore } from 'src/stores/auth-store';
 
 const $q = useQuasar();
@@ -339,20 +323,15 @@ const firstName = computed(() => AuthStore.user?.firstname || '');
 const search = ref('');
 // the groups the chips and the tiles count
 const IN_PROGRESS = ['pending', 'unassigned', 'received', 'ongoing'];
-const FILTERS = computed(() => [
-    { label: t('myFeedback.fAll'), value: '' },
-    { label: t('myFeedback.fProgress'), value: 'progress' },
-    { label: t('myFeedback.fCompleted'), value: 'completed' },
-    { label: t('myFeedback.fCancelled'), value: 'cancelled' },
-]);
 const filter = ref('');
 const inGroup = (c, value) => !value || (value === 'progress' ? IN_PROGRESS.includes(c.status) : c.status === value);
 const countOf = (value) => complaints.value.filter(c => inGroup(c, value)).length;
-// the numbers in the band
-const stats = computed(() => [
-    { value: complaints.value.length, label: t('myFeedback.statFiled') },
-    { value: countOf('progress'), label: t('myFeedback.statProgress') },
-    { value: countOf('completed'), label: t('myFeedback.statCompleted') },
+// the counts at the top, which are also the filters
+const tabs = computed(() => [
+    { value: '', label: t('myFeedback.fAll'), icon: 'bi-collection', count: countOf('') },
+    { value: 'progress', label: t('myFeedback.fProgress'), icon: 'bi-hourglass-split', count: countOf('progress') },
+    { value: 'completed', label: t('myFeedback.fCompleted'), icon: 'bi-check2-circle', count: countOf('completed') },
+    { value: 'cancelled', label: t('myFeedback.fCancelled'), icon: 'bi-x-circle', count: countOf('cancelled') },
 ]);
 const filteredComplaints = computed(() => {
     const term = search.value.trim().toLowerCase();
@@ -406,35 +385,10 @@ const navs = computed(() => [
     { tab: 'followup', label: t('myFeedback.tabFollowup') },
 ]);
 
-// "where it stands": the path a feedback takes, each step done / current / still to come. A
-// cancelled one stops at the step it reached and shows a red cross after it.
+// "where it stands" (see utils/feedbackProgress.js, which the list cards use too)
 const progressSteps = computed(() => {
-    const d = selected.value;
     void locale.value;
-    if (!d) return [];
-    const active = (d.complaintOffices || []).filter(co => co.isActive);
-    const answered = (d.responses || []).some(r => r.user?.role !== 'citizen');
-    const reached = [
-        true,                                                                                              // filed
-        active.length > 0,                                                                                 // routed to an office
-        active.some(co => co.receivedAt || ['received', 'ongoing', 'completed'].includes(co.status)),     // an office received it
-        answered || active.some(co => ['ongoing', 'completed'].includes(co.status)),                       // someone responded
-        d.status === 'completed',                                                                          // done
-    ];
-    const defs = [
-        { label: t('myFeedback.stepFiled'), icon: 'bi-send' },
-        { label: t('myFeedback.stepRouted'), icon: 'bi-diagram-3' },
-        { label: t('myFeedback.stepReceived'), icon: 'bi-inbox' },
-        { label: t('myFeedback.stepResponded'), icon: 'bi-chat-dots' },
-        { label: t('myFeedback.stepDone'), icon: 'bi-flag' },
-    ];
-    const lastDone = reached.lastIndexOf(true);
-    const steps = defs.map((def, i) => ({
-        ...def,
-        state: i <= lastDone ? 'done' : (i === lastDone + 1 && d.status !== 'cancelled' ? 'now' : 'todo'),
-    }));
-    if (d.status === 'cancelled') steps.push({ label: t('myFeedback.stepCancelled'), icon: 'bi-x-lg', state: 'bad' });
-    return steps;
+    return selected.value ? feedbackSteps(selected.value, t) : [];
 });
 
 const formatDaysLeft = (deadline) => {
@@ -652,10 +606,14 @@ useLiveRefresh(['complaint'], async () => {
     if (DetailDialog.value && selected.value?.id) await refreshDetail(selected.value.id);
 });
 
-onMounted(() => {
-    loadComplaints();
-    if (route.query.action === 'file') FileDialog.value = true;
-    if (route.query.action) router.replace({ path: route.path });
+onMounted(async () => {
+    const { action, open } = route.query;
+    if (action === 'file') FileDialog.value = true;
+    if (action || open) router.replace({ path: route.path });
+    await loadComplaints();
+    // a card on the home page leads straight to that feedback
+    const wanted = open && complaints.value.find(c => String(c.id) === String(open));
+    if (wanted) openDetail(wanted);
 });
 </script>
 
