@@ -2,47 +2,8 @@
     <div>
         <div class="hp-shell">
         <div class="hp-main">
-        <!-- Hero / welcome -->
-        <q-card flat class="hp-hero radius-sm q-pa-lg q-mb-lg">
-            <div class="row items-center q-gutter-lg no-wrap">
-                <q-avatar size="72px" class="hp-avatar">
-                    <img :src="avatarUrl" @error="onAvatarError">
-                    <q-icon v-if="avatarFailed" name="bi-person-fill" size="32px" color="white" />
-                </q-avatar>
-                <div class="col">
-                    <div class="hp-eyebrow">{{ greeting }} &middot; {{ todayLabel }}</div>
-                    <div class="text-h5 text-white">{{ fullName }}</div>
-                    <div class="text-caption hp-subtext">
-                        {{ roleLabel }}<template v-if="officeLabel"> &middot; {{ officeLabel }}</template>
-                    </div>
-                </div>
-                <q-space />
-                <!--
-                    Notifications/Messages already live as icon buttons at the bottom of the
-                    sidebar (MainLayout.vue) — no need to duplicate that navigation here too, so
-                    this corner is free for something Home-specific instead: current weather for
-                    the viewer's OWN current location (geolocation, with San Fernando City as the
-                    fallback), since a lot of what this dashboard tracks (kiosk footfall, field
-                    complaints) is weather-sensitive.
-                -->
-                <div class="hp-weather">
-                    <template v-if="weatherLoading">
-                        <q-spinner color="white" size="20px" />
-                    </template>
-                    <template v-else-if="weather">
-                        <q-icon :name="weather.icon" size="28px" color="white" />
-                        <div>
-                            <div class="hp-weather-temp">{{ weather.tempC }}&deg;C</div>
-                            <div class="hp-weather-label">{{ weather.label }}</div>
-                        </div>
-                    </template>
-                    <div class="hp-weather-city">
-                        <q-icon name="bi-geo-alt-fill"/>
-                        {{ weatherCity }}
-                    </div>
-                </div>
-            </div>
-        </q-card>
+        <!-- Hero / welcome, with the weather -->
+        <home-hero :name="fullName" :role="roleLabel" :office="officeLabel" :avatar-url="avatarUrl" />
 
         <!-- The period of everything below -->
         <div class="row items-center justify-between q-mb-md hp-controls">
@@ -328,6 +289,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useLiveRefresh } from 'src/composables/useLiveRefresh';
 import { useRouter } from 'vue-router';
 import moment from 'moment';
+import HomeHero from 'components/HomeHero.vue';
 import { api } from 'src/boot/axios';
 import { Toast } from 'src/boot/sweetalert';
 import { socket } from 'src/boot/socket';
@@ -384,8 +346,6 @@ const nextChartColor = () => SHUFFLED_COLORS[_nextColorIdx++ % SHUFFLED_COLORS.l
 
 /* -------------------- hero -------------------- */
 
-const avatarFailed = ref(false);
-const onAvatarError = () => { avatarFailed.value = true; };
 const avatarUrl = computed(() => `${process.env.VUE_APP_BACKEND_URL}${AuthStore.user?.avatar || ''}`);
 
 const fullName = computed(() => {
@@ -396,14 +356,6 @@ const fullName = computed(() => {
 const ROLE_LABELS = { super: 'Super Admin', admin: 'Admin', workstation: 'Workstation Staff', monitoring: 'Monitoring' };
 const roleLabel = computed(() => ROLE_LABELS[AuthStore.user?.role] || AuthStore.user?.role || '');
 const officeLabel = computed(() => AuthStore.user?.staff?.office?.alias || AuthStore.user?.staff?.office?.name || null);
-
-const greeting = computed(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-});
-const todayLabel = computed(() => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
 
 /* -------------------- needs-attention + quick access -------------------- */
 // Reuses the same lightweight /nav-badges endpoint the left-nav already calls for its badge
@@ -418,105 +370,6 @@ const loadNavBadges = async () => {
         navBadges.value = data.data || navBadges.value;
     } catch (error) {
         console.error('Error loading nav badges:', error);
-    }
-};
-
-/* -------------------- weather (hero corner) -------------------- */
-// Open-Meteo — free, keyless, no CORS issues from the browser. Coordinates come from the
-// viewer's OWN current location (navigator.geolocation) when granted; San Fernando City,
-// Pampanga is only the fallback — for a browser that doesn't support geolocation, a denied/
-// dismissed permission prompt, or a timeout — not the default target. WMO weather codes mapped to
-// a small icon/label set covering what's realistically seen here (no snow codes bothered with).
-const SFC_LAT = 15.0286;
-const SFC_LON = 120.6898;
-
-// Wraps the callback-based Geolocation API in a Promise. maximumAge lets the browser hand back a
-// recent cached fix instead of re-acquiring GPS/network location every single dashboard load;
-// timeout keeps a slow/stuck location prompt from hanging the weather card indefinitely.
-const getCurrentPosition = () => new Promise((resolve, reject) => {
-    if (!navigator.geolocation) { reject(new Error('Geolocation not supported by this browser.')); return; }
-    navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-        (err) => reject(err),
-        { timeout: 8000, maximumAge: 15 * 60 * 1000 }
-    );
-});
-
-// BigDataCloud's client-side reverse-geocode endpoint — free, keyless, same "no CORS issues"
-// convention as Open-Meteo above. Best-effort: a failed lookup still shows the weather itself,
-// just with a generic "Your location" label instead of a named city.
-const reverseGeocodeCity = async (lat, lon) => {
-    try {
-        const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
-        if (!response.ok) throw new Error(`Reverse geocode returned ${response.status}`);
-        const data = await response.json();
-        return data.city || data.locality || data.principalSubdivision || null;
-    } catch (error) {
-        console.error('Error reverse-geocoding current location:', error);
-        return null;
-    }
-};
-const WEATHER_CODE_MAP = {
-    0: { icon: 'bi-sun', label: 'Clear sky' },
-    1: { icon: 'bi-brightness-high', label: 'Mostly clear' },
-    2: { icon: 'bi-cloud-sun', label: 'Partly cloudy' },
-    3: { icon: 'bi-cloud', label: 'Overcast' },
-    45: { icon: 'bi-cloud-fog2', label: 'Foggy' },
-    48: { icon: 'bi-cloud-fog2', label: 'Foggy' },
-    51: { icon: 'bi-cloud-drizzle', label: 'Light drizzle' },
-    53: { icon: 'bi-cloud-drizzle', label: 'Drizzle' },
-    55: { icon: 'bi-cloud-drizzle', label: 'Heavy drizzle' },
-    61: { icon: 'bi-cloud-rain', label: 'Light rain' },
-    63: { icon: 'bi-cloud-rain', label: 'Rain' },
-    65: { icon: 'bi-cloud-rain-heavy', label: 'Heavy rain' },
-    80: { icon: 'bi-cloud-rain', label: 'Rain showers' },
-    81: { icon: 'bi-cloud-rain-heavy', label: 'Rain showers' },
-    82: { icon: 'bi-cloud-rain-heavy', label: 'Violent showers' },
-    95: { icon: 'bi-cloud-lightning-rain', label: 'Thunderstorm' },
-    96: { icon: 'bi-cloud-lightning-rain', label: 'Thunderstorm w/ hail' },
-    99: { icon: 'bi-cloud-lightning-rain', label: 'Thunderstorm w/ hail' },
-};
-
-const weather = ref(null); // { tempC, icon, label }
-const weatherLoading = ref(true);
-const weatherCity = ref('San Fernando City'); // updated once geolocation/reverse-geocode resolve
-
-const loadWeather = async () => {
-    weatherLoading.value = true;
-    let lat = SFC_LAT;
-    let lon = SFC_LON;
-    try {
-        const pos = await getCurrentPosition();
-        lat = pos.lat;
-        lon = pos.lon;
-        weatherCity.value = (await reverseGeocodeCity(lat, lon)) || 'Your location';
-    } catch (geoError) {
-        // Not supported, permission denied/dismissed, or timed out — fall back to San Fernando
-        // City's own coordinates rather than failing the whole weather card outright.
-        console.warn('Falling back to San Fernando City for weather — geolocation unavailable:', geoError.message);
-        weatherCity.value = 'San Fernando City';
-    }
-
-    try {
-        // timezone=auto rather than a hardcoded Asia/Manila — matters once this is actually the
-        // viewer's own location instead of always San Fernando City.
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-            `&current=temperature_2m,weather_code&timezone=auto`;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Weather API returned ${response.status}`);
-        const data = await response.json();
-        const code = data?.current?.weather_code;
-        const match = WEATHER_CODE_MAP[code] || { icon: 'bi-cloud', label: 'Weather' };
-        weather.value = {
-            tempC: Math.round(data?.current?.temperature_2m),
-            icon: match.icon,
-            label: match.label,
-        };
-    } catch (error) {
-        console.error('Error loading weather:', error);
-        weather.value = null;
-    } finally {
-        weatherLoading.value = false;
     }
 };
 
@@ -1037,7 +890,6 @@ useLiveRefresh(['complaint', 'feedback', 'discussion', 'poll'], () => Promise.al
 onMounted(() => {
     loadNavBadges();
     loadOverview();
-    loadWeather();
     loadTeam();
     socket.on('message:new', onIncomingMessage);
 });
@@ -1154,85 +1006,6 @@ onUnmounted(() => {
     text-align: center;
     color: #9E9E9E;
 }
-.hp-hero {
-    position: relative;
-    overflow: hidden;
-    border-radius: 28px !important;
-    background: linear-gradient(135deg, #2F62B5 0%, #17418C 55%, #0B2E6B 100%);
-    box-shadow: 0 14px 30px rgba(23, 65, 140, 0.22);
-}
-/* two soft circles of light behind the words */
-.hp-hero::before,
-.hp-hero::after {
-    content: '';
-    position: absolute;
-    border-radius: 50%;
-    pointer-events: none;
-}
-.hp-hero::before {
-    right: -70px;
-    top: -110px;
-    width: 320px;
-    height: 320px;
-    background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 70%);
-}
-.hp-hero::after {
-    left: 38%;
-    bottom: -150px;
-    width: 280px;
-    height: 280px;
-    background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 70%);
-}
-.hp-hero > * { position: relative; z-index: 1; }
-.hp-avatar {
-    background: rgba(255, 255, 255, 0.25);
-    border: 3px solid #FFFFFF;
-    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18);
-}
-.hp-eyebrow {
-    color: rgba(255, 255, 255, 0.85);
-    text-transform: uppercase;
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-}
-.hp-subtext {
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.hp-weather {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 16px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 100px;
-    position: relative;
-    min-height: 48px;
-    padding-left: 20px;
-    padding-right: 24px;
-}
-.hp-weather-temp {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #FFFFFF;
-    line-height: 1.1;
-}
-.hp-weather-label {
-    font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.8);
-}
-.hp-weather-city {
-    position: absolute;
-    bottom: -18px;
-    right: 0;
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: rgba(255, 255, 255, 0.65);
-    white-space: nowrap;
-}
-
 .hp-kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
