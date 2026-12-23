@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/api_exception.dart';
+import '../../services/auth_service.dart';
 import '../../state/auth_controller.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/auth_scaffold.dart';
@@ -16,9 +17,13 @@ class VerifyEmailScreen extends StatefulWidget {
     required this.email,
     required this.scrollController,
     required this.onDone,
+    this.sent,
   });
 
   final String email;
+
+  /// Where the code went; null when this step was reached from signing in.
+  final CodeSent? sent;
   final ScrollController scrollController;
 
   /// Verified (and so signed in): close the sheet and go on to the app.
@@ -32,6 +37,23 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _otpKey = GlobalKey<OtpFieldState>();
   bool _loading = false;
   String? _error;
+  late CodeSent? _sent = widget.sent;
+
+  String get _subtitle {
+    final email = widget.email.isEmpty ? tr('your email') : widget.email;
+    return switch (_sent?.channel) {
+      'sms' => tr(
+          'Enter the 6-digit code we texted to {phone}.',
+          {'phone': _sent!.sentTo},
+        ),
+      'email' =>
+        tr('Enter the 6-digit code sent to {email}.', {'email': email}),
+      _ => tr(
+          'Enter the 6-digit code we sent by text to your mobile number, or to {email}.',
+          {'email': email},
+        ),
+    };
+  }
 
   Future<void> _submit() async {
     final code = _otpKey.currentState?.value ?? '';
@@ -41,7 +63,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
     if (widget.email.isEmpty) {
       setState(
-          () => _error = tr('Email is missing — sign in or register again.'));
+        () => _error = tr('Email is missing — sign in or register again.'),
+      );
       return;
     }
     setState(() {
@@ -58,10 +81,21 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
   }
 
-  Future<void> _resend() async {
+  Future<void> _resend({bool byEmail = false}) async {
     try {
-      await context.read<AuthController>().resendVerification(widget.email);
-      if (mounted) showSnack(context, tr('A new code has been sent.'));
+      final sent = await context
+          .read<AuthController>()
+          .resendVerification(widget.email, byEmail: byEmail);
+      if (!mounted) return;
+      setState(() => _sent = sent);
+      showSnack(
+        context,
+        tr(
+          sent.channel == 'sms'
+              ? 'A new code has been sent by text message.'
+              : 'A new code has been sent to your email.',
+        ),
+      );
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
     }
@@ -71,11 +105,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       scrollController: widget.scrollController,
-      title: tr('Verify Email'),
-      icon: Icons.mark_email_read_outlined,
-      subtitle: tr('Enter the 6-digit code sent to {email}.', {
-        'email': widget.email.isEmpty ? tr('your email') : widget.email,
-      }),
+      title: tr('Verify Account'),
+      icon: Icons.verified_user_outlined,
+      subtitle: _subtitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -91,7 +123,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 ? const DotsSpinner(color: Colors.white)
                 : Text(tr('Verify')),
           ),
-          TextButton(onPressed: _resend, child: Text(tr('Resend code'))),
+          TextButton(
+            onPressed: () => _resend(),
+            child: Text(tr('Resend code')),
+          ),
+          if (_sent?.channel != 'email')
+            TextButton(
+              onPressed: () => _resend(byEmail: true),
+              child: Text(tr('Send the code to my email instead')),
+            ),
         ],
       ),
     );

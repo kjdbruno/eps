@@ -6,8 +6,9 @@ const path = require('path');
 const mailQueue = require('../utils/mailQueue');
 const mailFrom = require('../utils/mailFrom');
 const otpGenerator = require('../utils/otp');
-const { User, Citizen, DeviceToken, SosAlert, SosAlertLocation, sequelize } = require('../models');
+const { User, Citizen, ComplaintDetail, DeviceToken, SosAlert, SosAlertLocation, sequelize } = require('../models');
 const googleAuth = require('../utils/googleAuth');
+const sms = require('../utils/sms');
 
 const sendVerificationEmail = async (email, code) => {
     const templatePath = path.join(__dirname, '../templates/otp.html');
@@ -17,6 +18,23 @@ const sendVerificationEmail = async (email, code) => {
     // saved in the outbox and sent in the background (tried again if the mail server is down): the request does not wait for it
     await mailQueue.enqueue({ from: mailFrom(), to: email, subject: 'Verify your email', html, kind: 'verify-email' });
 };
+
+// The verification code goes by text message first, and by email when that is not possible (or the citizen asks for email).
+// Returns which one it was.
+const sendVerificationCode = async ({ email, phoneNo, code, allowSms }) => {
+    const text = `Your eParticipation verification code is ${code}. Do not share it with anyone. - City of San Fernando, La Union`;
+    if (allowSms && await sms.send(phoneNo, text)) return 'sms';
+    await sendVerificationEmail(email, code);
+    return 'email';
+};
+
+// An account that already holds somebody's feedback (filed for them by staff, or carried over from the old system) is only handed
+// over through its email inbox: a text to whatever number was typed in would give it to anyone who knows the email address.
+const inboxOnly = async (citizen) => citizen.origin === 'legacy' || (await ComplaintDetail.count({ where: { userId: citizen.userId } })) > 0;
+
+const sentAnswer = (channel, email, phoneNo) => (channel === 'sms'
+    ? { channel, sentTo: sms.maskMobile(phoneNo), message: 'We sent the verification code to your mobile number by text message.' }
+    : { channel, sentTo: email, message: 'We sent the verification code to your email.' });
 
 const issueToken = (user) => jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '4h' });
 
@@ -77,22 +95,23 @@ module.exports = {
 
             const code = otpGenerator();
 
-            // The email goes to the outbox first (it is sent in the background and tried again if the mail server is down), so a
-            // registration never waits for the mail server.
-            await sendVerificationEmail(email, code);
+            // Text message first. The email fallback goes to the outbox (sent in the background and tried again if the mail server is
+            // down), so a registration never waits for the mail server.
+            const allowSms = !existing || !(await inboxOnly(existing));
+            const channel = await sendVerificationCode({ email, phoneNo, code, allowSms });
 
             const hashedPassword = await bcrypt.hash(password, 10);
 
             if (existing) {
                 // Unverified account from a previous, abandoned registration attempt — refresh it.
                 await existing.user.update({ firstname, lastname, password: hashedPassword });
-                await existing.update({ phoneNo, verificationCode: code });
+                await existing.update({ phoneNo, verificationCode: code, verificationChannel: channel });
             } else {
                 const user = await User.create({ firstname, lastname, password: hashedPassword, role: 'citizen' });
-                await Citizen.create({ userId: user.id, email, phoneNo, verificationCode: code, isVerified: false });
+                await Citizen.create({ userId: user.id, email, phoneNo, verificationCode: code, verificationChannel: channel, isVerified: false });
             }
 
-            return res.status(201).json({ message: 'Registration successful. Please check your email for the verification code.' });
+            return res.status(201).json(sentAnswer(channel, email, phoneNo));
         } catch (error) {
             console.error('Error registering citizen:', error);
             return res.status(500).json({ message: 'Server error.', error: error.message });
@@ -116,7 +135,7 @@ module.exports = {
 
             await citizen.user.update({ lastLoginAt: new Date() });
             const token = issueToken(citizen.user);
-            return res.status(200).json({ message: 'Email verified successfully.', user: withProfile(citizen), token });
+            return res.status(200).json({ message: 'Account verified successfully.', user: withProfile(citizen), token });
         } catch (error) {
             console.error('Error verifying citizen:', error);
             return res.status(500).json({ message: 'Server error.', error: error.message });
@@ -134,10 +153,12 @@ module.exports = {
             }
 
             const code = otpGenerator();
-            await citizen.update({ verificationCode: code });
-            await sendVerificationEmail(email, code);
+            // { channel: 'email' } is "I did not get the text"
+            const allowSms = req.body.channel !== 'email' && !(await inboxOnly(citizen));
+            const channel = await sendVerificationCode({ email, phoneNo: citizen.phoneNo, code, allowSms });
+            await citizen.update({ verificationCode: code, verificationChannel: channel });
 
-            return res.status(200).json({ message: 'Verification code resent.' });
+            return res.status(200).json(sentAnswer(channel, email, citizen.phoneNo));
         } catch (error) {
             console.error('Error resending verification:', error);
             return res.status(500).json({ message: 'Server error.', error: error.message });
@@ -162,7 +183,7 @@ module.exports = {
             }
 
             if (!citizen.isVerified) {
-                return res.status(403).json({ message: 'Please verify your email before logging in.', notVerified: true, email });
+                return res.status(403).json({ message: 'Please verify your account before logging in.', notVerified: true, email });
             }
 
             if (!citizen.user.isActive) {
@@ -304,9 +325,10 @@ module.exports = {
                     // Google has confirmed this person owns the email, so the account is theirs. If it was never verified, or
                     // still has a temporary password somebody else knows (a seeded one), that old password dies here:
                     // otherwise whoever registered or was given it first could keep getting in.
-                    const dropPassword = !byEmail.isVerified || byEmail.user.mustChangePassword;
+                    // The same goes for one verified by text message: that proved a phone number, never this email address.
+                    const dropPassword = !byEmail.isVerified || byEmail.verificationChannel === 'sms' || byEmail.user.mustChangePassword;
                     await sequelize.transaction(async (transaction) => {
-                        await byEmail.update({ googleSub: g.sub, isVerified: true, verifiedAt: byEmail.verifiedAt || new Date(), verificationCode: null }, { transaction });
+                        await byEmail.update({ googleSub: g.sub, isVerified: true, verificationChannel: 'email', verifiedAt: byEmail.verifiedAt || new Date(), verificationCode: null }, { transaction });
                         if (dropPassword) {
                             await byEmail.user.update({ password: null, mustChangePassword: false, forceLogoutAt: new Date(Date.now() - 5000) }, { transaction });
                         }

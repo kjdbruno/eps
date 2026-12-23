@@ -101,6 +101,7 @@ class _AuthSheetState extends State<_AuthSheet> {
           AuthStep.verifyEmail => VerifyEmailScreen(
               scrollController: c,
               email: _email,
+              sent: _extra is CodeSent ? _extra as CodeSent : null,
               onDone: _done,
             ),
         },

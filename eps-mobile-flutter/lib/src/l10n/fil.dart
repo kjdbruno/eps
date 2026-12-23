@@ -29,7 +29,18 @@ const filipino = <String, String>{
   'App language': 'Wika ng app',
   'Language': 'Wika',
   'Change language': 'Palitan ang wika',
-  'A new code has been sent.': 'Naipadala na ang bagong code.',
+  'A new code has been sent by text message.':
+      'Naipadala na sa text ang bagong code.',
+  'A new code has been sent to your email.':
+      'Naipadala na ang bagong code sa iyong email.',
+  'Account created. Check your text messages for the code.':
+      'Nagawa na ang account. Tingnan ang iyong mga text message para sa code.',
+  'Enter the 6-digit code we texted to {phone}.':
+      'Ilagay ang 6-digit na code na itinext namin sa {phone}.',
+  'Enter the 6-digit code we sent by text to your mobile number, or to {email}.':
+      'Ilagay ang 6-digit na code na ipinadala namin sa iyong mobile number sa text, o sa {email}.',
+  'Send the code to my email instead':
+      'Ipadala na lang ang code sa aking email',
   'Account created. Check your email for the code.':
       'Nagawa na ang account. Tingnan ang iyong email para sa code.',
   'Account required': 'Kailangan ng account',
@@ -296,7 +307,7 @@ const filipino = <String, String>{
       'Dito lalabas ang mga update sa iyong feedback.',
   'Use at least 8 characters.': 'Gumamit ng hindi bababa sa 8 character.',
   'Verify': 'I-verify',
-  'Verify Email': 'I-verify ang Email',
+  'Verify Account': 'I-verify ang Account',
   'Verify code': 'I-verify ang code',
   'Waiting to be routed': 'Naghihintay na maipasa',
   'Welcome back': 'Maligayang pagbabalik',

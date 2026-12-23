@@ -87,7 +87,7 @@ const inviteClient = async (userId, sentBy = null) => {
             // any session from before (a resend) ends here
             forceLogoutAt: new Date(),
         });
-        await citizen.update({ isVerified: true, verificationCode: null, verifiedAt: citizen.verifiedAt || new Date() });
+        await citizen.update({ isVerified: true, verificationChannel: 'email', verificationCode: null, verifiedAt: citizen.verifiedAt || new Date() });
         await ClientInvite.create({ userId, email: citizen.email, status: 'sent', sentBy });
         return { ok: true };
     } catch (error) {

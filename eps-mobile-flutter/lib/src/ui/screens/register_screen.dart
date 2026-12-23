@@ -65,7 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!await PrivacyConsent.ensure(context) || !mounted) return;
     setState(() => _loading = true);
     try {
-      await context.read<AuthController>().register(
+      final sent = await context.read<AuthController>().register(
             firstname: _firstname.text.trim(),
             lastname: _lastname.text.trim(),
             email: _email.text.trim(),
@@ -73,8 +73,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
             password: _password.text,
           );
       if (!mounted) return;
-      showSnack(context, tr('Account created. Check your email for the code.'));
-      widget.onGo(AuthStep.verifyEmail, email: _email.text.trim());
+      showSnack(
+        context,
+        tr(
+          sent.channel == 'sms'
+              ? 'Account created. Check your text messages for the code.'
+              : 'Account created. Check your email for the code.',
+        ),
+      );
+      widget.onGo(AuthStep.verifyEmail, email: _email.text.trim(), extra: sent);
     } on ApiException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
     } finally {
@@ -92,7 +99,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       brand: true,
       title: tr('Create your account'),
       subtitle: tr(
-          'File feedback without the one-time code and keep everything in one place.'),
+        'File feedback without the one-time code and keep everything in one place.',
+      ),
       child: Form(
         key: _formKey,
         child: Column(

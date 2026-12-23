@@ -148,7 +148,7 @@ class AuthController extends ChangeNotifier {
     await _persistSession(result.user, result.token, true, profile.email);
   }
 
-  Future<String> register({
+  Future<CodeSent> register({
     required String firstname,
     required String lastname,
     required String email,
@@ -197,8 +197,8 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String> resendVerification(String email) =>
-      _auth.resendVerification(email);
+  Future<CodeSent> resendVerification(String email, {bool byEmail = false}) =>
+      _auth.resendVerification(email, byEmail: byEmail);
 
   Future<String> forgotPassword(String email) => _auth.forgotPassword(email);
 

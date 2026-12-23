@@ -6,6 +6,7 @@ const { User, Citizen, ComplaintOffice, Office } = require('../models');
 const mailQueue = require('./mailQueue');
 const mailFrom = require('./mailFrom');
 const otpGenerator = require('./otp');
+const sms = require('./sms');
 
 const TEMPLATE = path.join(__dirname, '../templates/staff-filed.html');
 
@@ -25,11 +26,13 @@ const escapeHtml = (text) => String(text ?? '')
 //   - unverified one already there -> a fresh code and the default password (nobody can have used it:
 //                                     signing in is blocked until the code that goes to this inbox is entered)
 //   - verified one already there   -> left exactly as it is; the feedback is simply added to it
+//   - one verified by text message -> that never proved the email is its owner's, so unless the number staff took down is the
+//                                     account's own, it is treated as unverified: the email inbox decides who gets it
 // Returns { user, needsVerify, code, password } (code/password only when needsVerify).
 const provisionCitizenAccount = async ({ firstname, lastname, email, contactNo }) => {
     const existing = await Citizen.findOne({ where: { email }, include: { model: User, as: 'user' } });
 
-    if (existing && existing.isVerified) {
+    if (existing && existing.isVerified && (existing.verificationChannel !== 'sms' || sms.sameMobile(existing.phoneNo, contactNo))) {
         return { user: existing.user, needsVerify: false };
     }
 
@@ -38,13 +41,17 @@ const provisionCitizenAccount = async ({ firstname, lastname, email, contactNo }
     const hashed = await bcrypt.hash(password, 10);
 
     if (existing) {
-        await existing.user.update({ password: hashed });
-        await existing.update({ verificationCode: code });
+        // an open session of a text-verified account ends here
+        await existing.user.update({ password: hashed, ...(existing.isVerified ? { forceLogoutAt: new Date() } : {}) });
+        await existing.update({
+            verificationCode: code, verificationChannel: 'email',
+            ...(existing.isVerified ? { isVerified: false, phoneNo: contactNo || '' } : {}),
+        });
         return { user: existing.user, needsVerify: true, code, password };
     }
 
     const user = await User.create({ firstname, lastname, password: hashed, role: 'citizen' });
-    await Citizen.create({ userId: user.id, email, phoneNo: contactNo || '', verificationCode: code, isVerified: false });
+    await Citizen.create({ userId: user.id, email, phoneNo: contactNo || '', verificationCode: code, verificationChannel: 'email', isVerified: false });
     return { user, needsVerify: true, code, password };
 };
 

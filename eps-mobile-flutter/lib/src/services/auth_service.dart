@@ -33,13 +33,22 @@ class GoogleOutcome {
 
 /// Wraps the `/api/citizen/*` and `/api/logout` endpoints. Mirrors the actions
 /// in `stores/auth-store.js`.
+/// Where the verification code went: `sms` or `email`, and the (masked) number or address.
+typedef CodeSent = ({String channel, String sentTo});
+
+CodeSent _codeSent(Map<String, dynamic>? data) => (
+      channel: asString(data?['channel'], fallback: 'email'),
+      sentTo: asString(data?['sentTo']),
+    );
+
 class AuthService {
   AuthService(this._api);
   final ApiClient _api;
 
-  /// `POST /citizen/register` → `{ message }` (201). An OTP is emailed; the
-  /// caller should then send the user to the verify-email screen.
-  Future<String> register({
+  /// `POST /citizen/register` → `{ channel, sentTo, message }` (201). A code is
+  /// texted (emailed when that is not possible); the caller should then send the
+  /// user to the verify screen.
+  Future<CodeSent> register({
     required String firstname,
     required String lastname,
     required String email,
@@ -56,7 +65,7 @@ class AuthService {
         'password': password,
       },
     );
-    return asString(res.data?['message'], fallback: 'Registration successful.');
+    return _codeSent(res.data);
   }
 
   /// `POST /citizen/verify` → `{ user, token }` — the account is now signed in.
@@ -68,16 +77,17 @@ class AuthService {
     return _parse(res.data);
   }
 
-  /// `POST /citizen/resend` → `{ message }`.
-  Future<String> resendVerification(String email) async {
+  /// `POST /citizen/resend` → `{ channel, sentTo, message }`. [byEmail] when the
+  /// text message did not arrive.
+  Future<CodeSent> resendVerification(
+    String email, {
+    bool byEmail = false,
+  }) async {
     final res = await _api.post<Map<String, dynamic>>(
       '/citizen/resend',
-      body: {'email': email},
+      body: {'email': email, if (byEmail) 'channel': 'email'},
     );
-    return asString(
-      res.data?['message'],
-      fallback: 'Verification code resent.',
-    );
+    return _codeSent(res.data);
   }
 
   // ---- password reset (3 steps, mirrors ForgotPasswordPage.vue) -------------

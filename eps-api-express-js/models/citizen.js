@@ -50,6 +50,11 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: false
     },
+    // how the verification code was sent: 'sms' proves the phone number only; 'email' or null proves the email address
+    verificationChannel: {
+      type: DataTypes.STRING(8),
+      allowNull: true
+    },
     verifiedAt: {
       type: DataTypes.DATE,
       allowNull: true

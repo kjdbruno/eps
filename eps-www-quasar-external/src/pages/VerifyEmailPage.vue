@@ -1,9 +1,9 @@
 <template>
     <AuthShell
         :title="t('verifyEmail.title')"
-        :subtitle="t('verifyEmail.subtitle', { email: email || t('verifyEmail.yourEmail') })"
+        :subtitle="subtitle"
         auth
-        icon="bi-envelope-check"
+        icon="bi-shield-check"
         :headline="t('verifyEmail.headline')"
         :lead="t('verifyEmail.lead')"
         :steps="SIDE_STEPS"
@@ -28,10 +28,11 @@
 
             <q-btn unelevated rounded no-caps color="primary" :label="t('verifyEmail.verify')" class="lgn-btn full-width" :loading="VerifyEmailLoading" @click="SubmitVerifyEmail()" />
             <q-btn flat rounded no-caps color="primary" :label="t('verifyEmail.resend')" class="full-width" @click="ResendVerification()" />
+            <q-btn v-if="channel !== 'email'" flat rounded no-caps color="primary" :label="t('verifyEmail.byEmail')" class="full-width" @click="ResendVerification('email')" />
         </div>
 
         <div class="lgn-note">
-            <q-icon name="bi-envelope" size="18px" />
+            <q-icon name="bi-chat-dots" size="18px" />
             <div>{{ t('verifyEmail.note') }}</div>
         </div>
     </AuthShell>
@@ -55,6 +56,14 @@ const route = useRoute();
 const authStore = useAuthStore();
 
 const email = ref(route.query.email || '');
+// where the code went: 'sms', 'email', or '' when this page was reached from the sign-in (either one)
+const channel = ref(route.query.channel || '');
+const sentTo = ref(route.query.to || '');
+const subtitle = computed(() => {
+    if (channel.value === 'sms') return t('verifyEmail.subtitleSms', { phone: sentTo.value });
+    const to = email.value || t('verifyEmail.yourEmail');
+    return t(channel.value === 'email' ? 'verifyEmail.subtitle' : 'verifyEmail.subtitleEither', { email: to });
+});
 const VerifyEmailLoading = ref(false);
 const VerifyEmailError = ref('');
 const emailOtp = useOtpInput();
@@ -80,14 +89,16 @@ const SubmitVerifyEmail = async () => {
     }
 };
 
-const ResendVerification = async () => {
+const ResendVerification = async (by) => {
     if (!email.value) {
         VerifyEmailError.value = t('verifyEmail.missingEmail');
         return;
     }
     try {
-        await authStore.resendVerification(email.value);
-        $q.notify({ type: 'positive', message: t('verifyEmail.resent') });
+        const sent = await authStore.resendVerification(email.value, by);
+        channel.value = sent.channel;
+        sentTo.value = sent.sentTo;
+        $q.notify({ type: 'positive', message: t(sent.channel === 'sms' ? 'verifyEmail.resentSms' : 'verifyEmail.resent') });
     } catch (e) {
         $q.notify({ type: 'negative', message: serverMessage(e.response?.data?.message, 'verifyEmail.resendFailed') });
     }

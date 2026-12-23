@@ -147,9 +147,10 @@ export const useAuthStore = defineStore('auth', {
                 throw error;
             }
         },
-        async resendVerification(email) {
+        // by: 'email' when the text message did not arrive
+        async resendVerification(email, by) {
             try {
-                const response = await api.post('/citizen/resend', { email });
+                const response = await api.post('/citizen/resend', { email, channel: by });
                 return response.data;
             } catch (error) {
                 console.error('Resend verification failed:', error.response?.data || error.message);

@@ -119,15 +119,16 @@ const SubmitRegister = async () => {
     if (!validateRegister()) return;
     RegisterLoading.value = true;
     try {
-        await authStore.register({
+        const sent = await authStore.register({
             firstname: registerForm.firstname,
             lastname: registerForm.lastname,
             email: registerForm.email,
             phoneNo: registerForm.phoneNo,
             password: registerForm.password,
         });
-        $q.notify({ type: 'positive', message: t('register.created') });
-        router.push({ path: '/verify-email', query: { email: registerForm.email } });
+        const byText = sent.channel === 'sms';
+        $q.notify({ type: 'positive', message: t(byText ? 'register.createdSms' : 'register.created') });
+        router.push({ path: '/verify-email', query: { email: registerForm.email, channel: sent.channel, to: byText ? sent.sentTo : undefined } });
     } catch (e) {
         const apiError = e.response?.data?.errors?.[0];
         $q.notify({ type: 'negative', message: serverMessage(apiError?.msg || e.response?.data?.message, 'register.failed') });
