@@ -1,7 +1,7 @@
 name: eps_mobile
 description: "ePS — Community Engagement Platform (citizen mobile app)."
 publish_to: "none"
-version: 1.0.12+13
+version: 1.0.13+14
 
 environment:
   sdk: ^3.6.0

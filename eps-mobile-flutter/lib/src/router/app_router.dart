@@ -51,8 +51,9 @@ class AppRouter {
         path: '/change-password',
         builder: (_, __) => const ChangePasswordScreen(),
       ),
-      // Sign in is the last page of the welcome flow (`/?to=signin`). Create account, forgot password
-      // and the verification codes are slide-up sheets over it (see ui/widgets/auth_sheet.dart).
+      // Sign in is the last page of the welcome flow (`/?to=signin`). Create account and the
+      // verification code are a page pushed over it, forgot password a slide-up sheet (see
+      // ui/widgets/auth_sheet.dart).
       GoRoute(
         path: '/file-complaint',
         builder: (_, __) => const FileComplaintScreen(),

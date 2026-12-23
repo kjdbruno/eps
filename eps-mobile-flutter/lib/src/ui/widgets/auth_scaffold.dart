@@ -11,6 +11,17 @@ enum AuthStep { login, register, forgot, verifyEmail, completeProfile }
 /// [extra] carries what the next step needs besides an email (the Google profile to complete).
 typedef AuthGo = void Function(AuthStep step, {String email, Object? extra});
 
+/// Puts the guest screens below it in page form (see [AuthScaffold.asPage]) without each of them
+/// having to pass it on.
+class AuthAsPage extends InheritedWidget {
+  const AuthAsPage({super.key, required this.onBack, required super.child});
+
+  final VoidCallback onBack;
+
+  @override
+  bool updateShouldNotify(AuthAsPage oldWidget) => false;
+}
+
 /// The light slide-up sheet / page (the welcome pages' soft background) the guest screens (sign in, create account, forgot password,
 /// verify) share: a grab handle and a close button, the logo or an icon, a big title and a line
 /// of text, then the form. Buttons are the City blue and links blue, on white pill fields.
@@ -47,6 +58,9 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
+    final scope = context.dependOnInheritedWidgetOfExactType<AuthAsPage>();
+    final asPage = this.asPage || scope != null;
+    final onBack = this.onBack ?? scope?.onBack;
     // On the soft light background (the same as the welcome pages): blue filled buttons, blue text links, white pill fields.
     OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),

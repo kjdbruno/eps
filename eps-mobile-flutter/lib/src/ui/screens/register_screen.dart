@@ -12,7 +12,7 @@ import '../widgets/eps_loader.dart';
 import '../widgets/google_button.dart';
 import '../../l10n/lang.dart';
 
-/// The create-account step of the guest sheet.
+/// The create-account page.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     super.key,
